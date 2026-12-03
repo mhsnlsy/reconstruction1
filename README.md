@@ -1,41 +1,25 @@
-# reconstruction1 — Theodosius Obelisk
+# reconstruction1 — İstanbul Dijital Miras Atlası
 
-İstanbul Sultanahmet Meydanı'ndaki Theodosius Dikilitaşı'nın 390 CE civarında yeniden dikilişini kısa bir görsel rekonstrüksiyonla anlatır.
+Bu depo, İstanbul'un tarihî anıtları için kaynak temelli görsel rekonstrüksiyonlar ve dijital tarih atlasları barındırır.
 
-## Demo
+## Projeler
 
-Kök dizindeki `index.html` doğrudan çalışır. GitHub Pages için `.github/workflows/pages.yml` ile otomatik yayınlama yapılandırılmıştır.
+- **Theodosius Dikilitaşı:** Kök dizindeki `index.html` üzerinde kaldırma düzeneğinin görsel rekonstrüksiyonu.
+- **Topkapı Sarayı Dijital Tarih Atlası:** `topkapi/` altında ilk pilot. Harem mekân envanteri, kaynak arşivi ve tarihsel araştırma ekranlarını içerir.
 
-## Animasyon
+## Topkapı Sarayı pilotu
 
-- Süre: **12 saniye** (1.0×)
-- Varsayılan hız: **0.95×**
-- Kullanıcı hız aralığı: 0.50×–1.50×
-- Tek sürekli kaldırma: yataydan dik konuma
-- Halat + makara + ahşap kaldırma düzeneği
-- Mobil uyumlu
-- Harici JavaScript kütüphanesi gerektirmez
+Canlı sayfa: https://mhsnlsy.github.io/reconstruction1/topkapi/
 
-## Tarihsel çerçeve
+İlk sürümde:
+- Harem için kaynaklarda geçen mekân adları,
+- Mekânların ilgili PDF araştırmalarıyla eşleştirilmesi,
+- İlk dönem/kategori görünümü,
+- Araştırma kaynakları listesi,
+- Tarih ve konum doğrulamasına ilişkin açık notlar.
 
-Theodosius Dikilitaşı'nın kaidesindeki kuzey yüz kabartması, dikilitaşın kaldırılma sahnesini gösterir. Antik mekanizmanın bütün ayrıntıları kesin olarak bilinmediği için bu proje, kabartmanın görsel ipuçlarını ve antik kaldırma tekniklerini temel alan **basitleştirilmiş bir rekonstrüksiyon** sunar.
+**Doğruluk ilkesi:** Bu sürüm ölçülü bir tarihî plan veya tamamlanmış 3B rekonstrüksiyon değildir. Oda koordinatları, yapı tarihleri, çini tarihlendirmeleri ve güncel müze erişimi birincil plan ve PDF sayfaları üzerinden doğrulandıkça eklenecektir.
 
-Kaidedeki yazıtlar süre konusunda farklıdır: Latin metin 30 gün, Yunanca metin 32 gün bildirir. Bu nedenle animasyondaki 12 saniye gerçek zaman ölçeği değil, görsel anlatım süresidir.
+## Yayınlama
 
-## Yapı
-
-```
-.
-├── index.html
-├── src/
-│   ├── animation.js
-│   └── style.css
-├── .github/
-│   └── workflows/
-│       └── pages.yml
-└── README.md
-```
-
-## Lisans
-
-Kod MIT lisansı altında kullanılabilir. Tarihsel rekonstrüksiyonun görselleri ve yorumları ayrıca değerlendirilmelidir.
+GitHub Actions, `main` dalına yapılan her push sonrasında GitHub Pages'e dağıtım yapar. Topkapı pilotu `https://mhsnlsy.github.io/reconstruction1/topkapi/` adresinde yayınlanır.
