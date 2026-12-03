@@ -1,8 +1,7 @@
 import { analyzeTileLocally } from "./local-ai.js";
 
 const $ = (selector) => document.querySelector(selector);
-const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
-const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, apiHealth: null, localAiState: "idle", localDevice: null };
+const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null };
 
 const sourceLabel = (id) => {
   const item = window.SOURCES?.find((source) => source.id === id);
@@ -284,17 +283,6 @@ function renderApiStatus() {
   if (api) api.textContent = label;
   const scanButton = $("#identify-photo");
   if (scanButton) scanButton.disabled = !state.currentPhotoData || state.localAiState === "loading";
-}
-
-async function refreshApiHealth() {
-  try {
-    const response = await fetch(API_BASE + "/api/health", { cache: "no-store" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    state.apiHealth = await response.json();
-  } catch (error) {
-    state.apiHealth = null;
-  }
-  renderApiStatus();
 }
 
 function renderMatchResults(payload) {
