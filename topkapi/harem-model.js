@@ -193,7 +193,7 @@ function selectCourtyard(id,focus=true){
  }
 }
 function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);if(detailGroup){buildRoomLabels();refreshOverviewObjects();updateRoomSelection(selectedRoom,false);}}
-function resetView(){camera.position.set(26,26,30);controls.target.set(-1.7,.2,.6);controls.update();}
+function resetView(){controls.maxDistance=65;camera.position.set(26,26,30);controls.target.set(-1.7,.2,.6);controls.update();}
 
 addBox("site-base",0,-.55,0,24,.45,35,mat.ground);
 const grid=new THREE.GridHelper(34,34,0x66736b,0x3a494a);grid.position.y=-.30;scene.add(grid);
@@ -389,8 +389,10 @@ function addKaraRoom(id,room){
  const t=.16,wallHeight=Math.min(h,2.45);
  detailBox(id+" north wall",p.x,.28,p.z-p.d/2,p.w,wallHeight,t,wallMat,id);
  detailBox(id+" south wall",p.x,.28,p.z+p.d/2,p.w,wallHeight,t,wallMat,id);
- detailBox(id+" west wall",p.x-p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
- detailBox(id+" east wall",p.x+p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
+ if(room.type!=="passage"){
+  detailBox(id+" west wall",p.x-p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
+  detailBox(id+" east wall",p.x+p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
+ }
 }
 function updateRoomSelection(id,focus=true){
  const room=karaRoomData[id];if(!room)return;selectedRoom=id;
@@ -426,19 +428,18 @@ function setRoomMode(mode){
   ?(lang==="en"?"KARAAĞALAR · GROUND FLOOR · SOURCE-TRACED SCHEMATIC":"KARAAĞALAR · ZEMİN KAT · KAYNAK ÇİZİMDEN ŞEMATİK")
   :(lang==="en"?"SCHEMATIC · HAREM ENVELOPE APPROXIMATELY SCALED · INTERIOR PENDING":"ŞEMATİK · HAREM DIŞ ÖLÇÜLERİ YAKLAŞIK ÖLÇEKLİ · İÇ PLAN BEKLİYOR");
  if(roomMode==="kara"){
+  controls.maxDistance=100;
   camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();
   updateRoomSelection(selectedRoom||"barracks",false);
- }else resetView();
+ }else {controls.maxDistance=65;resetView();}
 }
 function buildKaraGroundFloor(){
  const baseMaterial=new THREE.MeshStandardMaterial({color:0x5e6259,roughness:1});
  detailBox("Karaağalar plan base",0,-.55,0,66,.42,36,baseMaterial);
  const ground=new THREE.Mesh(new THREE.GridHelper(64,64,0x7d806f,0x414a48));ground.position.y=-.31;detailGroup.add(ground);
  Object.entries(karaRoomData).forEach(([id,room])=>addKaraRoom(id,room));
- // Open circulation / arcade zone shown separately from enclosed rooms.
+ // Open circulation / arcade zone is already represented by the Revaklı Yol room slab.
  const corridor=karaRoomData.revakli,bounds=boundsToWorld(corridor.bounds);
- const stoneMat=new THREE.MeshStandardMaterial({color:0xb7a98d,roughness:1});
- detailBox("Revaklı Yol paving",bounds.x,.12,bounds.z,bounds.w,.12,bounds.d,stoneMat,"revakli");
  // Double arcade as a simple guide, not ornament reconstruction.
  const columnMat=new THREE.MeshStandardMaterial({color:0xd3c4a7,roughness:.8});
  for(let i=0;i<9;i++){
