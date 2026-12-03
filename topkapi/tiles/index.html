@@ -50,14 +50,14 @@
         <label class="upload secondary" for="file-input" data-en="Choose photo" data-tr="Fotoğraf seç">Choose photo</label>
         <input id="file-input" type="file" accept="image/*" capture="environment">
       </div>
-      <p class="privacy" data-en="Your photo stays in this browser in this prototype. It is not uploaded to a server." data-tr="Bu prototipte fotoğrafınız yalnızca tarayıcınızda kalır; sunucuya yüklenmez.">Your photo stays in this browser in this prototype. It is not uploaded to a server.</p>
+      <p class="privacy" data-en="Your photo is sent securely to the matching Worker for this scan only. It is not saved in the reference archive." data-tr="Fotoğrafınız yalnızca bu tarama için güvenli bağlantıyla eşleştirme Worker\u0027ına gönderilir; referans arşivine kaydedilmez.">Your photo is sent securely to the matching Worker for this scan only. It is not saved in the reference archive.</p>
     </div>
 
     <aside class="recognition-card">
       <span class="overline" data-en="02 · IDENTIFICATION" data-tr="02 · TANIMLAMA">02 · IDENTIFICATION</span>
       <div class="recognition-icon">✧</div>
-      <h2 data-en="Visual matching is next" data-tr="Görsel eşleştirme sıradaki aşama">Visual matching is next</h2>
-      <p data-en="The source catalogue is being structured first. Automatic recognition will be enabled after reference photographs are indexed and matched to verified records." data-tr="Önce kaynak kataloğu yapılandırılıyor. Referans fotoğraflar indekslenip doğrulanmış kayıtlarla eşleştirildikten sonra otomatik tanıma açılacak.">The source catalogue is being structured first. Automatic recognition will be enabled after reference photographs are indexed and matched to verified records.</p>
+      <h2 data-en="Candidate matching is ready" data-tr="Aday eşleştirme hazır">Candidate matching is ready</h2>
+      <p data-en="The scanner can now compare a photo with indexed catalogue references. Results are ranked candidates, not verified identifications. Automatic recognition remains off until multiple reference images and independent test photos have been evaluated." data-tr="Tarayıcı artık fotoğrafı katalogdaki indekslenmiş referanslarla karşılaştırabilir. Sonuçlar doğrulanmış tanımlama değil, sıralanmış adaylardır. Birden fazla referans görsel ve bağımsız test fotoğrafı değerlendirilene kadar otomatik tanıma kapalı kalır.">The scanner can now compare a photo with indexed catalogue references. Results are ranked candidates, not verified identifications. Automatic recognition remains off until multiple reference images and independent test photos have been evaluated.</p>
       <div class="recognition-status"><i></i><span id="api-status" data-en="Connecting to the matching service…" data-tr="Eşleştirme servisine bağlanılıyor…">Connecting to the matching service…</span></div>
       <div class="upload-feedback" id="upload-feedback" aria-live="polite" data-en="Open the camera or choose a photo. The scan button becomes available when the reference index is ready." data-tr="Kamerayı açın veya fotoğraf seçin. Referans indeksi hazır olduğunda tarama düğmesi etkinleşir.">Open the camera or choose a photo. The scan button becomes available when the reference index is ready.</div>
       <div class="match-results" id="match-results" aria-live="polite" hidden></div>
