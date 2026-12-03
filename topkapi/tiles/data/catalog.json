@@ -54,7 +54,10 @@
         "value": "18th century",
         "status": "source-stated",
         "source_id": "DUM-2015",
-        "source_pages_pdf": [105, 106],
+        "source_pages_pdf": [
+          105,
+          106
+        ],
         "note": "The thesis explicitly dates this panel to the 18th century. Do not generalise this date to all Harem panels."
       },
       "manufacture_date": {
@@ -75,7 +78,10 @@
           "en": "Possibly Kütahya or Tekfur Sarayı; not established",
           "tr": "Kütahya veya Tekfur Sarayı olabilir; kesinleşmiş değil"
         },
-        "candidates": ["Kütahya", "Tekfur Sarayı"],
+        "candidates": [
+          "Kütahya",
+          "Tekfur Sarayı"
+        ],
         "reason": "The source suggests these possibilities in connection with the use of yellow pigment. Neither is recorded as a confirmed attribution."
       },
       "technique": {
@@ -115,13 +121,34 @@
         }
       ],
       "colour_palette": [
-        {"en": "Cobalt blue", "tr": "Kobalt mavi"},
-        {"en": "Green", "tr": "Yeşil"},
-        {"en": "Turquoise", "tr": "Firuze"},
-        {"en": "Yellow", "tr": "Sarı"},
-        {"en": "Red", "tr": "Kırmızı"},
-        {"en": "Black", "tr": "Siyah"},
-        {"en": "White ground", "tr": "Beyaz zemin"}
+        {
+          "en": "Cobalt blue",
+          "tr": "Kobalt mavi"
+        },
+        {
+          "en": "Green",
+          "tr": "Yeşil"
+        },
+        {
+          "en": "Turquoise",
+          "tr": "Firuze"
+        },
+        {
+          "en": "Yellow",
+          "tr": "Sarı"
+        },
+        {
+          "en": "Red",
+          "tr": "Kırmızı"
+        },
+        {
+          "en": "Black",
+          "tr": "Siyah"
+        },
+        {
+          "en": "White ground",
+          "tr": "Beyaz zemin"
+        }
       ],
       "condition": {
         "summary": {
@@ -141,15 +168,27 @@
       "citations": [
         {
           "source_id": "DUM-2015",
-          "pdf_pages": [105, 106, 107],
-          "printed_pages": [78, 79, 80],
+          "pdf_pages": [
+            105,
+            106,
+            107
+          ],
+          "printed_pages": [
+            78,
+            79,
+            80
+          ],
           "photo_number": 66,
           "note": "Location, dimensions, inspection date, period, technique, composition, condition and related example. The source photograph is on PDF page 107."
         },
         {
           "source_id": "DUM-2015",
-          "pdf_pages": [102],
-          "printed_pages": [75],
+          "pdf_pages": [
+            102
+          ],
+          "printed_pages": [
+            75
+          ],
           "note": "The thesis introduces eight Harem Mekke-Medine depiction panels and describes the route order and locations."
         }
       ],
@@ -167,6 +206,13 @@
           "Compare against the present-day panel before enabling automatic recognition.",
           "Verify whether the panel remains in this exact position today."
         ]
+      },
+      "inspection_date": {
+        "value": "December 2014",
+        "status": "source-stated",
+        "source_id": "DUM-2015",
+        "pdf_page": 105,
+        "printed_page": 78
       }
     }
   ]
