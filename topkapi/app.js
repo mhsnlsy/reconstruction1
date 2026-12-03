@@ -1,47 +1,215 @@
-const sources=[
- {id:"tiles17",title:"Harem Dairesi 17. Yüzyıl Çini Pano Tasarımları",pages:635,topic:"Harem'deki 17. yüzyıl çini pano tasarımları, motif ve kompozisyon incelemeleri."},
- {id:"ortayli",title:"İlber Ortaylı · Osmanlı Sarayında Hayat",pages:133,topic:"Saray yaşamı, kurumları ve mekânların tarihsel bağlamı."},
- {id:"catalog",title:"Harem Dairesindeki Çinilerin İncelenip Kataloglanması",pages:182,topic:"Harem'deki çinilerin mekân ve duvar bazında belgelenmesi; eksik ve hasarlı örnekler."},
- {id:"cariye",title:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü",pages:319,topic:"Cariyeler ve Karaağalar bölümlerinin mekânsal ve tarihsel dönüşümü."},
- {id:"hunkar",title:"Hünkâr Sofası ve Çevre Yapıları",pages:229,topic:"Hünkâr Sofası ile çevresindeki yapı ve mekân ilişkileri."},
- {id:"valide",title:"Valide ve İkbâller Taşlıklarının Dönüşümü",pages:536,topic:"Valide Sultan ve ikballer taşlıklarının tarihsel dönüşümü."},
- {id:"water",title:"Saraydaki Su Mimarisi",pages:696,topic:"Sarayın su yapıları, çeşmeler, havuzlar ve ilgili mimari unsurlar."},
- {id:"second",title:"İkinci Avlunun Dönüşümü ve Kayıp Mekânları",pages:209,topic:"İkinci avluda dönüşen veya ortadan kalkmış mekânların araştırılması."}
+const ui = {
+  en: {
+    back:"← Return to the Obelisk reconstruction", brand:"ISTANBUL · DIGITAL HERITAGE ATLAS",
+    subtitle:"The evolution of the palace’s spaces, architecture and court life", status:"Source-led exploration · Harem pilot",
+    tabsLabel:"Atlas sections", tabMap:"Palace atlas", tabTimeline:"Timeline", tabSources:"Source library",
+    mapEyebrow:"SPATIAL EXPLORATION", mapTitle:"Start with the Harem",
+    mapIntro:"Select a space to see how it appears in the sources, which studies discuss it, and which historical-plan relationships still need to be established.",
+    legendNamed:"Named in a source", legendPending:"Location to be verified", searchLabel:"Find a space",
+    searchPlaceholder:"e.g. Valide, sofa, courtyard…", inventoryTitle:"HAREM · INITIAL INDEX",
+    selectedSpace:"SELECTED SPACE", researchRecord:"RESEARCH RECORD", sourceNameLabel:"Name used in the source",
+    locationLabel:"Location status", dateLabel:"Construction / alteration date", decorationLabel:"Tile / decoration record",
+    reliabilityTitle:"Evidence status", relatedSources:"Related sources", roadmapEyebrow:"RECONSTRUCTION ROADMAP",
+    roadmapTitle:"Index → historical plan → period layers → 3D reconstruction",
+    roadmapText:"Spatial layouts and building geometry will be added as restitution drawings and museum plans are examined.",
+    timelineEyebrow:"CHRONOLOGY", timelineTitle:"The palace through time",
+    timelineIntro:"This view outlines the periods covered by the research sources. Precise construction dates have not yet been assigned to every structure.",
+    century15:"15th century", period15Title:"The earliest palace layout",
+    period15Text:"The early formation of the Harem and other palace units is within the scope of the research.",
+    period15Note:"Specific building attributions require source-page verification.",
+    century16:"16th century", period16Title:"Expansion and new spaces",
+    period16Text:"A key period for the Imperial Hall area, courtyards and tile decoration.",
+    period16Note:"Building, decoration and restoration dates will be tracked separately.",
+    century17:"17th century", period17Title:"Tile programmes and spatial change",
+    period17Text:"Dedicated sources examine Harem tile-panel designs and changes to its spaces.",
+    period17Note:"The tile catalogue will be cross-referenced with building histories.",
+    century18:"18th–21st centuries", period18Title:"Later interventions and the museum era",
+    period18Text:"Renovations, conservation work and the arrangement visible today will be mapped as separate layers.",
+    period18Note:"The present-day visitor layout still needs verification.",
+    sourcesEyebrow:"DOCUMENT INDEX", sourcesTitle:"Research sources",
+    sourcesIntro:"The eight PDFs in the uploaded archive form the initial source collection. Their titles, research scope and page counts are indexed here.",
+    disclaimer:"This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.",
+    footerLeft:"TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.1", footerRight:"Source-led research prototype",
+    placeSourceStatus:"Source record · location to be verified", noMatches:"No spaces match your search.",
+    locationPending:"To be checked against historical plans", datePending:"Page-level research pending",
+    tileCatalog:"Catalogue reference · details to be verified", tileNone:"No direct match recorded yet",
+    haremNote:"This is an umbrella entry for the Harem as a whole. Its boundaries and architectural layout must be established from historical plans.",
+    valideNote:"The courtyard’s precise position, access points and boundaries in different periods must be checked against drawings.",
+    ikballerNote:"The courtyard boundaries and changes in use over time will be checked against the relevant source pages.",
+    cariyelerNote:"The connections between rooms, passages and the courtyard have not yet been mapped.",
+    karaagalarNote:"Its historical layers and the parts visible to visitors today will be mapped separately.",
+    hunkarNote:"The connections to surrounding structures, including doorways and circulation routes, will be mapped from plans.",
+    sadirvanNote:"The exact position and dating of the tiles on each wall must be established from catalogue pages.",
+    cesmeliNote:"The date of the tile group and its precise position within the room are not yet confirmed.",
+    muradNote:"Construction or renovation dates for the chamber and dates for its surviving tile panels will be recorded separately.",
+    namazNote:"The number, composition and production dates of the tile panels require page-by-page verification.",
+    ciftekasNote:"Tiles in this space may belong to different periods; they will not be assigned a single date without evidence.",
+    mescitNote:"The mihrab and panel records will be matched to photographs, source pages and the present-day location."
+  },
+  tr: {
+    back:"← Dikilitaş rekonstrüksiyonuna dön", brand:"İSTANBUL · DİJİTAL MİRAS ATLASI",
+    subtitle:"Sarayın mekânlarının, mimarisinin ve saray hayatının zaman içindeki dönüşümü", status:"Kaynak temelli keşif · Harem pilotu",
+    tabsLabel:"Atlas bölümleri", tabMap:"Saray atlası", tabTimeline:"Zaman çizelgesi", tabSources:"Kaynak arşivi",
+    mapEyebrow:"MEKÂNSAL KEŞİF", mapTitle:"Harem'den başlayalım",
+    mapIntro:"Bir mekân seçerek kaynaklarda nasıl geçtiğini, hangi araştırmalarda ele alındığını ve tarihî planla ilgili hangi bağlantıların doğrulanması gerektiğini incele.",
+    legendNamed:"Kaynakta adı geçiyor", legendPending:"Konumu doğrulanacak", searchLabel:"Mekân ara",
+    searchPlaceholder:"Örn. Valide, sofa, taşlık…", inventoryTitle:"HAREM · İLK ENVANTER",
+    selectedSpace:"SEÇİLİ MEKÂN", researchRecord:"ARAŞTIRMA KAYDI", sourceNameLabel:"Kaynakta kullanılan ad",
+    locationLabel:"Konum durumu", dateLabel:"İnşa / dönüşüm tarihi", decorationLabel:"Çini / bezeme kaydı",
+    reliabilityTitle:"Kanıt durumu", relatedSources:"İlgili kaynaklar", roadmapEyebrow:"REKONSTRÜKSİYON YOL HARİTASI",
+    roadmapTitle:"Envanter → tarihî plan → dönem katmanları → 3B rekonstrüksiyon",
+    roadmapText:"Mekânsal yerleşim ve yapı geometrileri, restitüsyon çizimleri ve müze planları incelendikçe eklenecek.",
+    timelineEyebrow:"KRONOLOJİ", timelineTitle:"Zaman içinde saray",
+    timelineIntro:"Bu görünüm kaynakların kapsadığı dönemleri özetler. Henüz her yapıya kesin bir inşa tarihi atanmamıştır.",
+    century15:"15. yüzyıl", period15Title:"İlk saray yerleşimi",
+    period15Text:"Harem'in ve diğer saray birimlerinin erken oluşum evreleri araştırma kapsamındadır.",
+    period15Note:"Yapı eşleştirmeleri ilgili kaynak sayfalarıyla doğrulanmalıdır.",
+    century16:"16. yüzyıl", period16Title:"Genişleme ve yeni mekânlar",
+    period16Text:"Hünkâr çevresi, taşlıklar ve çini bezemeleri açısından önemli bir dönem.",
+    period16Note:"Yapı, bezeme ve restorasyon tarihleri ayrı ayrı kaydedilecek.",
+    century17:"17. yüzyıl", period17Title:"Çini programları ve mekânsal değişim",
+    period17Text:"Harem çini pano tasarımları ve mekân dönüşümleri için özel araştırmalar mevcut.",
+    period17Note:"Çini kataloğu yapı tarihçeleriyle karşılaştırılacak.",
+    century18:"18.–21. yüzyıllar", period18Title:"Sonraki müdahaleler ve müze dönemi",
+    period18Text:"Yenilemeler, koruma çalışmaları ve günümüzde görülen düzen ayrı katmanlar olarak işlenecek.",
+    period18Note:"Güncel ziyaretçi güzergâhı henüz doğrulanmadı.",
+    sourcesEyebrow:"BELGE ENVANTERİ", sourcesTitle:"Araştırma kaynakları",
+    sourcesIntro:"Yüklenen arşivdeki sekiz PDF ilk kaynak kümesini oluşturuyor. Başlıkları, araştırma kapsamları ve sayfa sayıları burada listelenmiştir.",
+    disclaimer:"Bu sayfa kaynakların tam metinlerinin yerine geçmez. Tarih, konum ve eser eşleştirmeleri ancak ilgili sayfalar incelendikten sonra kesinleştirilecektir.",
+    footerLeft:"TOPKAPI SARAYI · DİJİTAL TARİH ATLASI · v0.1", footerRight:"Kaynak temelli araştırma prototipi",
+    placeSourceStatus:"Kaynak kaydı · konumu doğrulanacak", noMatches:"Aramayla eşleşen mekân bulunamadı.",
+    locationPending:"Tarihî planla karşılaştırılarak doğrulanacak", datePending:"Sayfa bazlı araştırma bekliyor",
+    tileCatalog:"Katalog bağlantısı var · ayrıntı doğrulanacak", tileNone:"Henüz doğrudan eşleştirme yok",
+    haremNote:"Harem'in tamamını kapsayan üst başlıktır. Sınırları ve mimari yerleşimi tarihî planlardan belirlenmelidir.",
+    valideNote:"Taşlığın kesin konumu, girişleri ve farklı dönemlerdeki sınırları çizimlerle doğrulanmalıdır.",
+    ikballerNote:"Taşlığın sınırları ve zaman içindeki kullanım değişiklikleri ilgili kaynak sayfalarıyla karşılaştırılacaktır.",
+    cariyelerNote:"Odalar, geçitler ve taşlık arasındaki bağlantılar henüz haritalandırılmadı.",
+    karaagalarNote:"Tarihî katmanları ve bugün ziyaretçilerin görebildiği bölümler ayrı ayrı işaretlenecek.",
+    hunkarNote:"Kapılar ve dolaşım güzergâhları dâhil çevre yapılarıyla ilişkisi planlardan çıkarılacak.",
+    sadirvanNote:"Her duvardaki çinilerin kesin konumu ve tarihlendirmesi katalog sayfalarıyla belirlenecek.",
+    cesmeliNote:"Çini grubunun tarihi ve oda içindeki kesin konumu henüz doğrulanmadı.",
+    muradNote:"Odanın inşa veya yenileme tarihleri ile günümüze ulaşan çini panoların tarihleri ayrı kaydedilecek.",
+    namazNote:"Çini panoların sayısı, kompozisyonu ve üretim tarihleri sayfa sayfa doğrulanmalı.",
+    ciftekasNote:"Bu mekândaki çiniler farklı dönemlere ait olabilir; kanıt olmadan tek bir tarihe bağlanmayacak.",
+    mescitNote:"Mihrap ve pano kayıtları fotoğraflar, kaynak sayfaları ve bugünkü konumla eşleştirilecek."
+  }
+};
+
+const sources = [
+ {id:"tiles17",pages:635,title:{en:"The 17th-Century Tile Panel Designs of the Harem Apartments",tr:"Harem Dairesi 17. Yüzyıl Çini Pano Tasarımları"},topic:{en:"A study of 17th-century tile-panel designs, motifs and compositions in the Harem.",tr:"Harem'deki 17. yüzyıl çini pano tasarımları, motif ve kompozisyon incelemeleri."}},
+ {id:"ortayli",pages:133,title:{en:"Life in the Ottoman Palace · İlber Ortaylı",tr:"İlber Ortaylı · Osmanlı Sarayında Hayat"},topic:{en:"Historical context for palace life, institutions and spaces.",tr:"Saray yaşamı, kurumları ve mekânların tarihsel bağlamı."}},
+ {id:"catalog",pages:182,title:{en:"Examination and Cataloguing of the Tiles in the Harem Apartments",tr:"Harem Dairesindeki Çinilerin İncelenip Kataloglanması"},topic:{en:"Documentation of Harem tiles by space and wall, including missing and damaged examples.",tr:"Harem'deki çinilerin mekân ve duvar bazında belgelenmesi; eksik ve hasarlı örnekler."}},
+ {id:"cariye",pages:319,title:{en:"The Transformation of the Courtyards of the Concubines and the Black Eunuchs",tr:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü"},topic:{en:"The spatial and historical transformation of the Concubines’ and Black Eunuchs’ courtyards.",tr:"Cariyeler ve Karaağalar bölümlerinin mekânsal ve tarihsel dönüşümü."}},
+ {id:"hunkar",pages:229,title:{en:"The Imperial Hall and Its Surrounding Structures",tr:"Hünkâr Sofası ve Çevre Yapıları"},topic:{en:"The Imperial Hall and its architectural and spatial relationships with neighbouring structures.",tr:"Hünkâr Sofası ile çevresindeki yapı ve mekân ilişkileri."}},
+ {id:"valide",pages:536,title:{en:"The Transformation of the Courtyards of the Valide Sultan and the Consorts",tr:"Valide ve İkbâller Taşlıklarının Dönüşümü"},topic:{en:"The historical transformation of the Valide Sultan’s and consorts’ courtyards.",tr:"Valide Sultan ve ikballer taşlıklarının tarihsel dönüşümü."}},
+ {id:"water",pages:696,title:{en:"The Water Architecture of the Palace",tr:"Saraydaki Su Mimarisi"},topic:{en:"The palace’s water structures, fountains, pools and related architectural features.",tr:"Sarayın su yapıları, çeşmeler, havuzlar ve ilgili mimari unsurlar."}},
+ {id:"second",pages:209,title:{en:"The Transformation and Lost Spaces of the Second Courtyard",tr:"İkinci Avlunun Dönüşümü ve Kayıp Mekânları"},topic:{en:"Research into spaces in the Second Courtyard that were transformed or no longer survive.",tr:"İkinci avluda dönüşen veya ortadan kalkmış mekânların araştırılması."}}
 ];
-const places=[
- {id:"harembas",name:"Harem",group:"Genel alan",summary:"Harem, sarayın kendi içinde avlular, taşlıklar, odalar, sofalar ve geçitlerden oluşan katmanlı mekân ağıdır. Bu kayıt, alt mekânların birlikte incelenmesi için üst başlıktır.",sources:["cariye","valide","hunkar","catalog"],note:"Bu kayıt genel alan başlığıdır; sınır ve yapı geometrisi tarihî plan üzerinden belirlenecek."},
- {id:"valide",name:"Valide Sultan Taşlığı",group:"Taşlıklar",summary:"Valide Sultan ve İkballer Taşlıklarının Dönüşümü başlıklı araştırmanın doğrudan çalışma alanıdır.",sources:["valide","catalog"],note:"Güncel plan üzerindeki kesin konumu, kapı bağlantıları ve dönemsel sınırları çizimlerle doğrulanacak."},
- {id:"ikballer",name:"İkballer Taşlığı",group:"Taşlıklar",summary:"Valide Sultan ve İkballer Taşlıklarının Dönüşümü başlıklı çalışmada Valide Sultan bölümüyle birlikte ele alınır.",sources:["valide"],note:"Taşlığın sınırları ve farklı dönemlerdeki kullanım düzeni kaynak sayfalarıyla eşleştirilecek."},
- {id:"cariyeler",name:"Cariyeler Taşlığı",group:"Taşlıklar",summary:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü başlıklı araştırmanın çalışma alanlarından biridir.",sources:["cariye"],note:"Oda ve geçit bağlantıları henüz koordinatlandırılmadı."},
- {id:"karaagalar",name:"Karaağalar Taşlığı",group:"Taşlıklar",summary:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü başlıklı araştırmanın ikinci temel çalışma alanıdır.",sources:["cariye","catalog"],note:"Taşlığın tarihsel katmanları ve bugünkü görülebilir bölümleri ayrıca işaretlenecek."},
- {id:"hunkar",name:"Hünkâr Sofası",group:"Hünkâr bölümü",summary:"Hünkâr Sofası ve Çevre Yapıları başlıklı araştırmada doğrudan incelenen mekândır.",sources:["hunkar","catalog"],note:"Çevre yapılarıyla kapı ve dolaşım ilişkileri plan üzerinden çıkarılacak."},
- {id:"sadirvan",name:"Şadırvanlı Sofa",group:"Sofalar ve odalar",summary:"Çini katalog araştırmasının fotoğraf ve tanımlama başlıklarında adı geçen mekânlardan biridir. Yazı şeridi ve çini pano kayıtları ayrıntılı sayfa incelemesiyle doğrulanacak.",sources:["catalog","tiles17"],note:"Çinilerin duvardaki kesin yerleri ve tarihlendirmeleri katalog sayfaları incelenerek kesinleştirilecek."},
- {id:"cesmeli",name:"Çeşmeli Sofa",group:"Sofalar ve odalar",summary:"Çini katalog araştırmasında adı geçen mekânlardan biridir. Mavi-beyaz çinilere ilişkin ilk eşleştirme sayfa ve fotoğraf referansıyla doğrulanacak.",sources:["catalog","tiles17"],note:"Çini grubunun üretim dönemi ve oda içindeki duvar konumu henüz kesin kayıt değil."},
- {id:"murad",name:"III. Murad Has Odası",group:"Hünkâr bölümü",summary:"Harem çini araştırmalarında adı geçen önemli bir bezeme mekânıdır. Bahar ağaçlı pano kaydı katalogla birlikte karşılaştırılacak.",sources:["catalog","tiles17","hunkar"],note:"Odanın inşa/yenileme tarihleri ile mevcut çini panoların tarihleri ayrı alanlarda tutulacak."},
- {id:"namaz",name:"Valide Sultan Namaz Odası",group:"Valide Sultan bölümü",summary:"Harem çini katalog araştırmasında adı geçen mekânlardan biridir.",sources:["catalog","valide"],note:"Çini pano sayısı, kompozisyonu ve üretim tarihi sayfa bazında doğrulanacak."},
- {id:"ciftekas",name:"Çifte Kasırlar",group:"Hünkâr bölümü",summary:"Harem çini katalog araştırmasının kapsadığı mekânlar arasındadır. Kütahya ve farklı dönem çinilerine dair ilk eşleştirmeler ayrıca incelenecek.",sources:["catalog","tiles17"],note:"Mekânda görülen çinilerin farklı tarihlerde eklenmiş olma olasılığı nedeniyle tek dönem etiketi kullanılmayacak."},
- {id:"mescit",name:"Karaağalar Mescidi",group:"Karaağalar bölümü",summary:"Harem çini araştırmasında mihrap ve pano bezemeleriyle ilişkilendirilen mekândır.",sources:["catalog","cariye"],note:"Mihrap ve pano kayıtları fotoğraf, sayfa ve güncel mekân konumuyla eşleştirilecek."}
+
+const places = [
+ {id:"harembas",name:{en:"The Harem",tr:"Harem"},group:{en:"Overview",tr:"Genel alan"},aliases:"Harem",summary:{en:"The Harem is a layered network of courtyards, service courts, chambers, sofas and passages within the palace. This entry serves as an umbrella record for exploring its component spaces together.",tr:"Harem, sarayın kendi içinde avlular, taşlıklar, odalar, sofalar ve geçitlerden oluşan katmanlı mekân ağıdır. Bu kayıt, alt mekânların birlikte incelenmesi için üst başlıktır."},noteKey:"haremNote",sources:["cariye","valide","hunkar","catalog"]},
+ {id:"valide",name:{en:"Valide Sultan’s Courtyard",tr:"Valide Sultan Taşlığı"},group:{en:"Courtyards",tr:"Taşlıklar"},aliases:"Valide Sultan",summary:{en:"A principal subject of the study titled The Transformation of the Courtyards of the Valide Sultan and the Consorts.",tr:"Valide ve İkbâller Taşlıklarının Dönüşümü başlıklı araştırmanın doğrudan çalışma alanıdır."},noteKey:"valideNote",sources:["valide","catalog"]},
+ {id:"ikballer",name:{en:"Courtyard of the Consorts",tr:"İkballer Taşlığı"},group:{en:"Courtyards",tr:"Taşlıklar"},aliases:"İkballer İkbal",summary:{en:"Examined alongside the Valide Sultan’s Courtyard in a study of the courtyards’ historical transformation.",tr:"Valide Sultan ve İkballer Taşlıklarının Dönüşümü başlıklı çalışmada Valide Sultan bölümüyle birlikte ele alınır."},noteKey:"ikballerNote",sources:["valide"]},
+ {id:"cariyeler",name:{en:"Concubines’ Courtyard",tr:"Cariyeler Taşlığı"},group:{en:"Courtyards",tr:"Taşlıklar"},aliases:"Cariyeler",summary:{en:"One of the two principal areas examined in the study of the transformation of the Concubines’ and Black Eunuchs’ courtyards.",tr:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü başlıklı araştırmanın çalışma alanlarından biridir."},noteKey:"cariyelerNote",sources:["cariye"]},
+ {id:"karaagalar",name:{en:"Black Eunuchs’ Courtyard",tr:"Karaağalar Taşlığı"},group:{en:"Courtyards",tr:"Taşlıklar"},aliases:"Karaağalar",summary:{en:"The second principal area examined in the study of the transformation of the Concubines’ and Black Eunuchs’ courtyards.",tr:"Cariyeler ve Karaağalar Taşlıklarının Dönüşümü başlıklı araştırmanın ikinci temel çalışma alanıdır."},noteKey:"karaagalarNote",sources:["cariye","catalog"]},
+ {id:"hunkar",name:{en:"Imperial Hall",tr:"Hünkâr Sofası"},group:{en:"Imperial quarters",tr:"Hünkâr bölümü"},aliases:"Hünkâr Sofası Hunkar",summary:{en:"The space directly examined in the research on the Imperial Hall and its surrounding structures.",tr:"Hünkâr Sofası ve Çevre Yapıları başlıklı araştırmada doğrudan incelenen mekândır."},noteKey:"hunkarNote",sources:["hunkar","catalog"]},
+ {id:"sadirvan",name:{en:"Sofa with a Fountain (Şadırvanlı Sofa)",tr:"Şadırvanlı Sofa"},group:{en:"Sofas and chambers",tr:"Sofalar ve odalar"},aliases:"Şadırvanlı Sofa Sadırvan",summary:{en:"A space named in the tile-catalogue study’s photographic and descriptive records. The records of its inscription bands and tile panels require page-level verification.",tr:"Çini katalog araştırmasının fotoğraf ve tanımlama başlıklarında adı geçen mekânlardan biridir. Yazı şeridi ve çini pano kayıtları ayrıntılı sayfa incelemesiyle doğrulanacak."},noteKey:"sadirvanNote",sources:["catalog","tiles17"]},
+ {id:"cesmeli",name:{en:"Fountain Sofa (Çeşmeli Sofa)",tr:"Çeşmeli Sofa"},group:{en:"Sofas and chambers",tr:"Sofalar ve odalar"},aliases:"Çeşmeli Sofa",summary:{en:"A space named in the tile-catalogue study. The preliminary association with blue-and-white tiles must be checked against the relevant page and photograph.",tr:"Çini katalog araştırmasında adı geçen mekânlardan biridir. Mavi-beyaz çinilere ilişkin ilk eşleştirme sayfa ve fotoğraf referansıyla doğrulanacak."},noteKey:"cesmeliNote",sources:["catalog","tiles17"]},
+ {id:"murad",name:{en:"Chamber of Murad III",tr:"III. Murad Has Odası"},group:{en:"Imperial quarters",tr:"Hünkâr bölümü"},aliases:"III Murad Murad Has Odası",summary:{en:"An important decorative space cited in Harem tile research. The reference to a flowering-tree panel will be cross-checked against the catalogue.",tr:"Harem çini araştırmalarında adı geçen önemli bir bezeme mekânıdır. Bahar ağaçlı pano kaydı katalogla birlikte karşılaştırılacak."},noteKey:"muradNote",sources:["catalog","tiles17","hunkar"]},
+ {id:"namaz",name:{en:"Valide Sultan’s Prayer Room",tr:"Valide Sultan Namaz Odası"},group:{en:"Valide Sultan quarters",tr:"Valide Sultan bölümü"},aliases:"Valide Namaz Odası",summary:{en:"A space named in the Harem tile-catalogue study.",tr:"Harem çini katalog araştırmasında adı geçen mekânlardan biridir."},noteKey:"namazNote",sources:["catalog","valide"]},
+ {id:"ciftekas",name:{en:"Twin Pavilions",tr:"Çifte Kasırlar"},group:{en:"Imperial quarters",tr:"Hünkâr bölümü"},aliases:"Çifte Kasırlar",summary:{en:"Included among the spaces covered by the Harem tile-catalogue study. Preliminary attributions concerning Kütahya and tiles from different periods require further review.",tr:"Harem çini katalog araştırmasının kapsadığı mekânlar arasındadır. Kütahya ve farklı dönem çinilerine dair ilk eşleştirmeler ayrıca incelenecek."},noteKey:"ciftekasNote",sources:["catalog","tiles17"]},
+ {id:"mescit",name:{en:"Mosque of the Black Eunuchs",tr:"Karaağalar Mescidi"},group:{en:"Black Eunuchs’ quarters",tr:"Karaağalar bölümü"},aliases:"Karaağalar Mescidi",summary:{en:"A space associated in the Harem tile research with its mihrab and decorative panels.",tr:"Harem çini araştırmasında mihrap ve pano bezemeleriyle ilişkilendirilen mekândır."},noteKey:"mescitNote",sources:["catalog","cariye"]}
 ];
-const $=id=>document.getElementById(id);
-function sourceName(id){return sources.find(s=>s.id===id)?.title||id}
-function renderSources(){
- $("source-list").innerHTML=sources.map(s=>'<article class="source-card"><strong>'+s.title+'</strong><span>'+s.pages+' sayfa · PDF</span><p>'+s.topic+'</p></article>').join("");
+
+const $ = id => document.getElementById(id);
+let currentLang = "en";
+let selectedPlaceId = "harembas";
+let activeView = "map";
+const t = key => ui[currentLang][key] ?? key;
+const localized = value => typeof value === "string" ? value : value[currentLang];
+
+function sourceName(id) {
+  const item = sources.find(source => source.id === id);
+  return item ? localized(item.title) : id;
 }
-function selectPlace(p){
- document.querySelectorAll(".place").forEach(b=>b.classList.toggle("active",b.dataset.id===p.id));
- $("place-title").textContent=p.name;$("place-name").textContent=p.name;$("place-summary").textContent=p.summary;
- $("place-location").textContent="Tarihî planla doğrulanacak";$("place-date").textContent="Kaynak sayfaları incelenecek";$("place-tiles").textContent=p.sources.includes("catalog")?"Katalog bağlantısı var · ayrıntı doğrulanacak":"Henüz doğrudan eşleştirme yok";
- $("place-note").textContent=p.note;$("place-sources").innerHTML=p.sources.map(id=>'<li>'+sourceName(id)+'</li>').join("");
+function applyLanguage() {
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll("[data-i18n]").forEach(node => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(node => {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(node => {
+    node.setAttribute("aria-label", t(node.dataset.i18nAria));
+  });
+  document.querySelectorAll(".lang-btn").forEach(button => {
+    const active = button.dataset.lang === currentLang;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll(".tab").forEach(button => button.classList.toggle("active", button.dataset.view === activeView));
+  document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === activeView));
+  renderSources();
+  renderPlaces($("filter").value);
+  const selected = places.find(place => place.id === selectedPlaceId) || places[0];
+  selectPlace(selected);
 }
-function renderPlaces(query=""){
- const filtered=places.filter(p=>(p.name+" "+p.group).toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")));
- const groups=[...new Set(filtered.map(p=>p.group))];
- $("place-list").innerHTML=groups.map(g=>'<div class="group-title">'+g.toLocaleUpperCase("tr")+'</div>'+filtered.filter(p=>p.group===g).map(p=>'<button class="place" data-id="'+p.id+'">'+p.name+'<small>Kaynak kaydı · konum doğrulanacak</small></button>').join("")).join("");
- $("place-list").querySelectorAll(".place").forEach(b=>b.addEventListener("click",()=>selectPlace(places.find(p=>p.id===b.dataset.id))));
+function renderSources() {
+  $("source-list").innerHTML = sources.map(source =>
+    '<article class="source-card"><strong>' + localized(source.title) + '</strong>' +
+    '<span>' + source.pages + (currentLang === "en" ? ' pages · PDF' : ' sayfa · PDF') + '</span>' +
+    '<p>' + localized(source.topic) + '</p></article>'
+  ).join("");
 }
-document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
- document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
- document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.view));
-}));
-$("filter").addEventListener("input",e=>renderPlaces(e.target.value));
-renderSources();renderPlaces();selectPlace(places[0]);
+function selectPlace(place) {
+  if (!place) return;
+  selectedPlaceId = place.id;
+  document.querySelectorAll(".place").forEach(button => button.classList.toggle("active", button.dataset.id === place.id));
+  $("place-title").textContent = localized(place.name);
+  $("place-name").textContent = localized(place.name);
+  $("place-summary").textContent = localized(place.summary);
+  $("place-location").textContent = t("locationPending");
+  $("place-date").textContent = t("datePending");
+  $("place-tiles").textContent = place.sources.includes("catalog") ? t("tileCatalog") : t("tileNone");
+  $("place-note").textContent = t(place.noteKey);
+  $("place-sources").innerHTML = place.sources.map(id => '<li>' + sourceName(id) + '</li>').join("");
+}
+function renderPlaces(query = "") {
+  const q = query.trim().toLocaleLowerCase();
+  const filtered = places.filter(place => {
+    const haystack = [localized(place.name), place.name.en, place.name.tr, localized(place.group), place.group.en, place.group.tr, place.aliases]
+      .join(" ").toLocaleLowerCase();
+    return haystack.includes(q);
+  });
+  const groups = [...new Set(filtered.map(place => place.group[currentLang]))];
+  $("place-list").innerHTML = filtered.length ? groups.map(group =>
+    '<div class="group-title">' + group.toLocaleUpperCase() + '</div>' +
+    filtered.filter(place => place.group[currentLang] === group).map(place =>
+      '<button class="place" data-id="' + place.id + '">' + localized(place.name) +
+      '<small>' + t("placeSourceStatus") + '</small></button>'
+    ).join("")
+  ).join("") : '<p class="empty-state">' + t("noMatches") + '</p>';
+  $("place-list").querySelectorAll(".place").forEach(button => {
+    button.addEventListener("click", () => selectPlace(places.find(place => place.id === button.dataset.id)));
+  });
+  const active = $("place-list").querySelector('.place[data-id="' + selectedPlaceId + '"]');
+  if (active) active.classList.add("active");
+}
+
+document.querySelectorAll(".lang-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    if (button.dataset.lang === currentLang) return;
+    currentLang = button.dataset.lang;
+    applyLanguage();
+  });
+});
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    activeView = button.dataset.view;
+    applyLanguage();
+  });
+});
+$("filter").addEventListener("input", event => renderPlaces(event.target.value));
+
+applyLanguage();
