@@ -85,16 +85,29 @@
             <small data-i18n="modelHaremMetricsSource">Uluköylü 2023 · PDF p. 67 (printed p. 46)</small>
           </div>
           <div class="model-courtyard-evidence">
-            <b data-i18n="modelCourtyardTitle">FIVE HAREM COURTYARDS</b>
-            <ul>
-              <li data-i18n="modelCourtKara">Black Eunuchs’ Courtyard</li>
-              <li data-i18n="modelCourtCari">Concubines’ Courtyard</li>
-              <li data-i18n="modelCourtOsman">Courtyard of Osman III</li>
-              <li data-i18n="modelCourtValide">Valide Sultan’s Courtyard</li>
-              <li data-i18n="modelCourtIkbal">Courtyard of the Consorts</li>
-            </ul>
-            <p data-i18n="modelCourtyardNote">All five names are documented in the thesis. Exact outlines and relative positions are still being traced from plans.</p>
-            <p data-i18n="modelKaraEvidence">Karaağalar is placed between Şadırvanlı Sofa and the main Harem entrance. Its western side has a porticoed route known as Revaklı Yol (Ürkmez 2022, PDF pp. 131–132).</p>
+            <b data-i18n="modelCourtyardTitle">FIVE HAREM COURTYARDS · SELECT TO FOCUS</b>
+            <div class="model-courtyard-list">
+              <button type="button" data-courtyard-select="kara"><span>01</span><span data-i18n="modelCourtKaraName">Black Eunuchs’ Courtyard</span></button>
+              <button type="button" data-courtyard-select="cariye"><span>02</span><span data-i18n="modelCourtCariName">Concubines’ Courtyard</span></button>
+              <button type="button" data-courtyard-select="valide"><span>03</span><span data-i18n="modelCourtValideName">Valide Sultan’s Courtyard</span></button>
+              <button type="button" data-courtyard-select="ikbal"><span>04</span><span data-i18n="modelCourtIkbalName">Courtyard of the Consorts</span></button>
+              <button type="button" data-courtyard-select="osman"><span>05</span><span data-i18n="modelCourtOsmanName">Courtyard of Osman III</span></button>
+            </div>
+            <div class="model-courtyard-detail">
+              <b data-i18n="modelCourtDetailLabel">SELECTED COURTYARD / STUDY ZONE</b>
+              <h4 id="model-courtyard-selected-title">Black Eunuchs’ Courtyard</h4>
+              <p id="model-courtyard-selected-copy">Select a highlighted courtyard to review its source-based description.</p>
+              <small id="model-courtyard-selected-source"></small>
+            </div>
+            <p data-i18n="modelPlanOverlayNote">Courtyard outlines are approximate study zones traced from the theses’ highlighted Harem plans. Yellow plan highlights include nearby structures; they are not measured open-court footprints.</p>
+          </div>
+          <div class="model-courtyard-evidence model-network">
+            <b data-i18n="modelCourtNetworkTitle">VALIDE SULTAN · SPATIAL CONNECTIONS</b>
+            <p data-i18n="modelValideNetworkText">Altınyol and the Harem Pharmacy connect toward the Concubines’ Corridor; Ocaklı Sofa and Çeşmeli Sofa connect toward Hünkâr Sofası; Valide Sultan’s Sofa links with the Hünkâr Baths.</p>
+          </div>
+          <div class="model-courtyard-evidence model-conflict">
+            <b data-i18n="modelCourtConflictTitle">CHRONOLOGY CHECK</b>
+            <p data-i18n="modelCourtConflictText">Freely attributes the “Imperial Hall” to Murad III and Sinan; Tokmak dates Hünkâr Sofası to Mehmed IV. Their identification is not yet resolved.</p>
           </div>
           <div class="model-inventory" data-i18n="modelInventory">A 1924 survey cited by Uluköylü recorded 115 rooms, 15 apartments, 25 entrances and 30 corridors. These are historical survey figures, not a claim about the current visitor layout.</div>
         </div>
@@ -120,7 +133,7 @@
     <p class="disclaimer" data-i18n="disclaimer">This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.</p>
   </section>
 </main>
-<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.3</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
+<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.4</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
 <script src="./app.js"></script>
 <script type="module" src="./harem-model.js"></script>
 </body>
