@@ -5,6 +5,9 @@ compatibility_date = "2026-12-03"
 [vars]
 ALLOWED_ORIGIN = "https://mhsnlsy.github.io"
 
+[ai]
+binding = "AI"
+
 [[r2_buckets]]
 binding = "PRIVATE_LIBRARY"
 bucket_name = "topkapi-heritage-library"
@@ -13,3 +16,9 @@ bucket_name = "topkapi-heritage-library"
 binding = "DB"
 database_name = "topkapi-tile-catalog"
 database_id = "023153ad-7328-45cf-b1a6-eeecc611a7aa"
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "topkapi-tile-visual-index"
+
+# ADMIN_TOKEN is a Worker secret. Add it in Dashboard > Settings > Variables and Secrets.
