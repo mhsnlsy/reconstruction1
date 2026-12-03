@@ -86,3 +86,11 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;display:flex;justify
 .model-stage.detail-mode .model-stage-badge{background:#5a4b34}
 @media(max-width:900px){.model-room-list{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.model-room-list{grid-template-columns:1fr}}
+
+/* Phase 06 · Concubines’ Courtyard two-level room study */
+.model-level-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.model-level-switch button{min-height:36px;border:1px solid #4a595d;border-radius:7px;background:#26343a;color:#e3ddd2;font:600 10px Inter,system-ui,sans-serif;cursor:pointer}
+.model-level-switch button.active{border-color:#d3b17b;background:#3a403e;color:#f4e6ce;box-shadow:inset 0 0 0 1px #d3b17b66}
+.model-room-ramp{margin-top:8px}
+#cariye-plan-panel .model-room-list{grid-template-columns:1fr 1fr}
+@media(max-width:600px){#cariye-plan-panel .model-room-list{grid-template-columns:1fr}}

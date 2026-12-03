@@ -72,8 +72,8 @@ const courtyardInfo={
 
 let lang=document.documentElement.lang==="tr"?"tr":"en";
 let selectedZone="C",selectedCourtyard="kara",labelsVisible=true;
-let detailGroup=null,roomMode="overview",selectedRoom="barracks",overviewObjects=[];
-const zoneMeshes={},courtyardMeshes={},featureSprites={},courtLabelSprites={},featureMeshes=[],roomMeshes={},roomLabels={},roomClickable=[];
+let detailGroup=null,cariyeGroup=null,cariyeGroundGroup=null,cariyeUpperGroup=null,roomMode="overview",selectedRoom="barracks",selectedCariyeRoom="ward",cariyeLevel="ground",overviewObjects=[];
+const zoneMeshes={},courtyardMeshes={},featureSprites={},courtLabelSprites={},featureMeshes=[],roomMeshes={},roomLabels={},roomClickable=[],cariyeRoomMeshes={},cariyeRoomLabels={},cariyeRoomClickable=[];
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x17242a);
 scene.fog=new THREE.Fog(0x17242a,38,78);
@@ -192,7 +192,8 @@ function selectCourtyard(id,focus=true){
   controls.target.copy(target);camera.position.copy(target).add(new THREE.Vector3(12,11,13));controls.update();
  }
 }
-function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);if(detailGroup){buildRoomLabels();refreshOverviewObjects();updateRoomSelection(selectedRoom,false);}}
+function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);if(detailGroup){buildRoomLabels();refreshOverviewObjects();updateRoomSelection(selectedRoom,false);}
+ if(cariyeGroup){rebuildCariyeLabels();renderCariyeRoomList();updateCariyeRoomSelection(selectedCariyeRoom,false);}}
 function resetView(){controls.maxDistance=65;camera.position.set(26,26,30);controls.target.set(-1.7,.2,.6);controls.update();}
 
 addBox("site-base",0,-.55,0,24,.45,35,mat.ground);
@@ -230,9 +231,10 @@ setLabels();selectZone("C");
 // and the labelled room blocks; it remains schematic, not a measured restitution.
 detailGroup=new THREE.Group();detailGroup.name="Karaağalar ground-floor study";detailGroup.visible=false;scene.add(detailGroup);
 function refreshOverviewObjects(){
- overviewObjects=scene.children.filter(object=>object!==detailGroup);
+ overviewObjects=scene.children.filter(object=>object!==detailGroup&&object!==cariyeGroup);
  overviewObjects.forEach(object=>{object.visible=object.isLight?true:roomMode==="overview";});
  detailGroup.visible=roomMode==="kara";
+ if(cariyeGroup)cariyeGroup.visible=roomMode.startsWith("cariye");
 }
 function pixelsToWorld(px,py){
  const metresPerPixel=25/452;
@@ -414,24 +416,34 @@ function updateRoomSelection(id,focus=true){
  }
 }
 function setRoomMode(mode){
- roomMode=mode==="kara"?"kara":"overview";
+ const requested=mode==="kara"?"kara":mode.startsWith("cariye")?mode:"overview";
+ roomMode=requested;
  refreshOverviewObjects();
- const panel=document.getElementById("kara-plan-panel");
- const open=document.getElementById("model-open-kara");
+ const karaPanel=document.getElementById("kara-plan-panel");
+ const cariyePanel=document.getElementById("cariye-plan-panel");
+ const openKara=document.getElementById("model-open-kara");
+ const openCariye=document.getElementById("model-open-cariye");
  const back=document.getElementById("model-back-overview");
- if(panel)panel.hidden=roomMode!=="kara";
- if(open)open.hidden=roomMode==="kara";
- if(back)back.hidden=roomMode!=="kara";
- stage.classList.toggle("detail-mode",roomMode==="kara");
- const badge=stage.querySelector(".model-stage-badge");
- if(badge)badge.textContent=roomMode==="kara"
-  ?(lang==="en"?"KARAAĞALAR · GROUND FLOOR · SOURCE-TRACED SCHEMATIC":"KARAAĞALAR · ZEMİN KAT · KAYNAK ÇİZİMDEN ŞEMATİK")
-  :(lang==="en"?"SCHEMATIC · HAREM ENVELOPE APPROXIMATELY SCALED · INTERIOR PENDING":"ŞEMATİK · HAREM DIŞ ÖLÇÜLERİ YAKLAŞIK ÖLÇEKLİ · İÇ PLAN BEKLİYOR");
+ if(karaPanel)karaPanel.hidden=roomMode!=="kara";
+ if(cariyePanel)cariyePanel.hidden=!roomMode.startsWith("cariye");
+ if(openKara)openKara.hidden=roomMode!=="overview";
+ if(openCariye)openCariye.hidden=roomMode!=="overview";
+ if(back)back.hidden=roomMode==="overview";
+ stage.classList.toggle("detail-mode",roomMode!=="overview");
  if(roomMode==="kara"){
-  controls.maxDistance=100;
-  camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();
+  const badge=stage.querySelector(".model-stage-badge");
+  if(badge)badge.textContent=lang==="en"?"KARAAĞALAR · GROUND FLOOR · SOURCE-TRACED SCHEMATIC":"KARAAĞALAR · ZEMİN KAT · KAYNAK ÇİZİMDEN ŞEMATİK";
+  controls.maxDistance=100;camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();
   updateRoomSelection(selectedRoom||"barracks",false);
- }else {controls.maxDistance=65;resetView();}
+ }else if(roomMode.startsWith("cariye")){
+  const targetLevel=roomMode.endsWith("upper")?"upper":"ground";
+  controls.maxDistance=100;camera.position.set(0,70,48);controls.target.set(0,.2,0);controls.update();
+  setCariyeLevel(targetLevel,false);
+ }else{
+  controls.maxDistance=65;resetView();
+  const badge=stage.querySelector(".model-stage-badge");
+  if(badge)badge.textContent=lang==="en"?"SCHEMATIC · HAREM ENVELOPE APPROXIMATELY SCALED · INTERIOR PENDING":"ŞEMATİK · HAREM DIŞ ÖLÇÜLERİ YAKLAŞIK ÖLÇEKLİ · İÇ PLAN BEKLİYOR";
+ }
 }
 function buildKaraGroundFloor(){
  const baseMaterial=new THREE.MeshStandardMaterial({color:0x5e6259,roughness:1});
@@ -454,13 +466,315 @@ function buildKaraGroundFloor(){
  buildRoomLabels();
 }
 buildKaraGroundFloor();
+
+// ---- Cariyeler / Kadınefendiler Taşlığı: ground and upper plans ----
+// Uluköylü 2023, PDF pp. 110–111 (printed pp. 89–90), both plans carry a 0–20 m scale bar.
+// The coordinate envelopes below are traced from the labelled blocks and normalized to that bar.
+// Room edges are schematic; the plan sheets are not a measured digital survey.
+cariyeGroup=new THREE.Group();cariyeGroup.name="Concubines' Courtyard two-level study";cariyeGroup.visible=false;scene.add(cariyeGroup);
+cariyeGroundGroup=new THREE.Group();cariyeGroundGroup.name="Concubines' Courtyard ground floor";cariyeGroup.add(cariyeGroundGroup);
+cariyeUpperGroup=new THREE.Group();cariyeUpperGroup.name="Concubines' Courtyard upper floor";cariyeUpperGroup.visible=false;cariyeGroup.add(cariyeUpperGroup);
+
+const cariyeScale=20/290;
+function cariyeBounds(bounds,originX=518,originY=780){
+ const [x1,y1,x2,y2]=bounds;
+ return {x:((x1+x2)/2-originX)*cariyeScale,z:((y1+y2)/2-originY)*cariyeScale,w:(x2-x1)*cariyeScale,d:(y2-y1)*cariyeScale};
+}
+const cariyeRooms={
+ ground:{
+  hamam:{
+   name:{en:"Concubines’ Bath (Cariyeler Hamamı)",tr:"Cariyeler Hamamı"},
+   desc:{en:"The ground-floor drawing labels Cariyeler Hamamı on the north-western side of the plan. Tokmak’s text separately describes a large domed bath entrance and a four-compartment bath on the southeast side of the courtyard complex. The precise correspondence between those descriptions and the plan’s room labels remains under review.",tr:"Zemin kat çiziminde Cariyeler Hamamı planın kuzeybatı tarafında etiketlenir. Tokmak’ın metni ayrıca taşlık kompleksinin giriş tarafında büyük kubbeli hamam girişi ve güneydoğu cephesinde dört bölmeli hamam tarif eder. Bu tariflerle plandaki oda etiketlerinin tam eşleşmesi ayrıca inceleniyor."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89); Tokmak 2022, PDF pp. 50–51 (printed pp. 30–31).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89); Tokmak 2022, PDF s. 50–51 (basılı s. 30–31)."},
+   bounds:[267,545,382,650],height:2.8,type:"bath"
+  },
+  abdest:{
+   name:{en:"Ablution Taps",tr:"Abdest Muslukları"},
+   desc:{en:"Tokmak records a row of ablution taps at the left side on entering the courtyard. The plan shows a narrow service strip in this area; individual tap positions are diagrammatic in the model.",tr:"Tokmak, taşlığa girildiğinde sol bölümde bir sıra abdest musluğu bulunduğunu kaydeder. Plan bu alanda dar bir hizmet şeridi gösterir; tek tek muslukların yeri modelde şematiktir."},
+   source:{en:"Tokmak 2022, PDF p. 50 (printed p. 30).",tr:"Tokmak 2022, PDF s. 50 (basılı s. 30)."},
+   bounds:[205,625,263,688],height:.5,type:"water"
+  },
+  kalfaStair:{
+   name:{en:"Stair Entrance to the Kalfalar Apartment",tr:"Kalfalar Dairesi Merdiven Girişi"},
+   desc:{en:"Tokmak describes the door to the staircase leading up to the Kalfalar Dairesi beside the bath and külhan access. This is a stair access point, not a separately named apartment on the ground floor.",tr:"Tokmak, hamam ve külhan girişinin yanında Kalfalar Dairesi’ne çıkan merdivenin giriş kapısını tarif eder. Bu, zemin katta ayrı bir daire değil, üst kata erişim noktasıdır."},
+   source:{en:"Tokmak 2022, PDF p. 50 (printed p. 30); Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Tokmak 2022, PDF s. 50 (basılı s. 30); Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[385,548,456,650],height:2.4,type:"stair"
+  },
+  watch:{
+   name:{en:"Watch Post (Nöbet Yeri)",tr:"Nöbet Yeri"},
+   desc:{en:"Nöbet Yeri is labelled in the ground-floor plan between the bath / külhan service group and the central courtyard spaces. The plan confirms the designation, not the identities of the guards assigned to it.",tr:"Nöbet Yeri zemin kat planında hamam-külhan hizmet grubu ile merkezdeki mekânlar arasında işaretlenir. Plan mekânın adını doğrular; burada görev yapan kişilerin kimliklerini belirtmez."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[484,585,542,651],height:2.4,type:"service"
+  },
+  kulhan:{
+   name:{en:"Külhan (Furnace Room)",tr:"Külhan"},
+   desc:{en:"The ground-floor plan labels Külhan adjoining the central watch-post area. Tokmak notes a separate entrance to the Harem’s külhan from this side of the courtyard.",tr:"Zemin kat planında Külhan, merkezdeki nöbet alanına bitişik olarak etiketlenir. Tokmak bu tarafta Harem külhanına açılan ayrı bir giriş bulunduğunu belirtir."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89); Tokmak 2022, PDF p. 50 (printed p. 30).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89); Tokmak 2022, PDF s. 50 (basılı s. 30)."},
+   bounds:[580,582,666,654],height:2.5,type:"service"
+  },
+  cellar:{
+   name:{en:"Cellar (Kiler)",tr:"Kiler"},
+   desc:{en:"Kiler is labelled at the north-eastern end of the service range. Its plan footprint is shown as a single store room; the source page does not assign a detailed internal subdivision.",tr:"Kiler, hizmet mekânlarının kuzeydoğu ucunda etiketlenir. Plan ayak izi tek bir depo hacmi olarak gösterir; kaynak sayfa kendi içinde ayrıntılı bir bölümleme vermez."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[715,532,875,640],height:2.6,type:"service"
+  },
+  kitchen:{
+   name:{en:"Kitchen (Mutfak)",tr:"Mutfak"},
+   desc:{en:"Tokmak describes the kitchen on the southwest side of the courtyard with a large hearth and a small room belonging to the chief cook. The model marks the kitchen block and a schematic hearth.",tr:"Tokmak taşlığın güneybatı tarafında büyük ocaklı mutfak ve aşçıbaşına ait küçük oda tarif eder. Model mutfak bloğunu ve şematik bir ocağı gösterir."},
+   source:{en:"Tokmak 2022, PDF p. 51 (printed p. 31); Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Tokmak 2022, PDF s. 51 (basılı s. 31); Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[710,642,867,718],height:2.6,type:"kitchen"
+  },
+  cook:{
+   name:{en:"Chief Cook’s Small Room",tr:"Aşçıbaşı Küçük Odası"},
+   desc:{en:"Tokmak explicitly mentions a small room belonging to the chief cook beside the kitchen. Its precise partition is simplified in this study plan.",tr:"Tokmak, mutfağın yanında aşçıbaşına ait küçük bir oda bulunduğunu açıkça belirtir. Bu çalışma planında bölme sınırı sadeleştirilmiştir."},
+   source:{en:"Tokmak 2022, PDF p. 51 (printed p. 31).",tr:"Tokmak 2022, PDF s. 51 (basılı s. 31)."},
+   bounds:[668,650,711,713],height:2.4,type:"service"
+  },
+  laundry:{
+   name:{en:"Laundry (Çamaşırlık)",tr:"Çamaşırlık"},
+   desc:{en:"The laundry is labelled on the southeast side of the ground-floor plan, next to the kitchen and toilet block.",tr:"Çamaşırlık zemin kat planının güneydoğu tarafında, mutfak ve hela bloğunun yanında etiketlenir."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89); Tokmak 2022, PDF p. 51 (printed p. 31).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89); Tokmak 2022, PDF s. 51 (basılı s. 31)."},
+   bounds:[738,719,874,779],height:2.4,type:"service"
+  },
+  kadi3:{
+   name:{en:"Third Kadınefendi Apartment",tr:"3. Kadınefendi Dairesi"},
+   desc:{en:"One of three Kadınefendi apartments on the north-west / Golden Horn side of the courtyard. The source plan shows it beside the Kırk Merdiven stair.",tr:"Taşlığın kuzeybatı / Haliç tarafında sıralanan üç Kadınefendi dairesinden biridir. Kaynak plan onu Kırk Merdiven yanında gösterir."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89); Tokmak 2022, PDF pp. 50–51.",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89); Tokmak 2022, PDF s. 50–51."},
+   bounds:[237,786,312,962],height:2.8,type:"apartment"
+  },
+  kadi2:{
+   name:{en:"Second Kadınefendi Apartment",tr:"2. Kadınefendi Dairesi"},
+   desc:{en:"The middle one of the three separately numbered Kadınefendi apartments shown along the courtyard’s northwest side.",tr:"Taşlığın kuzeybatı tarafında gösterilen üç ayrı numaralı Kadınefendi dairesinin ortadakidir."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[313,786,395,962],height:2.8,type:"apartment"
+  },
+  kadi1:{
+   name:{en:"First Kadınefendi Apartment",tr:"1. Kadınefendi Dairesi"},
+   desc:{en:"The third room in the row of Kadınefendi apartments on the courtyard’s northwest side, nearest to the courtyard’s east end.",tr:"Taşlığın kuzeybatı tarafındaki Kadınefendi daireleri sırasının, avlunun doğu ucuna en yakın odasıdır."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[396,780,479,962],height:2.8,type:"apartment"
+  },
+  kirk:{
+   name:{en:"Kırk Merdiven · 52-step stair",tr:"Kırk Merdiven · 52 basamak"},
+   desc:{en:"Tokmak records 52 steps descending from beside the third Kadınefendi apartment toward the Harem Garden. The stair is modelled as 52 tread markers; exact rise and run dimensions are not stated in the cited pages.",tr:"Tokmak, üçüncü Kadınefendi dairesi yanından Harem Bahçesi’ne inen 52 basamak kaydeder. Merdiven 52 basamak işaretiyle modellenmiştir; rıht ve basamak derinliği ölçüleri kaynak sayfalarda verilmez."},
+   source:{en:"Tokmak 2022, PDF pp. 50–51 (printed pp. 30–31); Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Tokmak 2022, PDF s. 50–51 (basılı s. 30–31); Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[467,756,534,829],height:2.8,type:"stair"
+  },
+  ward:{
+   name:{en:"Concubines’ Barracks",tr:"Cariyeler Koğuşu"},
+   desc:{en:"Tokmak describes a large communal room for 20–25 women, with a large hearth, high-level lighting, windows facing the courtyard and a mezzanine supported by marble columns. The ground-floor plan and upper-level plan both label the barracks. Column spacing and mezzanine outline are schematic in this model.",tr:"Tokmak, 20–25 kişinin bir arada oturup yattığı büyük ortak mekânı; büyük ocak, üstten ışık, taşlığa açılan pencereler ve mermer sütunların taşıdığı asma katla tarif eder. Zemin ve üst kat planlarında koğuş adlandırılır. Sütun aralıkları ve asma kat sınırı bu modelde şematiktir."},
+   source:{en:"Tokmak 2022, PDF pp. 50–51 (printed pp. 30–31); Uluköylü 2023, PDF pp. 110–111 (printed pp. 89–90).",tr:"Tokmak 2022, PDF s. 50–51 (basılı s. 30–31); Uluköylü 2023, PDF s. 110–111 (basılı s. 89–90)."},
+   bounds:[535,776,735,904],height:3.3,type:"ward"
+  },
+  toilets:{
+   name:{en:"Toilets (Hela)",tr:"Hela"},
+   desc:{en:"Hela is labelled on the eastern side of the barracks in the ground-floor plan. The separate cubicle partitions are simplified in the model.",tr:"Hela, zemin kat planında koğuşun doğu tarafında işaretlenir. Ayrı kabin bölmeleri modelde sadeleştirilmiştir."},
+   source:{en:"Uluköylü 2023, PDF p. 110 (printed p. 89).",tr:"Uluköylü 2023, PDF s. 110 (basılı s. 89)."},
+   bounds:[779,778,869,899],height:2.3,type:"service"
+  }
+ },
+ upper:{
+  kalfa1:{
+   name:{en:"Kalfa Room I",tr:"1. Kalfa Odası"},
+   desc:{en:"The upper-floor plan labels a Kalfa Odası at the western side of the upper service block. Its detailed sub-room functions and date are not specified on this page.",tr:"Üst kat planında hizmet bloğunun batı tarafında bir Kalfa Odası işaretlenir. Bu sayfada alt oda işlevleri ve tarihi belirtilmez."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[438,318,515,430],height:2.7,type:"service"
+  },
+  kalfa2:{
+   name:{en:"Kalfa Room II",tr:"2. Kalfa Odası"},
+   desc:{en:"A second, separately labelled Kalfa Odası is shown beside the first room on the upper-floor plan.",tr:"Üst kat planında ilk odanın yanında ikinci, ayrı bir Kalfa Odası işaretlenir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[515,326,608,428],height:2.7,type:"service"
+  },
+  watchUpper:{
+   name:{en:"Upper-floor Watch Post (Nöbet Yeri)",tr:"Üst Kat Nöbet Yeri"},
+   desc:{en:"The upper-floor plan labels a Nöbet Yeri east of the two Kalfa rooms.",tr:"Üst kat planında iki Kalfa Odası’nın doğusunda bir Nöbet Yeri işaretlenir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[626,315,708,391],height:2.6,type:"service"
+  },
+  wardUpper:{
+   name:{en:"Concubines’ Barracks · Upper Level",tr:"Cariyeler Koğuşu · Üst Kat"},
+   desc:{en:"The upper-floor drawing again labels the Concubines’ Barracks. Tokmak describes a mezzanine supported by marble columns; this upper-level footprint is shown as a separate plan layer, not as a fully reconstructed mezzanine elevation.",tr:"Üst kat çiziminde Cariyeler Koğuşu yeniden etiketlenir. Tokmak mermer sütunlarla taşınan bir asma kat tarif eder; bu üst kot ayak izi ayrı plan katmanı olarak gösterilir, tam bir asma kat yüksekliği rekonstrüksiyonu değildir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90); Tokmak 2022, PDF p. 50 (printed p. 30).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90); Tokmak 2022, PDF s. 50 (basılı s. 30)."},
+   bounds:[510,510,742,671],height:2.7,type:"ward"
+  },
+  kadi3Upper:{
+   name:{en:"Third Kadınefendi Apartment · Upper Level",tr:"3. Kadınefendi Dairesi · Üst Kat"},
+   desc:{en:"The upper-floor plan labels the third Kadınefendi apartment as part of the row along the Haliç-facing side.",tr:"Üst kat planında üçüncü Kadınefendi dairesi Haliç cephesindeki sıra içinde gösterilir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[143,648,239,758],height:2.7,type:"apartment"
+  },
+  kadi2Upper:{
+   name:{en:"Second Kadınefendi Apartment · Upper Level",tr:"2. Kadınefendi Dairesi · Üst Kat"},
+   desc:{en:"The upper-floor plan labels the second Kadınefendi apartment separately.",tr:"Üst kat planında ikinci Kadınefendi dairesi ayrı olarak işaretlenir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[239,648,337,758],height:2.7,type:"apartment"
+  },
+  kadi1Upper:{
+   name:{en:"First Kadınefendi Apartment · Upper Level",tr:"1. Kadınefendi Dairesi · Üst Kat"},
+   desc:{en:"The upper-floor plan labels the first Kadınefendi apartment separately.",tr:"Üst kat planında birinci Kadınefendi dairesi ayrı olarak işaretlenir."},
+   source:{en:"Uluköylü 2023, PDF p. 111 (printed p. 90).",tr:"Uluköylü 2023, PDF s. 111 (basılı s. 90)."},
+   bounds:[337,646,460,760],height:2.7,type:"apartment"
+  }
+ }
+};
+
+function cariyePixelsToWorld(px,py,level){
+ const origin=level==="ground"?{x:518,y:780}:{x:518,y:535};
+ return {x:(px-origin.x)*cariyeScale,z:(py-origin.y)*cariyeScale};
+}
+function cariyeBoundsToWorld(bounds,level){
+ const a=cariyePixelsToWorld(bounds[0],bounds[1],level),b=cariyePixelsToWorld(bounds[2],bounds[3],level);
+ return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,w:(bounds[2]-bounds[0])*cariyeScale,d:(bounds[3]-bounds[1])*cariyeScale};
+}
+const cariyePalette={bath:0x819b9d,water:0x719a9c,stair:0xb5a17d,service:0x9a927e,apartment:0xb2a17e,kitchen:0x987f5d,ward:0x9c825e};
+function cariyeBox(group,name,x,y,z,w,h,d,material,roomId,clickableArray){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y+h/2,z);mesh.name=name;
+ if(roomId)mesh.userData.roomId=roomId;group.add(mesh);
+ if(roomId)clickableArray.push(mesh);return mesh;
+}
+function makeCariyeLabel(group,id,text,x,y,z,width){
+ const cv=document.createElement("canvas");cv.width=640;cv.height=150;const ctx=cv.getContext("2d");
+ ctx.fillStyle="rgba(20,29,31,.92)";ctx.strokeStyle="rgba(219,188,135,.94)";ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(5,5,630,140,22);ctx.fill();ctx.stroke();
+ ctx.fillStyle="#f1e7d7";ctx.font="bold 34px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,320,76,590);
+ const texture=new THREE.CanvasTexture(cv);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+ sprite.position.set(x,y,z);sprite.scale.set(width,width*.235,1);group.add(sprite);cariyeRoomLabels[id]=sprite;return sprite;
+}
+function addCariyeRoom(group,level,id,room,clickableArray){
+ const p=cariyeBoundsToWorld(room.bounds,level),height=room.height||2.5;
+ const floorMat=new THREE.MeshStandardMaterial({color:cariyePalette[room.type]||0x9a927e,roughness:.94,emissive:0x000000});
+ const floor=cariyeBox(group,room.name.en,p.x,.1,p.z,p.w,.18,p.d,floorMat,id,clickableArray);
+ floor.userData.cariyeLevel=level;cariyeRoomMeshes[level+":"+id]=floor;
+ const wallMat=new THREE.MeshStandardMaterial({color:0xd0c7b3,roughness:.94});
+ const t=.14,wallHeight=Math.min(height,2.5);
+ cariyeBox(group,id+" north wall",p.x,.28,p.z-p.d/2,p.w,wallHeight,t,wallMat,id,clickableArray);
+ cariyeBox(group,id+" south wall",p.x,.28,p.z+p.d/2,p.w,wallHeight,t,wallMat,id,clickableArray);
+ cariyeBox(group,id+" west wall",p.x-p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id,clickableArray);
+ cariyeBox(group,id+" east wall",p.x+p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id,clickableArray);
+ makeCariyeLabel(group,id,room.name[lang],p.x,Math.max(2.0,height+1.05),p.z,Math.max(3.6,Math.min(8.0,p.w*.95)));
+}
+function renderCariyeRoomList(){
+ const list=document.getElementById("cariye-room-list");if(!list)return;
+ list.replaceChildren();
+ const data=cariyeRooms[cariyeLevel];
+ Object.entries(data).forEach(([id,room])=>{
+  const button=document.createElement("button");button.type="button";button.dataset.cariyeRoomSelect=id;
+  button.textContent=room.name[lang];button.classList.toggle("active",id===selectedCariyeRoom);
+  button.addEventListener("click",()=>selectCariyeRoom(id,true));list.appendChild(button);
+ });
+ document.querySelectorAll("[data-cariye-level]").forEach(button=>button.classList.toggle("active",button.dataset.cariyeLevel===cariyeLevel));
+}
+function selectCariyeRoom(id,focus=true){
+ const room=cariyeRooms[cariyeLevel][id];if(!room)return;selectedCariyeRoom=id;
+ Object.entries(cariyeRoomMeshes).forEach(([key,mesh])=>{
+  const selected=key===cariyeLevel+":"+id;
+  if(mesh.material.emissive)mesh.material.emissive.setHex(selected?0x49351f:0x000000);
+ });
+ document.querySelectorAll("[data-cariye-room-select]").forEach(button=>button.classList.toggle("active",button.dataset.cariyeRoomSelect===id));
+ const title=document.getElementById("cariye-room-selected-title"),copy=document.getElementById("cariye-room-selected-copy"),source=document.getElementById("cariye-room-selected-source");
+ if(title)title.textContent=room.name[lang];if(copy)copy.textContent=room.desc[lang];if(source)source.textContent=room.source[lang];
+ if(focus){
+  const p=cariyeBoundsToWorld(room.bounds,cariyeLevel),target=new THREE.Vector3(p.x,.25,p.z);
+  controls.target.copy(target);camera.position.copy(target).add(new THREE.Vector3(0,Math.max(18,p.w*.85),Math.max(18,p.d*1.4)));controls.update();
+ }
+ renderCariyeRoomList();
+}
+function setCariyeLevel(level,focus=true){
+ cariyeLevel=level==="upper"?"upper":"ground";
+ cariyeGroundGroup.visible=cariyeLevel==="ground";cariyeUpperGroup.visible=cariyeLevel==="upper";
+ roomMode="cariye-"+cariyeLevel;
+ selectedCariyeRoom=Object.keys(cariyeRooms[cariyeLevel])[0];
+ const badge=stage.querySelector(".model-stage-badge");
+ if(badge)badge.textContent=cariyeLevel==="ground"
+  ?(lang==="en"?"CONCUBINES’ COURTYARD · GROUND FLOOR · SOURCE-TRACED SCHEMATIC":"CARİYELER TAŞLIĞI · ZEMİN KAT · KAYNAK PLANINDAN ŞEMATİK")
+  :(lang==="en"?"CONCUBINES’ COURTYARD · UPPER FLOOR · SOURCE-TRACED SCHEMATIC":"CARİYELER TAŞLIĞI · ÜST KAT · KAYNAK PLANINDAN ŞEMATİK");
+ renderCariyeRoomList();selectCariyeRoom(selectedCariyeRoom,focus);
+}
+function buildCariyePlanGroup(level,group){
+ const baseMat=new THREE.MeshStandardMaterial({color:0x59615b,roughness:1});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(61,.42,48),baseMat);base.position.set(0,-.38,0);group.add(base);
+ const grid=new THREE.GridHelper(58,58,0x7d806f,0x414a48);grid.position.y=-.16;group.add(grid);
+ const data=cariyeRooms[level];
+ Object.entries(data).forEach(([id,room])=>addCariyeRoom(group,level,id,room,cariyeRoomClickable));
+ // Courtyard paving is a circulation area, not an enclosed room.
+ if(level==="ground"){
+  const courtyardBounds=cariyeBoundsToWorld([263,650,710,778],level);
+  const paving=new THREE.Mesh(new THREE.BoxGeometry(courtyardBounds.w,.1,courtyardBounds.d),new THREE.MeshStandardMaterial({color:0x777d70,roughness:1,transparent:true,opacity:.9}));
+  paving.position.set(courtyardBounds.x,.06,courtyardBounds.z);paving.name="Concubines’ Courtyard open paving";group.add(paving);
+  // Fifty-two tread markers reproduce the recorded stair count, not surveyed tread dimensions.
+  const stair=cariyeRooms.ground.kirk,sp=cariyeBoundsToWorld(stair.bounds,level);
+  const stepMat=new THREE.MeshStandardMaterial({color:0xc6b28a,roughness:.95});
+  for(let i=0;i<52;i++){
+   const z=sp.z-sp.d/2+(i+.5)*sp.d/52;
+   const rise=.07+i*.026;
+   const tread=new THREE.Mesh(new THREE.BoxGeometry(sp.w,.055,sp.d/52*.72),stepMat);
+   tread.position.set(sp.x,.2+rise,z);tread.name="Kırk Merdiven · step "+(i+1);group.add(tread);
+  }
+  // A large kitchen hearth is explicitly described by Tokmak; its exact shape is symbolic.
+  const kitchen=cariyeBoundsToWorld(cariyeRooms.ground.kitchen.bounds,level);
+  const hearth=new THREE.Mesh(new THREE.BoxGeometry(1.8,.22,.7),new THREE.MeshStandardMaterial({color:0x574b3e,roughness:.9}));
+  hearth.position.set(kitchen.x+1,.29,kitchen.z);hearth.name="Kitchen hearth · indicative";group.add(hearth);
+  // Four bath compartments are described by Tokmak; partition layout is only a study guide.
+  const bath=cariyeBoundsToWorld(cariyeRooms.ground.hamam.bounds,level),partitionMat=new THREE.MeshStandardMaterial({color:0x8aa6a5,roughness:.9});
+  for(let i=1;i<=3;i++){
+   const divider=new THREE.Mesh(new THREE.BoxGeometry(.09,.8,bath.d*.78),partitionMat);
+   divider.position.set(bath.x-bath.w/2+i*bath.w/4,.65,bath.z);divider.name="Bath compartment divider";group.add(divider);
+  }
+  // Abdest taps: illustrative markers; the count and precise positions are not supplied by the cited pages.
+  const tapMat=new THREE.MeshStandardMaterial({color:0x9ab6b2,metalness:.35,roughness:.4});
+  const ablution=cariyeBoundsToWorld(cariyeRooms.ground.abdest.bounds,level);
+  for(let i=0;i<5;i++){
+   const tap=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.35,8),tapMat);
+   tap.position.set(ablution.x-ablution.w/2+(i+.5)*ablution.w/5,.45,ablution.z);tap.name="Ablution tap · indicative";group.add(tap);
+  }
+  // Marble-column supports for the mezzanine described inside the Barracks.
+  const ward=cariyeBoundsToWorld(cariyeRooms.ground.ward.bounds,level),columnMat=new THREE.MeshStandardMaterial({color:0xd4c8b5,roughness:.7});
+  for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+   const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,2.25,12),columnMat);
+   pillar.position.set(ward.x-ward.w*.35+col*ward.w*.23,1.32,ward.z-ward.d*.28+row*ward.d*.56);
+   pillar.name="Marble column supporting mezzanine · schematic";group.add(pillar);
+  }
+  const gallery=new THREE.Mesh(new THREE.BoxGeometry(ward.w*.92,.12,ward.d*.44),new THREE.MeshStandardMaterial({color:0xb5a17d,transparent:true,opacity:.32,roughness:1}));
+  gallery.position.set(ward.x,2.38,ward.z);gallery.name="Mezzanine study layer · indicative";group.add(gallery);
+ }
+ // A restrained proportional scale bar, matching the 0–20 m source scale.
+ const scaleBar=new THREE.Mesh(new THREE.BoxGeometry(20,.07,.1),new THREE.MeshStandardMaterial({color:0xd6bd92}));
+ scaleBar.position.set(0,.23,level==="ground"?18:18);group.add(scaleBar);
+}
+function buildCariyePlan(){
+ buildCariyePlanGroup("ground",cariyeGroundGroup);
+ buildCariyePlanGroup("upper",cariyeUpperGroup);
+ rebuildCariyeLabels();
+}
+function rebuildCariyeLabels(){
+ Object.values(cariyeRoomLabels).forEach(sprite=>{sprite.parent?.remove(sprite);sprite.material.map?.dispose();sprite.material.dispose();});
+ Object.keys(cariyeRoomLabels).forEach(key=>delete cariyeRoomLabels[key]);
+ // Room labels are rebuilt directly into their respective floor groups.
+ for(const level of ["ground","upper"]){
+  const group=level==="ground"?cariyeGroundGroup:cariyeUpperGroup;
+  Object.entries(cariyeRooms[level]).forEach(([id,room])=>{
+   const p=cariyeBoundsToWorld(room.bounds,level);
+   makeCariyeLabel(group,level+":"+id,room.name[lang],p.x,Math.max(2.0,(room.height||2.5)+1.05),p.z,Math.max(3.6,Math.min(8,p.w*.95)));
+   cariyeRoomLabels[level+":"+id].visible=labelsVisible;
+  });
+ }
+}
+buildCariyePlan();
+
 refreshOverviewObjects();
 
 document.querySelectorAll("[data-courtyard-select]").forEach(button=>button.addEventListener("click",()=>selectCourtyard(button.dataset.courtyardSelect,true)));
 document.querySelectorAll("[data-zone-select]").forEach(button=>button.addEventListener("click",()=>selectZone(button.dataset.zoneSelect)));
-document.getElementById("model-reset").addEventListener("click",()=>{if(roomMode==="kara"){camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();updateRoomSelection(selectedRoom,false);}else resetView();});
+document.getElementById("model-reset").addEventListener("click",()=>{
+ if(roomMode==="kara"){camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();updateRoomSelection(selectedRoom,false);}
+ else if(roomMode.startsWith("cariye")){camera.position.set(0,70,48);controls.target.set(0,.2,0);controls.update();selectCariyeRoom(selectedCariyeRoom,false);}
+ else resetView();
+});
 document.getElementById("model-open-kara").addEventListener("click",()=>setRoomMode("kara"));
+document.getElementById("model-open-cariye").addEventListener("click",()=>setRoomMode("cariye-ground"));
 document.getElementById("model-back-overview").addEventListener("click",()=>setRoomMode("overview"));
+document.querySelectorAll("[data-cariye-level]").forEach(button=>button.addEventListener("click",()=>setCariyeLevel(button.dataset.cariyeLevel,true)));
 document.querySelectorAll("[data-room-select]").forEach(button=>button.addEventListener("click",()=>updateRoomSelection(button.dataset.roomSelect,true)));
 const labelsButton=document.getElementById("model-labels");
 labelsButton.addEventListener("click",()=>{
@@ -468,19 +782,26 @@ labelsButton.addEventListener("click",()=>{
  Object.values(featureSprites).forEach(s=>s.visible=labelsVisible);
  Object.values(courtLabelSprites).forEach(s=>s.visible=labelsVisible);
  Object.values(roomLabels).forEach(s=>s.visible=labelsVisible);
+ Object.values(cariyeRoomLabels).forEach(s=>s.visible=labelsVisible);
 });
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener("pointerup",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
  ray.setFromCamera(pointer,camera);
- const targets=roomMode==="kara"?roomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable:[...Object.values(zoneMeshes),...featureMeshes];
  const hits=ray.intersectObjects(targets,false);
- if(hits.length){const hit=hits[0].object;if(roomMode==="kara"&&hit.userData.roomId)updateRoomSelection(hit.userData.roomId,true);else if(hit.userData.courtyardId)selectCourtyard(hit.userData.courtyardId,true);else if(hit.userData.zoneId)selectZone(hit.userData.zoneId);}
+ if(hits.length){
+  const hit=hits[0].object;
+  if(roomMode==="kara"&&hit.userData.roomId)updateRoomSelection(hit.userData.roomId,true);
+  else if(roomMode.startsWith("cariye")&&hit.userData.roomId)selectCariyeRoom(hit.userData.roomId,true);
+  else if(hit.userData.courtyardId)selectCourtyard(hit.userData.courtyardId,true);
+  else if(hit.userData.zoneId)selectZone(hit.userData.zoneId);
+ }
 });
 renderer.domElement.addEventListener("pointermove",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
  ray.setFromCamera(pointer,camera);
- const targets=roomMode==="kara"?roomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable:[...Object.values(zoneMeshes),...featureMeshes];
  canvas.style.cursor=ray.intersectObjects(targets,false).length?"pointer":"grab";
 });
 window.addEventListener("atlas-languagechange",event=>setLanguage(event.detail?.language||document.documentElement.lang));

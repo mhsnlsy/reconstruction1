@@ -68,6 +68,7 @@
           <button type="button" id="model-reset" data-i18n="modelReset">Reset view</button>
           <button type="button" id="model-labels" aria-pressed="true" data-i18n="modelLabels">Show labels</button>
           <button type="button" id="model-open-kara" data-i18n="modelOpenKara">Open Karaağalar ground-floor study</button>
+          <button type="button" id="model-open-cariye" data-i18n="modelOpenCariye">Open Concubines’ Courtyard study</button>
           <button type="button" id="model-back-overview" data-i18n="modelBackOverview" hidden>Back to palace overview</button>
         </div>
       </div>
@@ -141,6 +142,38 @@
               <p data-i18n="modelRoomRampText">Meşkhane and Karaağalar Hamamı are on the Büyük Biniş ramp.</p>
             </div>
           </div>
+          <div class="model-room-panel" id="cariye-plan-panel" hidden>
+            <b class="model-room-kicker" data-i18n="modelCariyePanelTitle">CONCUBINES’ COURTYARD · ROOM STUDY</b>
+            <p class="model-room-intro" data-i18n="modelCariyePanelIntro">Switch between the two source-documented levels, then select a named room or space.</p>
+            <div class="model-level-switch">
+              <button type="button" id="cariye-ground-level" class="active" data-cariye-level="ground" data-i18n="modelCariyeGround">Ground floor</button>
+              <button type="button" id="cariye-upper-level" data-cariye-level="upper" data-i18n="modelCariyeUpper">Upper floor</button>
+            </div>
+            <div class="model-room-list" id="cariye-room-list"></div>
+            <div class="model-room-selected">
+              <b data-i18n="modelRoomSelectionTitle">SELECTED SPACE</b>
+              <h4 id="cariye-room-selected-title">Concubines’ Barracks</h4>
+              <p id="cariye-room-selected-copy">The source plan labels this space.</p>
+              <small id="cariye-room-selected-source"></small>
+            </div>
+            <p class="model-room-scale" data-i18n="modelCariyeScale">The plan’s 0–20 m scale bar is used as a proportional reference. Room envelopes are schematic.</p>
+            <div class="model-room-ramp">
+              <b data-i18n="modelCariyeHistoryTitle">BUILDING HISTORY</b>
+              <p data-i18n="modelCariyeHistory">Mid-16th century; fire damage and repairs after 1665; a later coffee-house link to the Valide Sultan’s Courtyard.</p>
+            </div>
+            <div class="model-room-ramp">
+              <b data-i18n="modelCariyeUseTitle">LATER USE AND ALTERATION</b>
+              <p data-i18n="modelCariyeUse">Later enclosure of the porticoes and 20th-century use by senior palace staff.</p>
+            </div>
+            <div class="model-room-ramp">
+              <b data-i18n="modelCariyeStepsTitle">KIRK MERDİVEN · 52 STEPS</b>
+              <p data-i18n="modelCariyeStepsText">The stair descends toward the Harem Garden.</p>
+            </div>
+            <div class="model-room-ramp">
+              <b data-i18n="modelCariyeWardTitle">CONCUBINES’ BARRACKS</b>
+              <p data-i18n="modelCariyeWardText">20–25 women, marble columns and a mezzanine.</p>
+            </div>
+          </div>
           <div class="model-inventory" data-i18n="modelInventory">A 1924 survey cited by Uluköylü recorded 115 rooms, 15 apartments, 25 entrances and 30 corridors. These are historical survey figures, not a claim about the current visitor layout.</div>
         </div>
         <div class="model-source"><b data-i18n="modelSource">SOURCE BASIS</b><p data-i18n="modelSourceText">John Freely, Inside the Seraglio (2016), “The Inner Palace of Topkapı Sarayı”, plan and key, PDF pp. 19–20.</p></div>
@@ -165,7 +198,7 @@
     <p class="disclaimer" data-i18n="disclaimer">This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.</p>
   </section>
 </main>
-<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.5</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
+<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.6</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
 <script src="./app.js"></script>
 <script type="module" src="./harem-model.js"></script>
 </body>

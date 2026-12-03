@@ -96,3 +96,28 @@ The first room-level view is derived from the labelled ground-floor plan in Uluk
 - Room rectangles are schematic tracing envelopes, not exact wall-centreline polygons.
 - Wall heights and roof forms are not inferred from this ground-floor plan.
 - The adjacent Meşkhane / Karaağalar Hamamı on the Büyük Biniş ramp is treated as a separate out-of-area record.
+
+
+## Phase 06 — Cariyeler / Kadınefendiler Courtyard: two-level room study
+
+### Uluköylü (2023), PDF pp. 110–111 (printed pp. 89–90)
+- PDF p. 110 shows the ground-floor plan. Labels include Cariyeler Hamamı, Nöbet Yeri, Külhan, Kiler, Mutfak, Çamaşırlık, Hela, Cariyeler Koğuşu, Kırk Merdiven and three separately numbered Kadınefendi Daireleri.
+- PDF p. 111 shows the upper-floor plan. It labels two Kalfa Odası rooms, a Nöbet Yeri, Cariyeler Koğuşu and the three Kadınefendi Daireleri.
+- Uluköylü describes the three Kadınefendi apartments on the northwest side, followed by Kırk Merdiven and the barracks; the bath and külhan are on the southeast, while kitchen, cellar and laundry are to the southwest.
+- Uluköylü reports that the porticoes in front of the Kadınefendi apartments are thought to have been enclosed in the 18th century. By the 20th century, the apartments were being used by senior palace staff such as the chief nurse, steward, head laundress and senior kalfa cariyes.
+
+### Tokmak (2022), PDF pp. 50–51 (printed pp. 30–31)
+- The courtyard is dated to the mid-16th century and is also called Kadınefendiler Taşlığı.
+- The text records ablution taps, a large domed bath entrance, the stair entrance to the Kalfalar Dairesi, an entrance to the Harem külhan, and opposite them the laundry, kitchen, cellar and a small chief-cook room.
+- The first three doors on the right lead to the first, second and third Kadınefendi apartments.
+- The fourth door opens to Kırk Merdiven: 52 steps leading down to the Harem Garden.
+- The fifth door is the Concubines’ Barracks, described as accommodation for 20–25 women, with a large hearth, light from above, windows looking toward the courtyard and a mezzanine supported by marble columns. The sixth door opens to the barracks’ footpaths / access ways.
+- Tokmak says that the courtyard was affected by the 1665 Harem fire and underwent extensive repair. In the 18th century, a coffee-house addition created a link to the Valide Sultan’s Courtyard.
+
+### Model interpretation
+- The two floor plans are separate views; the upper-floor plan is not represented as a full-height reconstructed building.
+- A 0–20 m scale bar printed on the plan pages is used as a proportional reference.
+- Rectangular room envelopes and wall heights are schematic tracing guides, not survey-grade measured polygons.
+- The 52 tread markers on Kırk Merdiven reproduce the documented tread count only; rise, going and exact stair geometry are not specified in the cited pages.
+- The four-compartment bath, kitchen hearth, ablution taps and marble columns are illustrative representations of textual descriptions; precise internal positions or dimensions are not stated in the cited pages.
+- Later portico enclosure, 1665 fire repairs and the 18th-century coffee-house connection are recorded as historical changes; they are not all shown simultaneously in the 3D geometry.
