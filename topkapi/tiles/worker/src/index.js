@@ -280,7 +280,7 @@ async function handleBulkImport(request, env) {
       if (filesByName.has(file.name)) {
         return json(request, { ok: false, error: "duplicate_filename", message: "The package contains a repeated image filename: " + file.name }, 400, env);
       }
-      if (!/^[A-Za-z0-9._-]+\\.(?:jpe?g|png|webp)$/i.test(file.name)) {
+      if (!/^[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(file.name)) {
         return json(request, { ok: false, error: "invalid_filename", message: "Only simple JPEG, PNG and WebP filenames are accepted." }, 400, env);
       }
       if (file.size <= 0 || file.size > MAX_REFERENCE_BYTES) {
@@ -354,9 +354,9 @@ async function handleBulkImport(request, env) {
         const source = await env.DB.prepare("SELECT id FROM sources WHERE id = ?").bind(asset.source_id).first();
         if (!source) throw new Error("Unknown source ID: " + asset.source_id);
 
-        const contentType = file.type && /^image\\/(jpeg|png|webp)$/.test(file.type)
+        const contentType = file.type && /^image\/(jpeg|png|webp)$/.test(file.type)
           ? file.type
-          : (/\\.png$/i.test(file.name) ? "image/png" : (/\\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg"));
+          : (/\.png$/i.test(file.name) ? "image/png" : (/\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg"));
         const bytes = new Uint8Array(await file.arrayBuffer());
         await env.PRIVATE_LIBRARY.put(asset.r2_key, bytes, {
           httpMetadata: { contentType: contentType }
