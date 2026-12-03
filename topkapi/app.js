@@ -34,18 +34,22 @@ const ui = {
     placeSourceStatus:"Source record · location to be verified", noMatches:"No spaces match your search.",
     locationPending:"To be checked against historical plans", datePending:"Page-level research pending",
     tileCatalog:"Catalogue reference · details to be verified", tileNone:"No direct match recorded yet",
-    haremNote:"This is an umbrella entry for the Harem as a whole. Its boundaries and architectural layout must be established from historical plans.",
+    haremNote:"Freely places the Harem west of the Second and Third Courts, extending from the Tower of the Divan northward to the Mosque of the Ağas. He identifies two public approaches: the Carriage Gate from the Second Court and Kuşhane Kapısı (Aviary Gate) from the Third Court, plus a private connection from the Privy Chamber. The internal room layout still requires detailed plan-by-plan verification.",
     valideNote:"The courtyard’s precise position, access points and boundaries in different periods must be checked against drawings.",
     ikballerNote:"The courtyard boundaries and changes in use over time will be checked against the relevant source pages.",
     cariyelerNote:"The connections between rooms, passages and the courtyard have not yet been mapped.",
     karaagalarNote:"Its historical layers and the parts visible to visitors today will be mapped separately.",
-    hunkarNote:"The connections to surrounding structures, including doorways and circulation routes, will be mapped from plans.",
+    hunkarNote:"Freely describes the Imperial Hall as the Inner Palace throne room, commissioned by Murad III from the architect Sinan. The source gives the reign-period context, not an exact construction year or measured footprint.",
     sadirvanNote:"The exact position and dating of the tiles on each wall must be established from catalogue pages.",
     cesmeliNote:"The date of the tile group and its precise position within the room are not yet confirmed.",
-    muradNote:"Construction or renovation dates for the chamber and dates for its surviving tile panels will be recorded separately.",
+    muradNote:"The plan key calls this the Chamber of Murad III; the narrative describes the Salon of Murad III as a chamber created by Sinan for the sultan’s leisure. Their equivalence and exact footprint need checking against the specialist architectural study.",
     namazNote:"The number, composition and production dates of the tile panels require page-by-page verification.",
     ciftekasNote:"Tiles in this space may belong to different periods; they will not be assigned a single date without evidence.",
-    mescitNote:"The mihrab and panel records will be matched to photographs, source pages and the present-day location."
+    mescitNote:"The mihrab and panel records will be matched to photographs, source pages and the present-day location.",
+    carriageGateNote:"The main Harem entrance from the Second Court, described by Freely as being beneath the Tower of the Divan. Its exact plan coordinate is still to be traced.",
+    aviaryGateNote:"Kuşhane Kapısı is identified as the Harem entrance from the Third Court. The source places it at the southwestern corner of the court; the model marker is indicative, not surveyed.",
+    blackBarracksNote:"Freely describes a three-storey barracks for the Black Eunuchs just inside the Carriage Gate. The number of floors is source-based; the footprint and dimensions remain unmeasured.",
+    agalarMosqueNote:"Freely identifies the Mosque of the Ağas at the southwestern corner of the court and says it could also be entered from the Harem. Its exact outline will be established from plans."
   },
   tr: {
     back:"← Dikilitaş rekonstrüksiyonuna dön", brand:"İSTANBUL · DİJİTAL MİRAS ATLASI",
@@ -82,18 +86,22 @@ const ui = {
     placeSourceStatus:"Kaynak kaydı · konumu doğrulanacak", noMatches:"Aramayla eşleşen mekân bulunamadı.",
     locationPending:"Tarihî planla karşılaştırılarak doğrulanacak", datePending:"Sayfa bazlı araştırma bekliyor",
     tileCatalog:"Katalog bağlantısı var · ayrıntı doğrulanacak", tileNone:"Henüz doğrudan eşleştirme yok",
-    haremNote:"Harem'in tamamını kapsayan üst başlıktır. Sınırları ve mimari yerleşimi tarihî planlardan belirlenmelidir.",
+    haremNote:"Freely Harem’i İkinci ve Üçüncü Avluların batısında, Divan Kulesi’nden kuzeye Ağalar Camii’ne kadar uzanan alanda konumlandırır. İki ana girişi belirtir: İkinci Avlu’dan Araba Kapısı, Üçüncü Avlu’dan Kuşhane Kapısı; ayrıca Hünkâr’ın özel odasından bir bağlantı vardır. İç mekânların yerleşimi planlar üzerinden doğrulanmalıdır.",
     valideNote:"Taşlığın kesin konumu, girişleri ve farklı dönemlerdeki sınırları çizimlerle doğrulanmalıdır.",
     ikballerNote:"Taşlığın sınırları ve zaman içindeki kullanım değişiklikleri ilgili kaynak sayfalarıyla karşılaştırılacaktır.",
     cariyelerNote:"Odalar, geçitler ve taşlık arasındaki bağlantılar henüz haritalandırılmadı.",
     karaagalarNote:"Tarihî katmanları ve bugün ziyaretçilerin görebildiği bölümler ayrı ayrı işaretlenecek.",
-    hunkarNote:"Kapılar ve dolaşım güzergâhları dâhil çevre yapılarıyla ilişkisi planlardan çıkarılacak.",
+    hunkarNote:"Freely, Hünkâr Sofası’nı III. Murad’ın Mimar Sinan’a yaptırdığı ve İç Saray’da taht odası işlevi gören bir mekân olarak anlatır. Kaynak dönem bağlamı verir; kesin inşa yılı ve ölçülü ayak izi vermez.",
     sadirvanNote:"Her duvardaki çinilerin kesin konumu ve tarihlendirmesi katalog sayfalarıyla belirlenecek.",
     cesmeliNote:"Çini grubunun tarihi ve oda içindeki kesin konumu henüz doğrulanmadı.",
-    muradNote:"Odanın inşa veya yenileme tarihleri ile günümüze ulaşan çini panoların tarihleri ayrı kaydedilecek.",
+    muradNote:"Plan lejantında III. Murad Odası, anlatı kısmında ise Sinan’ın yaptığı ve padişahın dinlendiği III. Murad Salonu adı geçer. Bu adların aynı mekânı gösterip göstermediği uzmanlık mimarlık çalışmasıyla kontrol edilmeli.",
     namazNote:"Çini panoların sayısı, kompozisyonu ve üretim tarihleri sayfa sayfa doğrulanmalı.",
     ciftekasNote:"Bu mekândaki çiniler farklı dönemlere ait olabilir; kanıt olmadan tek bir tarihe bağlanmayacak.",
-    mescitNote:"Mihrap ve pano kayıtları fotoğraflar, kaynak sayfaları ve bugünkü konumla eşleştirilecek."
+    mescitNote:"Mihrap ve pano kayıtları fotoğraflar, kaynak sayfaları ve bugünkü konumla eşleştirilecek.",
+    carriageGateNote:"İkinci Avlu’dan Harem’e açılan ana giriş. Kaynak kapıyı Divan Kulesi’nin altında tarif eder. Plan üzerindeki kesin koordinatı henüz izlenmedi.",
+    aviaryGateNote:"Kuşhane Kapısı, Üçüncü Avlu’dan Harem’e giriş olarak tanımlanır. Kaynak avlunun güneybatı köşesini belirtir; modeldeki işaret ölçülmüş değildir.",
+    blackBarracksNote:"Freely, Karaağaların üç katlı koğuşlarını Araba Kapısı’nın hemen içinde tarif eder. Kat sayısı kaynakta belirtilir; ayak izi ve boyutlar henüz ölçülmemiştir.",
+    agalarMosqueNote:"Freely, Ağalar Camii’ni avlunun güneybatı köşesinde tanımlar ve Harem’den de girilebildiğini belirtir. Kesin yapı sınırı planlardan çıkarılacak."
   }
 };
 
@@ -121,7 +129,11 @@ const places = [
  {id:"murad",name:{en:"Chamber of Murad III",tr:"III. Murad Has Odası"},group:{en:"Imperial quarters",tr:"Hünkâr bölümü"},aliases:"III Murad Murad Has Odası",summary:{en:"An important decorative space cited in Harem tile research. The reference to a flowering-tree panel will be cross-checked against the catalogue.",tr:"Harem çini araştırmalarında adı geçen önemli bir bezeme mekânıdır. Bahar ağaçlı pano kaydı katalogla birlikte karşılaştırılacak."},noteKey:"muradNote",sources:["catalog","tiles17","hunkar","freely"]},
  {id:"namaz",name:{en:"Valide Sultan’s Prayer Room",tr:"Valide Sultan Namaz Odası"},group:{en:"Valide Sultan quarters",tr:"Valide Sultan bölümü"},aliases:"Valide Namaz Odası",summary:{en:"A space named in the Harem tile-catalogue study.",tr:"Harem çini katalog araştırmasında adı geçen mekânlardan biridir."},noteKey:"namazNote",sources:["catalog","valide"]},
  {id:"ciftekas",name:{en:"Twin Pavilions",tr:"Çifte Kasırlar"},group:{en:"Imperial quarters",tr:"Hünkâr bölümü"},aliases:"Çifte Kasırlar",summary:{en:"The Inner Palace map in John Freely’s book labels the Twin Pavilions and notes that their earlier identification as the Cage may be uncertain. Tile attributions require separate verification.",tr:"John Freely’nin kitabındaki İç Saray planında Çifte Kasırlar işaretlenir; daha önce Kafes olarak tanımlanmalarının kesin olmayabileceği not edilir. Çini eşleştirmeleri ayrıca doğrulanmalıdır."},noteKey:"ciftekasNote",sources:["catalog","tiles17","freely"]},
- {id:"mescit",name:{en:"Mosque of the Black Eunuchs",tr:"Karaağalar Mescidi"},group:{en:"Black Eunuchs’ quarters",tr:"Karaağalar bölümü"},aliases:"Karaağalar Mescidi",summary:{en:"A space associated in the Harem tile research with its mihrab and decorative panels.",tr:"Harem çini araştırmasında mihrap ve pano bezemeleriyle ilişkilendirilen mekândır."},noteKey:"mescitNote",sources:["catalog","cariye"]}
+ {id:"mescit",name:{en:"Mosque of the Black Eunuchs",tr:"Karaağalar Mescidi"},group:{en:"Black Eunuchs’ quarters",tr:"Karaağalar bölümü"},aliases:"Karaağalar Mescidi",summary:{en:"A space associated in the Harem tile research with its mihrab and decorative panels.",tr:"Harem çini araştırmasında mihrap ve pano bezemeleriyle ilişkilendirilen mekândır."},noteKey:"mescitNote",sources:["catalog","cariye"]},
+ {id:"carriage-gate",name:{en:"Carriage Gate",tr:"Araba Kapısı"},group:{en:"Harem entrances",tr:"Harem girişleri"},aliases:"Araba Kapısı Carriage Gate",summary:{en:"The main entrance to the Harem from the Second Court, described by Freely as lying beneath the Tower of the Divan.",tr:"Freely’nin Divan Kulesi’nin altında tarif ettiği, İkinci Avlu’dan Harem’e açılan ana giriş."},noteKey:"carriageGateNote",sources:["freely"]},
+ {id:"aviary-gate",name:{en:"Aviary Gate (Kuşhane Kapısı)",tr:"Kuşhane Kapısı"},group:{en:"Harem entrances",tr:"Harem girişleri"},aliases:"Kuşhane Kapısı Aviary Gate",summary:{en:"The Harem entrance from the Third Court, identified by Freely near the southwestern corner of the court.",tr:"Freely’nin avlunun güneybatı köşesine yakın tarif ettiği, Üçüncü Avlu’dan Harem’e giriş."},noteKey:"aviaryGateNote",sources:["freely"]},
+ {id:"black-barracks",name:{en:"Quarters of the Black Eunuchs",tr:"Karaağalar Koğuşları"},group:{en:"Harem service quarters",tr:"Harem hizmet mekânları"},aliases:"Black Eunuchs barracks Karaağalar",summary:{en:"Freely describes a three-storey barracks just inside the Carriage Gate for the eunuchs under the Chief Black Eunuch.",tr:"Freely, Kızlar Ağası’nın emrindeki hadım ağalar için Araba Kapısı’nın hemen içinde üç katlı bir koğuş tarif eder."},noteKey:"blackBarracksNote",sources:["freely"]},
+ {id:"agalar-mosque",name:{en:"Mosque of the Ağas",tr:"Ağalar Camii"},group:{en:"Religious spaces",tr:"Dinî mekânlar"},aliases:"Ağalar Camii Mosque of the Agas",summary:{en:"Freely places the mosque at the southwestern corner of the court and notes that it could also be entered from the Harem.",tr:"Freely camiyi avlunun güneybatı köşesine yerleştirir ve Harem’den de girilebildiğini belirtir."},noteKey:"agalarMosqueNote",sources:["freely"]}
 ];
 
 const $ = id => document.getElementById(id);

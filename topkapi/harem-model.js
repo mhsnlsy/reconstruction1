@@ -8,11 +8,11 @@ if(!stage||!canvas) throw new Error("3D model container is missing.");
 const zoneInfo={
  A:{en:{name:"Second Court",desc:"Zone A in Freely’s plan. The Second Court forms the southern part of the inner-palace sequence. Surrounding structures are shown only as generic study volumes; individual footprints are not claimed."},tr:{name:"İkinci Avlu",desc:"Freely’nin planındaki A bölgesi. İkinci Avlu, İç Saray dizisinin güney bölümünü oluşturur. Çevredeki yapılar yalnızca genel çalışma kütleleri olarak gösterilir; tek tek yapı ayak izleri iddia edilmez."}},
  B:{en:{name:"Third Court",desc:"Zone B in Freely’s plan. The Third Court is the central private court beyond the Gate of Felicity. This model records the relationship between courts, not measured building dimensions."},tr:{name:"Üçüncü Avlu",desc:"Freely’nin planındaki B bölgesi. Üçüncü Avlu, Bâbüssaâde’nin ardındaki merkezî özel avludur. Bu model ölçülü yapı boyutlarını değil, avlular arasındaki ilişkiyi gösterir."}},
- C:{en:{name:"Harem",desc:"Zone C in Freely’s plan. The author places the Harem west of the Second and Third Courts, extending from the Divan Tower northward to the Mosque of the Ağas. Its internal courtyards and rooms still need detailed plan-by-plan positioning."},tr:{name:"Harem",desc:"Freely’nin planındaki C bölgesi. Yazar Harem’i İkinci ve Üçüncü Avluların batısında, Divan Kulesi’nden kuzeye Ağalar Camii’ne kadar uzanan alanda konumlandırır. İç avlular ve odalar ayrıntılı planlar üzerinden henüz tek tek yerleştirilmelidir."}},
+ C:{en:{name:"Harem",desc:"Zone C in Freely’s plan. The Harem lies west of the Second and Third Courts. Freely identifies the Carriage Gate from the Second Court and Kuşhane Kapısı (Aviary Gate) from the Third Court; a three-storey Black Eunuchs’ barracks stood just inside the Carriage Gate. Marker positions here are indicative, while internal rooms and exact footprints still await plan tracing (PDF pp. 53, 77)."},tr:{name:"Harem",desc:"Freely’nin planındaki C bölgesi. Harem, İkinci ve Üçüncü Avluların batısındadır. Araba Kapısı İkinci Avlu’dan, Kuşhane Kapısı Üçüncü Avlu’dan giriş sağlar; Araba Kapısı’nın hemen içinde Karaağaların üç katlı koğuşları bulunur. Modeldeki işaretler yaklaşık konum ilişkisini gösterir; iç odalar ve kesin ayak izleri planlardan çıkarılmayı bekler (PDF s. 53, 77)."}},
  D:{en:{name:"Fourth Court",desc:"Zone D in Freely’s plan. Freely describes this northern part as a garden with kiosks on several terraces. The terrain and kiosk volumes here are diagrammatic placeholders, not a reconstruction of original elevations."},tr:{name:"Dördüncü Avlu",desc:"Freely’nin planındaki D bölgesi. Yazar bu kuzey bölümünü farklı teraslarda köşklerin bulunduğu bir bahçe olarak tanımlar. Buradaki arazi ve köşk kütleleri şematik yer tutuculardır; özgün yükseklik rekonstrüksiyonu değildir."}}
 };
 let lang=document.documentElement.lang==="tr"?"tr":"en";
-let labelsVisible=true,selectedZone="C",zoneMeshes={},labelSprites={},placeholders=[];
+let labelsVisible=true,selectedZone="C",zoneMeshes={},labelSprites={},featureSprites={},featureMeshes=[],placeholders=[];
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x17242a);
 scene.fog=new THREE.Fog(0x17242a,38,78);
@@ -67,8 +67,12 @@ function makeLabel(text,x,y,z,width){
 }
 function setLabels(){
  Object.keys(labelSprites).forEach(k=>{scene.remove(labelSprites[k]);labelSprites[k].material.map.dispose();labelSprites[k].material.dispose();});labelSprites={};
+ Object.keys(featureSprites).forEach(k=>{scene.remove(featureSprites[k]);featureSprites[k].material.map.dispose();featureSprites[k].material.dispose();});featureSprites={};
  const points={A:[0,2.6,11],B:[0,2.6,1.8],C:[-7.7,2.8,2],D:[0,2.6,-8.2]};
  ["A","B","C","D"].forEach(id=>{const text=id+" · "+zoneInfo[id][lang].name;labelSprites[id]=makeLabel(text,points[id][0],points[id][1],points[id][2],id==="C"?4.5:3.9);labelSprites[id].visible=labelsVisible;});
+ const featureText={carriage:lang==="en"?"Carriage Gate":"Araba Kapısı",aviary:lang==="en"?"Aviary Gate":"Kuşhane Kapısı",barracks:lang==="en"?"Black Eunuchs’ Barracks · 3 storeys":"Karaağalar Koğuşları · 3 kat"};
+ const featurePoints={carriage:[-3.0,2.7,9.1,3.4],aviary:[-3.1,2.7,4.6,3.4],barracks:[-7.2,4.2,8.4,4.9]};
+ Object.keys(featureText).forEach(id=>{const p=featurePoints[id];featureSprites[id]=makeLabel(featureText[id],p[0],p[1],p[2],p[3]);featureSprites[id].visible=labelsVisible;});
 }
 function selectZone(id){
  if(!zoneInfo[id])return;selectedZone=id;
@@ -91,6 +95,21 @@ addZone("C",-7.7,2,7.4,17,mat.harem);
 addBox("court-link-south",0.1,0.15,6.2,2.2,0.16,1.7,mat.path);
 addBox("court-link-north",0,0.15,-3.2,2,0.16,1.7,mat.path);
 [[-11,0.2,1.8,8.8,1.6,"C"],[-8.1,-7.3,3,2,1.8,"C"],[-5.2,-3.5,1.8,3.2,1.4,"C"],[-10.6,8.5,1.5,3.8,1.3,"C"],[-4.9,7.7,1.7,3.2,1.5,"C"],[-1,1.7,2,2.2,1.8,"B"],[3.5,1.8,2.4,2.5,2.1,"B"],[-4,11,2,2.2,1.5,"A"],[4,11,2.1,2.5,1.7,"A"],[-3.5,-8.1,2.4,2.8,1.2,"D"],[3.5,-8,2.8,2.8,1.4,"D"]].forEach(v=>addVolume(...v));
+// Source-based Harem access markers. Their positions are indicative, not measured.
+function addPin(name,x,z){
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,.72,10),new THREE.MeshStandardMaterial({color:0xd8b477,metalness:.25,roughness:.55}));
+ stem.position.set(x,.66,z);stem.name=name;stem.userData.zoneId="C";scene.add(stem);featureMeshes.push(stem);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),new THREE.MeshStandardMaterial({color:0xf0d39b,emissive:0x5b3c19,roughness:.45}));
+ head.position.set(x,1.12,z);head.name=name+" marker";head.userData.zoneId="C";scene.add(head);featureMeshes.push(head);
+}
+addPin("Carriage Gate",-4.55,8.5);
+addPin("Aviary Gate",-4.55,4.8);
+// The source specifies three storeys but gives no dimensions; the footprint is a placeholder.
+const barracks=addBox("Black Eunuchs barracks - schematic",-8.3,.2,8.2,2.0,2.7,2.2,mat.wall,"C");
+const floorBand=new THREE.MeshStandardMaterial({color:0x4c4a41});
+[1,2].forEach(n=>addBox("barracks-storey-band",-8.3,.2+n*.9,8.2,2.05,.06,2.25,floorBand,"C"));
+featureMeshes.push(barracks);
+
 // Decorative trees are orientation cues only, not claims about historic planting.
 function tree(x,z){addBox("tree-trunk",x,0.2,z,0.12,0.8,0.12,new THREE.MeshStandardMaterial({color:0x66513a}));const crown=new THREE.Mesh(new THREE.SphereGeometry(.68,10,8),new THREE.MeshStandardMaterial({color:0x63775d,roughness:1}));crown.position.set(x,1.15,z);scene.add(crown);}
 [[-3,11.5],[3,10.4],[-2.7,2.3],[2.8,.8],[-1,-8],[2.5,-8.8]].forEach(p=>tree(p[0],p[1]));
@@ -98,10 +117,10 @@ setLabels();selectZone("C");
 document.querySelectorAll("[data-zone-select]").forEach(b=>b.addEventListener("click",()=>selectZone(b.dataset.zoneSelect)));
 document.getElementById("model-reset").addEventListener("click",resetView);
 const labelButton=document.getElementById("model-labels");
-labelButton.addEventListener("click",()=>{labelsVisible=!labelsVisible;labelButton.setAttribute("aria-pressed",String(labelsVisible));Object.values(labelSprites).forEach(s=>s.visible=labelsVisible);});
+labelButton.addEventListener("click",()=>{labelsVisible=!labelsVisible;labelButton.setAttribute("aria-pressed",String(labelsVisible));Object.values(labelSprites).forEach(s=>s.visible=labelsVisible);Object.values(featureSprites).forEach(s=>s.visible=labelsVisible);});
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-renderer.domElement.addEventListener("pointerup",e=>{const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(Object.values(zoneMeshes),false);if(hits.length)selectZone(hits[0].object.userData.zoneId);});
-renderer.domElement.addEventListener("pointermove",e=>{const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);canvas.style.cursor=ray.intersectObjects(Object.values(zoneMeshes),false).length?"pointer":"grab";});
+renderer.domElement.addEventListener("pointerup",e=>{const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects([...Object.values(zoneMeshes),...featureMeshes],false);if(hits.length)selectZone(hits[0].object.userData.zoneId);});
+renderer.domElement.addEventListener("pointermove",e=>{const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);canvas.style.cursor=ray.intersectObjects([...Object.values(zoneMeshes),...featureMeshes],false).length?"pointer":"grab";});
 window.addEventListener("atlas-languagechange",e=>setLanguage(e.detail?.language||document.documentElement.lang));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(stage);window.addEventListener("resize",resize);resize();
