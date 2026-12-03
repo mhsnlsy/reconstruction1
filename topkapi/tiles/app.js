@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, activeRecord: null };
+const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
+const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, apiHealth: null };
 
 const sourceLabel = (id) => {
   const item = window.SOURCES?.find((source) => source.id === id);
@@ -19,6 +20,7 @@ function applyLanguage(language) {
   });
   renderCatalog();
   if (state.activeRecord) renderDetail(state.activeRecord);
+  renderApiStatus();
 }
 
 function textFor(value) {
@@ -56,7 +58,7 @@ function renderCatalog() {
     return (!query || haystack.includes(query)) &&
       (!room || record.location?.room?.name?.en === room || record.location?.room?.name?.tr === room);
   });
-  $("#catalog-count").innerHTML = `${state.records.length} <small>${state.language === "tr" ? "kayıt indekslendi" : "records indexed"}</small>`;
+  $("#catalog-count").innerHTML = `${state.records.length} <small>${state.language === "tr" ? "katalog kaydı" : "catalogue records"}</small>`;
   const grid = $("#catalog-grid");
   grid.innerHTML = "";
   if (!found.length) {
@@ -162,7 +164,8 @@ function renderDetail(record) {
   host.append(layout);
 }
 
-function setPhotoPreview(src, label) {
+function setPhotoPreview(src, label, dataUrl) {
+  state.currentPhotoData = dataUrl || null;
   const preview = $("#preview");
   preview.src = src;
   preview.hidden = false;
@@ -170,8 +173,11 @@ function setPhotoPreview(src, label) {
   $("#aim").hidden = true;
   $("#camera-state").textContent = label;
   $("#upload-feedback").textContent = state.language === "tr"
-    ? "Fotoğraf alındı. Görsel eşleştirme kütüphanesi henüz devreye alınmadı; bu aşamada eser tanımlaması yapılmıyor."
-    : "Photo captured. The visual reference index is not connected yet, so this prototype does not claim an identification.";
+    ? "Fotoğraf hazır. Eşleştirme servisi uygunsa adayları arayabilirsiniz. Fotoğraf tarama için geçici işlenecek; arşive kaydedilmeyecek."
+    : "Photo ready. Search for candidates when the matching service is available. The image is processed for this scan and is not added to the archive.";
+  $("#match-results").hidden = true;
+  $("#identify-photo").disabled = !state.currentPhotoData || !state.apiHealth?.candidateSearchReady;
+  renderApiStatus();
   stopCamera();
 }
 
@@ -216,27 +222,159 @@ async function startCamera() {
 function capturePhoto() {
   const video = $("#camera");
   if (!video.videoWidth || !video.videoHeight) return;
+  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
   const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
-  setPhotoPreview(canvas.toDataURL("image/jpeg", .9), state.language === "tr" ? "Fotoğraf çekildi" : "Photo captured");
+  canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL("image/jpeg", .88);
+  setPhotoPreview(dataUrl, state.language === "tr" ? "Fotoğraf çekildi" : "Photo captured", dataUrl);
 }
 
 function loadPhoto(file) {
-  if (!file || !file.type.startsWith("image/")) return;
-  if (state.currentPhoto) URL.revokeObjectURL(state.currentPhoto);
-  state.currentPhoto = URL.createObjectURL(file);
-  setPhotoPreview(state.currentPhoto, state.language === "tr" ? "Fotoğraf seçildi" : "Photo selected");
+  if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    $("#upload-feedback").textContent = state.language === "tr"
+      ? "Lütfen JPEG, PNG veya WebP fotoğrafı seçin."
+      : "Please choose a JPEG, PNG or WebP photograph.";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", .88);
+      setPhotoPreview(dataUrl, state.language === "tr" ? "Fotoğraf seçildi" : "Photo selected", dataUrl);
+    };
+    image.onerror = () => {
+      $("#upload-feedback").textContent = state.language === "tr" ? "Fotoğraf okunamadı." : "The image could not be read.";
+    };
+    image.src = String(reader.result);
+  };
+  reader.onerror = () => {
+    $("#upload-feedback").textContent = state.language === "tr" ? "Fotoğraf açılamadı." : "The photograph could not be opened.";
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderApiStatus() {
+  const health = state.apiHealth;
+  const isTr = state.language === "tr";
+  let label;
+  if (!health) {
+    label = isTr ? "Eşleştirme servisine ulaşılamıyor" : "Matching service unavailable";
+  } else if (health.candidateSearchReady) {
+    const n = health.referenceVectorsIndexed || 0;
+    label = isTr
+      ? "Servis bağlı · " + n + " referans görsel indeksli · sonuçlar aday niteliğinde"
+      : "Service connected · " + n + " reference images indexed · results are candidates";
+  } else if (health.ok) {
+    label = isTr
+      ? "Worker bağlı · AI, Vectorize ve referans indeksi kurulumu bekleniyor"
+      : "Worker connected · AI, Vectorize and a reference index are still required";
+  } else {
+    label = isTr ? "Servis bağlantısı doğrulanamadı" : "Service connection could not be verified";
+  }
+  const service = $("#service-status");
+  const api = $("#api-status");
+  if (service) service.textContent = label;
+  if (api) api.textContent = label;
+  const scanButton = $("#identify-photo");
+  if (scanButton) scanButton.disabled = !state.currentPhotoData || !health?.candidateSearchReady;
+}
+
+async function refreshApiHealth() {
+  try {
+    const response = await fetch(API_BASE + "/api/health", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    state.apiHealth = await response.json();
+  } catch (error) {
+    state.apiHealth = null;
+  }
+  renderApiStatus();
+}
+
+function renderMatchResults(payload) {
+  const host = $("#match-results");
+  host.innerHTML = "";
+  host.hidden = false;
+  if (!payload || !payload.ok) {
+    const message = document.createElement("p");
+    message.textContent = payload?.message || (state.language === "tr" ? "Eşleştirme yapılamadı." : "Matching could not be completed.");
+    host.append(message);
+    return;
+  }
+  const heading = document.createElement("strong");
+  heading.textContent = state.language === "tr" ? "GÖRSEL EŞLEŞME ADAYLARI" : "VISUAL MATCH CANDIDATES";
+  host.append(heading);
+  if (!payload.candidates?.length) {
+    const empty = document.createElement("p");
+    empty.textContent = state.language === "tr"
+      ? "Bu görsel için indekslenmiş bir pano adayı bulunamadı."
+      : "No indexed panel candidate was found for this image.";
+    host.append(empty);
+    return;
+  }
+  for (const candidate of payload.candidates) {
+    const card = document.createElement("article");
+    card.className = "match-candidate";
+    const title = document.createElement("h3");
+    title.textContent = textFor(candidate.title);
+    const location = document.createElement("p");
+    location.textContent = textFor(candidate.location?.detail) || candidate.location?.roomId || "";
+    const period = document.createElement("p");
+    period.textContent = (state.language === "tr" ? "Tarih: " : "Period: ") + (candidate.period?.label || (state.language === "tr" ? "Doğrulanmadı" : "Not verified"));
+    const score = document.createElement("small");
+    score.textContent = (state.language === "tr" ? "Benzerlik skoru: " : "Similarity score: ") + (Number.isFinite(candidate.similarityScore) ? candidate.similarityScore.toFixed(4) : "—");
+    card.append(title, location, period, score);
+    host.append(card);
+  }
+  const note = document.createElement("p");
+  note.className = "match-note";
+  note.textContent = state.language === "tr"
+    ? "Bunlar otomatik kesin tanıma değildir. Benzerlik skoru güven yüzdesi değildir; farklı açı, ışık ve mesafelerde test edilmelidir."
+    : "These are not verified identifications. Similarity scores are not confidence percentages and must be tested across different angles, lighting and distances.";
+  host.append(note);
+}
+
+async function identifyPhoto() {
+  if (!state.currentPhotoData || !state.apiHealth?.candidateSearchReady) return;
+  const button = $("#identify-photo");
+  button.disabled = true;
+  button.textContent = state.language === "tr" ? "Karşılaştırılıyor…" : "Comparing…";
+  $("#match-results").hidden = false;
+  $("#match-results").textContent = state.language === "tr" ? "Görsel referanslarla karşılaştırılıyor." : "Comparing the image with indexed references.";
+  try {
+    const response = await fetch(API_BASE + "/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageDataUrl: state.currentPhotoData })
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || payload.detail || payload.error || ("HTTP " + response.status));
+    renderMatchResults(payload);
+  } catch (error) {
+    $("#match-results").textContent = (state.language === "tr" ? "Tarama hatası: " : "Scan error: ") + error.message;
+    $("#match-results").hidden = false;
+  } finally {
+    button.textContent = state.language === "tr" ? "Eşleşme adaylarını bul" : "Find candidates";
+    renderApiStatus();
+  }
 }
 
 async function init() {
   document.querySelectorAll(".lang").forEach((button) => button.addEventListener("click", () => applyLanguage(button.dataset.lang)));
   $("#start-camera").addEventListener("click", startCamera);
   $("#take-photo").addEventListener("click", capturePhoto);
+  $("#identify-photo").addEventListener("click", identifyPhoto);
   $("#file-input").addEventListener("change", (event) => loadPhoto(event.target.files?.[0]));
   $("#catalog-search").addEventListener("input", renderCatalog);
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
+  refreshApiHealth();
   try {
     const [catalog, sources] = await Promise.all([
       fetch("./data/catalog.json").then((r) => { if (!r.ok) throw new Error("catalog"); return r.json(); }),
