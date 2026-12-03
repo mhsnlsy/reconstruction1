@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#182329">
+<title>Curator tools · Topkapı Tile Scanner</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="head-row">
+    <a class="back" href="./">← Back to Tile Scanner</a>
+    <span class="overline">PRIVATE CATALOGUE MAINTENANCE</span>
+  </div>
+  <div class="kicker">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS</div>
+  <div class="title-row">
+    <div>
+      <p class="overline">CURATOR WORKSPACE · PROTOTYPE</p>
+      <h1>Reference index</h1>
+      <p class="subtitle">Create a private visual embedding from a source image already stored in the R2 archive.</p>
+    </div>
+    <div class="seal">T<br><span>✦</span><br>P</div>
+  </div>
+</header>
+<main>
+  <section class="curator-wrap">
+    <span class="overline">01 · SELECT REFERENCE</span>
+    <h1>Index a catalogue photograph</h1>
+    <p>The image remains in the private R2 bucket. This tool asks the Worker to read that object, generate a multimodal embedding and store the vector in Vectorize. The image itself is not made public.</p>
+    <label for="asset-id">Reference asset ID</label>
+    <input id="asset-id" value="ASSET-TPH-KAM-066-REF-01" spellcheck="false">
+    <label for="admin-token">Curator token</label>
+    <input id="admin-token" type="password" autocomplete="off" placeholder="Enter the ADMIN_TOKEN secret configured on the Worker">
+    <button class="primary" id="index-reference" type="button">Create private visual index</button>
+    <div class="curator-result" id="result" aria-live="polite" hidden></div>
+  </section>
+  <section class="method">
+    <div><span class="overline">SECURITY</span><h2>Private asset · controlled indexing</h2></div>
+    <p>The token is used only for this request and is not saved in the browser. Do not share it. This page does not display the source image or expose its R2 URL.</p>
+  </section>
+</main>
+<footer><span>TOPKAPI PALACE · TILE SCANNER</span><span>Curator tools · internal workflow</span></footer>
+<script src="./curator.js"></script>
+</body>
+</html>
