@@ -1,0 +1,20 @@
+{
+  "asset_id": "ASSET-TPH-KAM-067-REF-01",
+  "record_id": "TPH-KAM-067",
+  "source_id": "DUM-2015",
+  "source_file": "HAREM DAIRESI 17. YUZYIL CINI PANO TASARIMLARI.pdf",
+  "source_pdf_page": 110,
+  "source_printed_page": 83,
+  "source_photo_number": 67,
+  "r2_object_key": "reference-images/DUM-2015/TPH-KAM-067/DUM-2015-PDF110-photo67.jpg",
+  "media_type": "image/jpeg",
+  "dimensions_px": {
+    "width": 576,
+    "height": 1196
+  },
+  "sha256": "b1c021dc0b8e7de0c8cae9a4151c1914d48dbf89df3eec286535d9e44f82e070",
+  "visibility": "private",
+  "rights_status": "review-required",
+  "purpose": "Internal reference matching and research validation only; do not publish the source image or make the R2 object public without permission.",
+  "extraction": "Figure image from Dumlupınar 2015 PDF page 110 (printed page 83), Photo 67; crop limited to the photographic panel."
+}
