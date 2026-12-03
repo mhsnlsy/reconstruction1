@@ -630,7 +630,8 @@ function cariyeBoundsToWorld(bounds,level){
 const cariyePalette={bath:0x819b9d,water:0x719a9c,stair:0xb5a17d,service:0x9a927e,apartment:0xb2a17e,kitchen:0x987f5d,ward:0x9c825e};
 function cariyeBox(group,name,x,y,z,w,h,d,material,roomId,clickableArray){
  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y+h/2,z);mesh.name=name;
- if(roomId)mesh.userData.roomId=roomId;group.add(mesh);
+ if(roomId){mesh.userData.roomId=roomId;mesh.userData.cariyeLevel=group===cariyeGroundGroup?"ground":"upper";}
+ group.add(mesh);
  if(roomId)clickableArray.push(mesh);return mesh;
 }
 function makeCariyeLabel(group,id,text,x,y,z,width){
@@ -788,7 +789,7 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener("pointerup",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
  ray.setFromCamera(pointer,camera);
- const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable.filter(object=>object.userData.cariyeLevel===cariyeLevel):[...Object.values(zoneMeshes),...featureMeshes];
  const hits=ray.intersectObjects(targets,false);
  if(hits.length){
   const hit=hits[0].object;
@@ -801,7 +802,7 @@ renderer.domElement.addEventListener("pointerup",event=>{
 renderer.domElement.addEventListener("pointermove",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
  ray.setFromCamera(pointer,camera);
- const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ const targets=roomMode==="kara"?roomClickable:roomMode.startsWith("cariye")?cariyeRoomClickable.filter(object=>object.userData.cariyeLevel===cariyeLevel):[...Object.values(zoneMeshes),...featureMeshes];
  canvas.style.cursor=ray.intersectObjects(targets,false).length?"pointer":"grab";
 });
 window.addEventListener("atlas-languagechange",event=>setLanguage(event.detail?.language||document.documentElement.lang));
