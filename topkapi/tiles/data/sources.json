@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0.0",
+  "sources": [
+    {
+      "id": "DUM-2015",
+      "short_title": "Dumlupınar 2015",
+      "author": "Fatma Zehra Dumlupınar",
+      "title": "Topkapı Sarayı Harem Dairesi 17. Yüzyıl Çini Pano Tasarımları",
+      "year": 2015,
+      "document_type": "doctoral_thesis",
+      "institution": "Marmara University, Institute of Social Sciences",
+      "role": "Primary catalogue source for Harem tile-panel compositions, photographs, drawings and design analysis.",
+      "total_pdf_pages": 634,
+      "key_sections": [
+        {"name": "Mekke-Medine Tasvirli Panolar", "pdf_pages": [102, 108], "printed_pages": [75, 81]},
+        {"name": "Bitkisel Kompozisyonlu Panolar", "pdf_pages": [136, 506], "printed_pages": [109, 479]},
+        {"name": "Design analysis", "pdf_pages": [507, 586], "printed_pages": [480, 559]}
+      ],
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "TOR-2019",
+      "short_title": "Torlaklı 2019",
+      "author": "Nevin Torlaklı",
+      "title": "Topkapı Sarayı Harem Dairesinde Bulunan Çinilerin İncelenip Kataloglanması ve Desen Uygulaması",
+      "year": 2019,
+      "document_type": "masters_thesis",
+      "institution": "Dokuz Eylül University, Institute of Fine Arts",
+      "role": "Room-by-room and wall-by-wall photo inventory; motif sketches; condition and missing-tile observations.",
+      "total_pdf_pages": 182,
+      "key_sections": [
+        {"name": "Şadırvanlı Sofa", "printed_pages": [9, 31]},
+        {"name": "Kadın Efendiler Taşlığı ve Daireler", "printed_pages": [32, 43]},
+        {"name": "Valide Sultan Dairesi ve Taşlığı", "printed_pages": [44, 63]},
+        {"name": "Saltanat Kapısı (Cümle Kapısı)", "printed_pages": [64, 73]},
+        {"name": "Çeşmeli Sofa", "printed_pages": [74, 91]},
+        {"name": "3. Murad Has Odası", "printed_pages": [92, 107]},
+        {"name": "1. Ahmed Has Odası", "printed_pages": [108, 115]},
+        {"name": "Veliaht Dairesi", "printed_pages": [116, 135]}
+      ],
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "URK-2022",
+      "short_title": "Ürkmez 2022",
+      "author": "Aybüke Ürkmez",
+      "title": "Topkapı Sarayı Haremi'ndeki Valide ve İkbâller Taşlıklarının Yapısal ve Dekoratif Dönüşümlerinin İncelenmesi",
+      "year": 2022,
+      "document_type": "masters_thesis",
+      "institution": "Fatih Sultan Mehmet Vakıf University, Graduate Education Institute",
+      "role": "Architectural location and decorative transformation evidence for Valide and İkbâller courtyards and adjacent spaces.",
+      "total_pdf_pages": 536,
+      "key_references": [
+        {"pdf_pages": [155, 160], "printed_pages": [124, 129], "subject": "Valide Sultan Courtyard, tiled portico walls and room relationships"}
+      ],
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "TOK-2022",
+      "short_title": "Tokmak 2022",
+      "author": "Fatih Volkan Tokmak",
+      "title": "Topkapı Sarayı Haremindeki Hünkâr Sofası ve Çevre Yapılarının Yapısal ve Dekoratif Dönüşümlerinin İncelenmesi",
+      "year": 2022,
+      "document_type": "masters_thesis",
+      "institution": "Fatih Sultan Mehmet Vakıf University, Graduate Education Institute",
+      "role": "Architectural, room and courtyard context for Hünkâr Sofası and adjacent Harem spaces.",
+      "total_pdf_pages": 229,
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "ULU-2023",
+      "short_title": "Uluköylü 2023",
+      "author": "Enes Uluköylü",
+      "title": "Topkapı Sarayı Haremindeki Cariyeler ve Karaağalar Taşlıklarının Yapısal ve Dekoratif Dönüşümünün İncelenmesi",
+      "year": 2023,
+      "document_type": "masters_thesis",
+      "institution": "Fatih Sultan Mehmet Vakıf University, Graduate Education Institute",
+      "role": "Architectural context for the Cariyeler and Karaağalar courtyards and associated structures.",
+      "total_pdf_pages": 319,
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "ORT-2008",
+      "short_title": "Ortaylı 2008",
+      "author": "İlber Ortaylı",
+      "title": "Osmanlı Sarayında Hayat",
+      "year": 2008,
+      "document_type": "book",
+      "role": "Palace life and historical context; secondary narrative source.",
+      "total_pdf_pages": 133,
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    },
+    {
+      "id": "FRE-2016",
+      "short_title": "Freely 2016",
+      "author": "John Freely",
+      "title": "Inside the Seraglio: Private Lives of the Sultans in Istanbul",
+      "year": 2016,
+      "document_type": "book",
+      "role": "Secondary historical and architectural context; plan and Harem narrative.",
+      "total_pdf_pages": 290,
+      "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
+    }
+  ]
+}
