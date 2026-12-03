@@ -155,7 +155,6 @@ function renderDetail(record) {
   info.append(kicker, title, subtitle, facts, citations);
   layout.append(photo, info);
   host.append(layout);
-  host.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function setPhotoPreview(src, label) {
