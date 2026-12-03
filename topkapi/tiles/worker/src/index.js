@@ -259,9 +259,12 @@ async function handleCreateVectorIndex(request, env) {
     }, 401, env);
   }
 
-  // Account ID is the account shown in the user's Cloudflare dashboard.
-  // The resource name and immutable vector settings are deliberately fixed.
-  const accountId = "79201bcda6eca9f0d92ad60b13223a15";
+  // Account ID is supplied by the curator form and validated before use.
+  // The index name and immutable vector settings are deliberately fixed.
+  const accountId = request.headers.get("X-Cloudflare-Account-ID") || "";
+  if (!/^[a-f0-9]{32}$/i.test(accountId)) {
+    return json(request, { ok: false, error: "invalid_account_id", message: "A valid 32-character Cloudflare Account ID is required." }, 400, env);
+  }
   const indexName = "topkapi-tile-visual-index";
   try {
     const upstream = await fetch(
@@ -321,7 +324,7 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": allowed,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Cloudflare-Account-ID",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin"
         }
