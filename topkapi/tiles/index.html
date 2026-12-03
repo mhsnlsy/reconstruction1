@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#182329">
+<title>Tile Scanner · Topkapı Palace Digital Heritage Atlas</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="head-row">
+    <a class="back" href="../">← <span data-en="Palace atlas" data-tr="Saray atlası">Palace atlas</span></a>
+    <div class="language" role="group" aria-label="Language">
+      <button class="lang active" data-lang="en" aria-pressed="true">EN</button>
+      <button class="lang" data-lang="tr" aria-pressed="false">TR</button>
+    </div>
+  </div>
+  <div class="kicker">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS</div>
+  <div class="title-row">
+    <div>
+      <p class="overline" data-en="OBJECT RECOGNITION · RESEARCH PILOT" data-tr="ESER TANIMA · ARAŞTIRMA PİLOTU">OBJECT RECOGNITION · RESEARCH PILOT</p>
+      <h1 data-en="Tile Scanner" data-tr="Çini Tarayıcı">Tile Scanner</h1>
+      <p class="subtitle" data-en="Point your camera at a tile panel and explore its documented history." data-tr="Kameranızı bir çini panoya doğrultun; belgelenmiş tarihini ve hikâyesini keşfedin.">Point your camera at a tile panel and explore its documented history.</p>
+    </div>
+    <div class="seal">T<br><span>✦</span><br>P</div>
+  </div>
+  <div class="status-line"><i></i><span data-en="Research catalogue connected · visual matching is being prepared" data-tr="Araştırma kataloğu bağlı · görsel eşleştirme hazırlanıyor">Research catalogue connected · visual matching is being prepared</span></div>
+</header>
+<main>
+  <section class="scanner-layout">
+    <div class="camera-card">
+      <div class="section-head">
+        <div><span class="overline" data-en="01 · CAPTURE" data-tr="01 · GÖRÜNTÜ AL">01 · CAPTURE</span><h2 data-en="Scan a tile" data-tr="Çiniyi tarayın">Scan a tile</h2></div>
+        <span class="step">CAMERA</span>
+      </div>
+      <div class="viewfinder" id="viewfinder">
+        <video id="camera" autoplay playsinline muted hidden></video>
+        <img id="preview" alt="Selected tile photograph" hidden>
+        <div class="aim" id="aim">
+          <div class="aim-frame"><span></span><span></span><span></span><span></span></div>
+          <div class="aim-copy" data-en="Place the whole tile panel inside the frame" data-tr="Çini panonun tamamını çerçevenin içine alın">Place the whole tile panel inside the frame</div>
+        </div>
+        <div class="viewfinder-foot"><span>LIVE VIEW</span><span id="camera-state" data-en="Camera not started" data-tr="Kamera başlatılmadı">Camera not started</span></div>
+      </div>
+      <div class="capture-actions">
+        <button class="primary" id="start-camera" type="button" data-en="Open camera" data-tr="Kamerayı aç">Open camera</button>
+        <button class="secondary" id="take-photo" type="button" disabled data-en="Capture" data-tr="Fotoğraf çek">Capture</button>
+        <label class="upload secondary" for="file-input" data-en="Choose photo" data-tr="Fotoğraf seç">Choose photo</label>
+        <input id="file-input" type="file" accept="image/*" capture="environment">
+      </div>
+      <p class="privacy" data-en="Your photo stays in this browser in this prototype. It is not uploaded to a server." data-tr="Bu prototipte fotoğrafınız yalnızca tarayıcınızda kalır; sunucuya yüklenmez.">Your photo stays in this browser in this prototype. It is not uploaded to a server.</p>
+    </div>
+
+    <aside class="recognition-card">
+      <span class="overline" data-en="02 · IDENTIFICATION" data-tr="02 · TANIMLAMA">02 · IDENTIFICATION</span>
+      <div class="recognition-icon">✧</div>
+      <h2 data-en="Visual matching is next" data-tr="Görsel eşleştirme sıradaki aşama">Visual matching is next</h2>
+      <p data-en="The source catalogue is being structured first. Automatic recognition will be enabled after reference photographs are indexed and matched to verified records." data-tr="Önce kaynak kataloğu yapılandırılıyor. Referans fotoğraflar indekslenip doğrulanmış kayıtlarla eşleştirildikten sonra otomatik tanıma açılacak.">The source catalogue is being structured first. Automatic recognition will be enabled after reference photographs are indexed and matched to verified records.</p>
+      <div class="recognition-status"><i></i><span data-en="Prototype stage · no automatic identification yet" data-tr="Prototip aşaması · henüz otomatik eser tanıma yok">Prototype stage · no automatic identification yet</span></div>
+      <div class="upload-feedback" id="upload-feedback" aria-live="polite" data-en="Open the camera or choose a photo to test the capture interface." data-tr="Tarama arayüzünü denemek için kamerayı açın veya fotoğraf seçin.">Open the camera or choose a photo to test the capture interface.</div>
+    </aside>
+  </section>
+
+  <section class="catalog-section">
+    <div class="section-head catalog-heading">
+      <div><span class="overline" data-en="03 · REFERENCE LIBRARY" data-tr="03 · REFERANS KÜTÜPHANESİ">03 · REFERENCE LIBRARY</span><h2 data-en="Documented tile panels" data-tr="Belgelenmiş çini panoları">Documented tile panels</h2><p data-en="Browse records extracted from the research sources. Each attribution keeps its source and certainty visible." data-tr="Araştırma kaynaklarından çıkarılan kayıtları inceleyin. Her atıf, kaynağı ve kesinlik durumuyla birlikte gösterilir.">Browse records extracted from the research sources. Each attribution keeps its source and certainty visible.</p></div>
+      <div class="count" id="catalog-count">1 <small>record indexed</small></div>
+    </div>
+    <div class="catalog-toolbar">
+      <input id="catalog-search" type="search" placeholder="Search room, motif, subject…" aria-label="Search catalogue">
+      <select id="room-filter" aria-label="Filter by room"><option value="">All Harem locations</option></select>
+    </div>
+    <div class="catalog-grid" id="catalog-grid">
+      <article class="tile-record">
+        <div class="record-image-placeholder"><span>TOPKAPI · HAREM</span><b>✧</b><small>REFERENCE PHOTOGRAPH PENDING</small></div>
+        <div class="record-body"><span class="record-number">TPH-KAM-066</span><h3>Masjid al-Nabawi depiction panel</h3><p>Karaağalar Mosque · north-east façade</p></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="detail-section" id="record-detail" aria-live="polite">
+    <div class="detail-placeholder"><span class="overline" data-en="SELECT A CATALOGUE RECORD" data-tr="KATALOG KAYDI SEÇİN">SELECT A CATALOGUE RECORD</span><h2 data-en="The archive will tell the story" data-tr="Arşiv eserin hikâyesini anlatacak">The archive will tell the story</h2><p data-en="Select a documented panel above to see its date, production attribution, technique, motifs, condition and precise source references." data-tr="Tarihini, üretim atfını, tekniğini, motiflerini, durumunu ve kaynak sayfalarını görmek için yukarıdan belgelenmiş bir pano seçin.">Select a documented panel above to see its date, production attribution, technique, motifs, condition and precise source references.</p></div>
+  </section>
+
+  <section class="method">
+    <div><span class="overline" data-en="EVIDENCE FIRST" data-tr="ÖNCE KANIT">EVIDENCE FIRST</span><h2 data-en="No invented dates. No guessed workshops." data-tr="Uydurma tarih yok. Tahmini atölye kesin bilgi gibi sunulmayacak.">No invented dates. No guessed workshops.</h2></div>
+    <p data-en="The catalogue separates the date of manufacture, the date of installation and later restoration. A workshop or production city is shown as confirmed only when the sources establish it. Uncertain attributions remain visibly uncertain." data-tr="Katalog üretim, yerleştirme ve sonraki onarım tarihlerini birbirinden ayırır. Atölye veya üretim şehri yalnızca kaynaklar kanıtladığında kesin bilgi olarak gösterilir. Belirsiz atıflar belirsiz olarak kalır.">The catalogue separates the date of manufacture, the date of installation and later restoration. A workshop or production city is shown as confirmed only when the sources establish it. Uncertain attributions remain visibly uncertain.</p>
+  </section>
+</main>
+<footer><span>TOPKAPI PALACE · TILE SCANNER</span><span>Research pilot · v0.1</span></footer>
+<script src="./app.js"></script>
+</body>
+</html>
