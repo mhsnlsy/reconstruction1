@@ -160,6 +160,7 @@ function setLabels(){
   barracks:{text:lang==="en"?"Black Eunuchs’ Barracks · 3 storeys":"Karaağalar Koğuşları · 3 kat",pos:[-8.45,4.2,7.15,4.7]},
   arcade:{text:lang==="en"?"West arcade · Revaklı Yol":"Batı revakı · Revaklı Yol",pos:[-10.7,2.7,6.0,4.6]}
  };
+ gates.hunkar={text:lang==="en"?"Hünkâr Sofası / Imperial Hall":"Hünkâr Sofası",pos:[-6.55,3.25,-.25,4.8]};
  Object.entries(gates).forEach(([id,v])=>{featureSprites[id]=makeLabel(v.text,v.pos[0],v.pos[1],v.pos[2],v.pos[3]);featureSprites[id].visible=labelsVisible;});
  Object.keys(courtyardInfo).forEach(id=>{
   const d=courtyardInfo[id],p=d.center,title=lang==="en"?d.short.en:d.short.tr;
@@ -208,7 +209,7 @@ addBox("third-court-walkway",0,.15,-3.2,2,.16,1.7,mat.path,"B");
 Object.keys(courtyardInfo).forEach(addCourtyardShape);
 // Hünkâr Sofası is shown as a separate approximate massing element, not as a sixth courtyard.
 addVolume(-6.65,-.45,2.15,1.65,2.2,"C","Hünkâr Sofası · indicative massing");
-featureSprites.hunkar=makeLabel(lang==="en"?"Hünkâr Sofası / Imperial Hall":"Hünkâr Sofası", -6.55,3.25,-.25,4.8);
+// Hünkâr Sofası label is rebuilt with the other language-dependent scene labels.
 // Source-based access markers. Exact coordinates have not been surveyed.
 addPin("Carriage Gate",-4.55,8.5);
 addPin("Aviary Gate",-4.55,4.8);
