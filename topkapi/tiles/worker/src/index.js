@@ -248,6 +248,172 @@ async function handleScan(request, env) {
 }
 
 
+async function handleBulkImport(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY || !env.AI || !env.VECTORIZE) {
+    return json(request, { ok: false, error: "bindings_missing", message: "D1, private R2, Workers AI and Vectorize must all be configured." }, 503, env);
+  }
+
+  try {
+    const form = await request.formData();
+    const manifestText = form.get("manifest");
+    if (typeof manifestText !== "string" || !manifestText) {
+      return json(request, { ok: false, error: "manifest_missing", message: "The ZIP import manifest is missing." }, 400, env);
+    }
+    const manifest = JSON.parse(manifestText);
+    const records = Array.isArray(manifest.records) ? manifest.records : [];
+    const assets = records.flatMap((entry) => Array.isArray(entry.assets) ? entry.assets.map((asset) => ({ ...asset, record: entry.record, citations: entry.citations || [] })) : []);
+    const uploadedFiles = form.getAll("files").filter((item) => item && typeof item.arrayBuffer === "function");
+    if (!records.length || !assets.length || assets.length > 10) {
+      return json(request, { ok: false, error: "invalid_manifest", message: "The package must contain 1–10 catalogue reference images." }, 400, env);
+    }
+    if (uploadedFiles.length !== assets.length) {
+      return json(request, { ok: false, error: "file_count_mismatch", message: "The number of images does not match the manifest." }, 400, env);
+    }
+
+    const filesByName = new Map();
+    let totalBytes = 0;
+    for (const file of uploadedFiles) {
+      if (filesByName.has(file.name)) {
+        return json(request, { ok: false, error: "duplicate_filename", message: "The package contains a repeated image filename: " + file.name }, 400, env);
+      }
+      if (!/^[A-Za-z0-9._-]+\\.(?:jpe?g|png|webp)$/i.test(file.name)) {
+        return json(request, { ok: false, error: "invalid_filename", message: "Only simple JPEG, PNG and WebP filenames are accepted." }, 400, env);
+      }
+      if (file.size <= 0 || file.size > MAX_REFERENCE_BYTES) {
+        return json(request, { ok: false, error: "invalid_image_size", message: file.name + " exceeds the 4 MB per-image limit." }, 413, env);
+      }
+      totalBytes += file.size;
+      filesByName.set(file.name, file);
+    }
+    if (totalBytes > 30 * 1024 * 1024) {
+      return json(request, { ok: false, error: "package_too_large", message: "The total image size exceeds the 30 MB batch limit." }, 413, env);
+    }
+
+    const recordColumns = [
+      "id", "title_tr", "title_en", "object_type", "room_id",
+      "location_detail_tr", "location_detail_en", "period_label", "period_status",
+      "manufacture_date", "inspection_date", "installation_date", "restoration_date",
+      "technique_tr", "technique_en", "production_place_status", "production_place_tr",
+      "production_place_en", "production_candidates_json", "dimensions_width_cm",
+      "dimensions_height_cm", "subjects_json", "motifs_json", "palette_json",
+      "condition_tr", "condition_en", "recognition_status", "publication_status"
+    ];
+    const placeholders = recordColumns.map(() => "?").join(", ");
+    const updateClause = recordColumns.slice(1).map((column) => column + " = excluded." + column).join(", ");
+    const upsertRecord = env.DB.prepare(
+      "INSERT INTO tile_records (" + recordColumns.join(", ") + ") VALUES (" + placeholders + ") " +
+      "ON CONFLICT(id) DO UPDATE SET " + updateClause + ", updated_at = CURRENT_TIMESTAMP"
+    );
+
+    for (const entry of records) {
+      const record = entry.record || {};
+      if (!/^[A-Za-z0-9_-]{3,80}$/.test(record.id || "") || !record.title_tr || !record.title_en) {
+        return json(request, { ok: false, error: "invalid_record", message: "Each catalogue record needs a valid ID and Turkish/English title." }, 400, env);
+      }
+      const values = recordColumns.map((column) => record[column] === undefined ? null : record[column]);
+      await upsertRecord.bind(...values).run();
+
+      for (const citation of (Array.isArray(entry.citations) ? entry.citations : [])) {
+        const source = await env.DB.prepare("SELECT id FROM sources WHERE id = ?").bind(citation.source_id).first();
+        if (!source) throw new Error("Unknown source ID for " + record.id + ": " + citation.source_id);
+        const existing = await env.DB.prepare(
+          "SELECT id FROM tile_citations WHERE record_id = ? AND source_id = ? AND pdf_pages_json = ? AND COALESCE(photo_number, '') = COALESCE(?, '') LIMIT 1"
+        ).bind(record.id, citation.source_id, citation.pdf_pages_json, citation.photo_number || "").first();
+        if (!existing) {
+          await env.DB.prepare(
+            "INSERT INTO tile_citations (record_id, source_id, pdf_pages_json, printed_pages_json, photo_number, note) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(
+            record.id,
+            citation.source_id,
+            citation.pdf_pages_json,
+            citation.printed_pages_json || null,
+            citation.photo_number || null,
+            citation.note || null
+          ).run();
+        }
+      }
+    }
+
+    const indexed = [];
+    const errors = [];
+    for (const asset of assets) {
+      try {
+        if (!/^[A-Za-z0-9_-]{3,100}$/.test(asset.id || "") || !/^[A-Za-z0-9_-]{3,80}$/.test(asset.record.id || "")) {
+          throw new Error("Invalid asset or record ID.");
+        }
+        if (asset.visibility !== "private") throw new Error("Only private reference assets are accepted.");
+        if (typeof asset.r2_key !== "string" || !asset.r2_key.startsWith("reference-images/") || asset.r2_key.includes("..")) {
+          throw new Error("R2 keys must stay inside reference-images/.");
+        }
+        const file = filesByName.get(asset.filename);
+        if (!file) throw new Error("Image file not found in ZIP: " + asset.filename);
+        const source = await env.DB.prepare("SELECT id FROM sources WHERE id = ?").bind(asset.source_id).first();
+        if (!source) throw new Error("Unknown source ID: " + asset.source_id);
+
+        const contentType = file.type && /^image\\/(jpeg|png|webp)$/.test(file.type)
+          ? file.type
+          : (/\\.png$/i.test(file.name) ? "image/png" : (/\\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg"));
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        await env.PRIVATE_LIBRARY.put(asset.r2_key, bytes, {
+          httpMetadata: { contentType: contentType }
+        });
+
+        await env.DB.prepare(
+          "INSERT INTO tile_assets (id, record_id, source_id, r2_key, asset_role, source_pdf_page, source_printed_page, rights_status, visibility) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT(id) DO UPDATE SET record_id=excluded.record_id, source_id=excluded.source_id, r2_key=excluded.r2_key, asset_role=excluded.asset_role, source_pdf_page=excluded.source_pdf_page, source_printed_page=excluded.source_printed_page, rights_status=excluded.rights_status, visibility='private'"
+        ).bind(
+          asset.id, asset.record.id, asset.source_id, asset.r2_key, asset.asset_role || "visual-reference",
+          asset.source_pdf_page || null, asset.source_printed_page || null,
+          asset.rights_status || "review-required", "private"
+        ).run();
+
+        const dataUrl = "data:" + contentType + ";base64," + base64FromBytes(bytes);
+        const embedding = await embedImage(env, dataUrl);
+        const mutation = await env.VECTORIZE.upsert([{
+          id: asset.id,
+          values: embedding,
+          metadata: {
+            asset_id: asset.id,
+            record_id: asset.record.id,
+            source_id: asset.source_id,
+            room_id: asset.record.room_id || null,
+            reference_type: "private-thesis-photo"
+          }
+        }]);
+        await env.DB.prepare(
+          "UPDATE tile_assets SET embedding_key = ?, indexed_at = CURRENT_TIMESTAMP WHERE id = ?"
+        ).bind(asset.id, asset.id).run();
+        indexed.push({
+          assetId: asset.id,
+          recordId: asset.record.id,
+          r2Key: asset.r2_key,
+          dimensions: VECTOR_DIMENSIONS,
+          mutationId: mutation && mutation.mutationId || null
+        });
+      } catch (error) {
+        errors.push({ assetId: asset.id || null, file: asset.filename || null, error: errorMessage(error) });
+      }
+    }
+
+    return json(request, {
+      ok: indexed.length > 0,
+      importedRecords: records.length,
+      indexedAssets: indexed.length,
+      errors: errors,
+      results: indexed,
+      note: "Reference images were uploaded to private R2 and embedded into Vectorize. Visitor scan photos are not stored."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "bulk_import_failed", detail: errorMessage(error) }, 400, env);
+  }
+}
+
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -366,6 +532,10 @@ export default {
       } catch (error) {
         return json(request, { ok: false, error: "record_query_failed", detail: errorMessage(error) }, 500, env);
       }
+    }
+
+    if (url.pathname === "/api/admin/bulk-import" && request.method === "POST") {
+      return handleBulkImport(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
