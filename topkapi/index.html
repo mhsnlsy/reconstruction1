@@ -1,72 +1,78 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17232d">
-<title>Topkapı Sarayı · Dijital Tarih Atlası</title>
+<title>Topkapı Palace · Digital Heritage Atlas</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <header class="site-head">
-  <a href="../" class="back">← Dikilitaş rekonstrüksiyonuna dön</a>
-  <div class="brand">İSTANBUL · DİJİTAL MİRAS ATLASI</div>
-  <h1>Topkapı Sarayı</h1>
-  <p class="subtitle">Mekânların, mimarinin ve saray hayatının zaman içindeki dönüşümü</p>
-  <div class="status"><span class="dot"></span> Kaynak temelli ilk keşif · Harem pilot alanı</div>
+  <div class="head-top">
+    <a href="../" class="back" data-i18n="back">← Return to the Obelisk reconstruction</a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button class="lang-btn active" type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button class="lang-btn" type="button" data-lang="tr" aria-pressed="false">TR</button>
+    </div>
+  </div>
+  <div class="brand" data-i18n="brand">ISTANBUL · DIGITAL HERITAGE ATLAS</div>
+  <h1>Topkapı Palace</h1>
+  <p class="subtitle" data-i18n="subtitle">The evolution of the palace’s spaces, architecture and court life</p>
+  <div class="status"><span class="dot"></span><span data-i18n="status">Source-led exploration · Harem pilot</span></div>
 </header>
 <main>
-  <nav class="tabs" aria-label="Atlas bölümleri">
-    <button class="tab active" data-view="map">Saray atlası</button>
-    <button class="tab" data-view="timeline">Zaman çizelgesi</button>
-    <button class="tab" data-view="sources">Kaynak arşivi</button>
+  <nav class="tabs" aria-label="Atlas sections" data-i18n-aria="tabsLabel">
+    <button class="tab active" data-view="map" data-i18n="tabMap">Palace atlas</button>
+    <button class="tab" data-view="timeline" data-i18n="tabTimeline">Timeline</button>
+    <button class="tab" data-view="sources" data-i18n="tabSources">Source library</button>
   </nav>
 
   <section id="map" class="view active">
     <div class="intro">
-      <div><span class="eyebrow">MEKÂNSAL KEŞİF</span><h2>Önce Harem'i tanıyalım</h2><p>Bir mekân seç. Kaynaklarda nasıl geçtiğini, hangi araştırmada ele alındığını ve tarihî planda hangi bağlantılarının araştırılması gerektiğini gör.</p></div>
-      <div class="legend"><span><i class="known"></i> Kaynakta adı geçen</span><span><i class="pending"></i> Konumu doğrulanacak</span></div>
+      <div><span class="eyebrow" data-i18n="mapEyebrow">SPATIAL EXPLORATION</span><h2 data-i18n="mapTitle">Start with the Harem</h2><p data-i18n="mapIntro">Select a space to see how it appears in the sources, which studies discuss it, and which historical-plan relationships still need to be established.</p></div>
+      <div class="legend"><span><i class="known"></i><span data-i18n="legendNamed">Named in a source</span></span><span><i class="pending"></i><span data-i18n="legendPending">Location to be verified</span></span></div>
     </div>
     <div class="atlas-layout">
       <aside class="side">
-        <label for="filter">Mekân ara</label><input id="filter" type="search" placeholder="Örn. Valide, sofa, taşlık…">
-        <div class="group-title">HAREM · İLK ENVANTER</div>
+        <label for="filter" data-i18n="searchLabel">Find a space</label><input id="filter" type="search" placeholder="e.g. Valide, sofa, courtyard…" data-i18n-placeholder="searchPlaceholder">
+        <div class="group-title" data-i18n="inventoryTitle">HAREM · INITIAL INDEX</div>
         <div id="place-list" class="place-list"></div>
       </aside>
       <article class="detail" id="detail">
-        <div class="detail-top"><span class="eyebrow">SEÇİLİ MEKÂN</span><span class="tag">ARAŞTIRMA KAYDI</span></div>
-        <h3 id="place-title">Harem mekânları</h3>
-        <p id="place-summary">Soldaki listeden bir mekân seçerek kaynak kayıtlarını inceleyebilirsin.</p>
+        <div class="detail-top"><span class="eyebrow" data-i18n="selectedSpace">SELECTED SPACE</span><span class="tag" data-i18n="researchRecord">RESEARCH RECORD</span></div>
+        <h3 id="place-title">Harem</h3>
+        <p id="place-summary">Select a space from the list to explore its source records.</p>
         <div class="facts-grid">
-          <div><small>Kaynakta geçen ad</small><strong id="place-name">—</strong></div>
-          <div><small>Konum doğruluğu</small><strong id="place-location">Henüz koordinatlandırılmadı</strong></div>
-          <div><small>İnşa / dönüşüm tarihi</small><strong id="place-date">Sayfa bazlı araştırma bekliyor</strong></div>
-          <div><small>Çini / bezeme kaydı</small><strong id="place-tiles">Ayrıntı doğrulanacak</strong></div>
+          <div><small data-i18n="sourceNameLabel">Name used in the source</small><strong id="place-name">—</strong></div>
+          <div><small data-i18n="locationLabel">Location status</small><strong id="place-location">To be checked against historical plans</strong></div>
+          <div><small data-i18n="dateLabel">Construction / alteration date</small><strong id="place-date">Page-level research pending</strong></div>
+          <div><small data-i18n="decorationLabel">Tile / decoration record</small><strong id="place-tiles">Details to be verified</strong></div>
         </div>
-        <div class="note"><b>Bilgi güvenilirliği</b><p id="place-note">Bu ilk sürüm bir kaynak ve mekân indeksi sunar; tarihî plan üzerine doğrulanmış koordinatlar veya ölçülü 3B geometri içermez.</p></div>
-        <div class="source-box"><b>İlgili kaynaklar</b><ul id="place-sources"></ul></div>
+        <div class="note"><b data-i18n="reliabilityTitle">Evidence status</b><p id="place-note">This pilot is a source and place index. It does not yet contain verified coordinates on a historical plan or dimensionally accurate 3D geometry.</p></div>
+        <div class="source-box"><b data-i18n="relatedSources">Related sources</b><ul id="place-sources"></ul></div>
       </article>
     </div>
-    <div class="next-step"><span class="eyebrow">MODELLEME YOL HARİTASI</span><strong>Envanter → tarihî plan → dönem katmanları → 3B rekonstrüksiyon</strong><p>Yerleşim ve yapı geometrileri, arşivdeki restitüsyon çizimleri ve müze planları incelendikçe eklenecek.</p></div>
+    <div class="next-step"><span class="eyebrow" data-i18n="roadmapEyebrow">RECONSTRUCTION ROADMAP</span><strong data-i18n="roadmapTitle">Index → historical plan → period layers → 3D reconstruction</strong><p data-i18n="roadmapText">Spatial layouts and building geometry will be added as restitution drawings and museum plans are examined.</p></div>
   </section>
 
   <section id="timeline" class="view">
-    <div class="intro"><div><span class="eyebrow">KRONOLOJİ</span><h2>Sarayın zaman içindeki gelişimi</h2><p>Bu görünüm, kaynaklarda araştırılan dönem aralıklarını gösterir. Henüz her yapı için kesin yapım tarihi atanmamıştır.</p></div></div>
+    <div class="intro"><div><span class="eyebrow" data-i18n="timelineEyebrow">CHRONOLOGY</span><h2 data-i18n="timelineTitle">The palace through time</h2><p data-i18n="timelineIntro">This view outlines the periods covered by the research sources. Precise construction dates have not yet been assigned to every structure.</p></div></div>
     <div class="timeline">
-      <article><span>15. yüzyıl</span><h3>İlk saray düzeni</h3><p>Harem ve saray birimlerinin erken oluşum evreleri araştırma kapsamındadır.</p><small>Kesin yapı eşleştirmeleri kaynak sayfası ile doğrulanacak.</small></article>
-      <article><span>16. yüzyıl</span><h3>Genişleme ve yeni mekânlar</h3><p>Hünkâr çevresi, taşlıklar ve çini bezemeleri için temel araştırma dönemi.</p><small>Yapı, bezeme ve restorasyon tarihleri ayrı tutulacak.</small></article>
-      <article><span>17. yüzyıl</span><h3>Çini programları ve dönüşüm</h3><p>Harem çini pano tasarımları ve mekân dönüşümleri için ayrı kaynaklar mevcut.</p><small>Çini kataloğu ile yapı tarihçesi çapraz eşleştirilecek.</small></article>
-      <article><span>18.–21. yüzyıl</span><h3>Sonraki müdahaleler ve müze dönemi</h3><p>Yenilemeler, koruma müdahaleleri ve günümüzde görülebilen düzen ayrı katman olarak işlenecek.</p><small>Güncel müze yerleşimi ayrıca doğrulanacak.</small></article>
+      <article><span data-i18n="century15">15th century</span><h3 data-i18n="period15Title">The earliest palace layout</h3><p data-i18n="period15Text">The early formation of the Harem and other palace units is within the scope of the research.</p><small data-i18n="period15Note">Specific building attributions require source-page verification.</small></article>
+      <article><span data-i18n="century16">16th century</span><h3 data-i18n="period16Title">Expansion and new spaces</h3><p data-i18n="period16Text">A key period for the Imperial Hall area, courtyards and tile decoration.</p><small data-i18n="period16Note">Building, decoration and restoration dates will be tracked separately.</small></article>
+      <article><span data-i18n="century17">17th century</span><h3 data-i18n="period17Title">Tile programmes and spatial change</h3><p data-i18n="period17Text">Dedicated sources examine Harem tile-panel designs and changes to its spaces.</p><small data-i18n="period17Note">The tile catalogue will be cross-referenced with building histories.</small></article>
+      <article><span data-i18n="century18">18th–21st centuries</span><h3 data-i18n="period18Title">Later interventions and the museum era</h3><p data-i18n="period18Text">Renovations, conservation work and the arrangement visible today will be mapped as separate layers.</p><small data-i18n="period18Note">The present-day visitor layout still needs verification.</small></article>
     </div>
   </section>
 
   <section id="sources" class="view">
-    <div class="intro"><div><span class="eyebrow">BELGE ENVANTERİ</span><h2>Çalışma kaynakları</h2><p>Yüklenen arşivdeki sekiz PDF ilk kaynak kümesini oluşturuyor. Başlıklar, araştırma kapsamı ve sayfa sayıları kayıt altına alındı.</p></div></div>
+    <div class="intro"><div><span class="eyebrow" data-i18n="sourcesEyebrow">DOCUMENT INDEX</span><h2 data-i18n="sourcesTitle">Research sources</h2><p data-i18n="sourcesIntro">The eight PDFs in the uploaded archive form the initial source collection. Their titles, research scope and page counts are indexed here.</p></div></div>
     <div id="source-list" class="source-list"></div>
-    <p class="disclaimer">Not: Bu sayfa kaynakların tam metinlerinin yerine geçmez. Tarih, konum ve eser eşleştirmeleri ilgili belgenin sayfası incelenerek kesinleştirilecektir.</p>
+    <p class="disclaimer" data-i18n="disclaimer">This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.</p>
   </section>
 </main>
-<footer><span>TOPKAPI SARAYI · DİJİTAL TARİH ATLASI · v0.1</span><span>Kaynak temelli araştırma prototipi</span></footer>
+<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.1</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
 <script src="./app.js"></script>
 </body>
 </html>
