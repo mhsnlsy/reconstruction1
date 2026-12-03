@@ -16,50 +16,26 @@
   <div class="kicker">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS</div>
   <div class="title-row">
     <div>
-      <p class="overline">CURATOR WORKSPACE · PROTOTYPE</p>
-      <h1>Reference index</h1>
-      <p class="subtitle">Create a private visual embedding from a source image already stored in the R2 archive.</p>
+      <p class="overline">CURATOR WORKSPACE · SOURCE ARCHIVE</p>
+      <h1>Çini Kaynak Arşivi</h1>
+      <p class="subtitle">Upload the complete source-photo archive to private Cloudflare storage in one operation.</p>
     </div>
     <div class="seal">T<br><span>✦</span><br>P</div>
   </div>
 </header>
 <main>
   <section class="curator-wrap">
-    <span class="overline">01 · CREATE SEARCH INDEX</span>
-    <h1>Create the visual search index</h1>
-    <p>This one-time setup creates the Cloudflare Vectorize index required by the scanner. No terminal or Node.js is needed. Use a narrowly scoped Cloudflare API token with <b>Account → Vectorize → Write</b> permission. The token is sent directly to your own Worker over HTTPS for this request; it is not saved in this page or in the project.</p>
-    <label for="account-id">Cloudflare Account ID</label>
-    <input id="account-id" value="79201bcda6eca9f0d92ad60b13223a15" spellcheck="false">
-    <label for="vectorize-api-token">Temporary Cloudflare API token</label>
-    <input id="vectorize-api-token" type="password" autocomplete="off" placeholder="Paste the restricted Vectorize Write token">
-    <button class="primary" id="create-vector-index" type="button">Create Vectorize index</button>
-    <div class="curator-result" id="vector-index-result" aria-live="polite" hidden></div>
-    <p><b>Index settings:</b> topkapi-tile-visual-index · 768 dimensions · cosine similarity. These settings are fixed at creation.</p>
-    <p>After success, revoke this temporary API token in Cloudflare → My Profile → API Tokens. The Worker binding will continue to work without it.</p>
-  </section>
-
-  <section class="curator-wrap">
-    <span class="overline">02 · SELECT REFERENCE</span>
-    <h1>Index a catalogue photograph</h1>
-    <p>The image remains in the private R2 bucket. This tool asks the Worker to read that object, generate a multimodal embedding and store the vector in Vectorize. The image itself is not made public.</p>
-    <label for="asset-id">Reference asset ID</label>
-    <input id="asset-id" value="ASSET-TPH-KAM-066-REF-01" spellcheck="false">
-    <label for="admin-token">Curator token</label>
-    <input id="admin-token" type="password" autocomplete="off" placeholder="Enter the ADMIN_TOKEN secret configured on the Worker">
-    <button class="primary" id="index-reference" type="button">Create private visual index</button>
-    <div class="curator-result" id="result" aria-live="polite" hidden></div>
-  </section>
-  <section class="curator-wrap">
-    <span class="overline">03 · BULK IMPORT</span>
-    <h1>Import a reference pack</h1>
-    <p>Upload one ZIP package containing up to 10 private reference photographs and their manifest. The Worker will put the images into the private R2 bucket, create or update the catalogue records in D1, and create visual vectors in Vectorize in one operation. No individual R2 upload or SQL copy/paste is needed.</p>
-    <label for="bulk-zip">Reference pack (.zip)</label>
+    <span class="overline">TOPLU KAYNAK ARŞİVİ · 2026</span>
+    <h1>Çini kaynak arşivini Cloudflare'e aktar</h1>
+    <p>Dumlupınar 2015 ve Torlaklı 2019 tezlerinin fotoğraf listelerinden hazırlanan 384 görsel/kaynak levhasını tek ZIP ile aktar. Tarayıcı paketi otomatik olarak küçük gruplara böler; görseller özel R2 bucket'ına, kaynak kayıtları ve sayfa atıfları D1 veritabanına yazılır.</p>
+    <p><b>Ücretli AI kullanımı yok:</b> Bu arşivleme işleminde Workers AI embedding ve Vectorize çağrıları kapalıdır. Her kaynak görseli ayrıca elle yüklemen gerekmez.</p>
+    <label for="bulk-zip">Toplu arşiv paketi (.zip · yaklaşık 65 MB)</label>
     <input id="bulk-zip" type="file" accept=".zip,application/zip">
-    <label for="bulk-admin-token">Curator token</label>
-    <input id="bulk-admin-token" type="password" autocomplete="off" placeholder="Enter the ADMIN_TOKEN secret configured on the Worker">
-    <button class="primary" id="bulk-import" type="button">Import entire pack</button>
+    <label for="bulk-admin-token">Curator token (ADMIN_TOKEN)</label>
+    <input id="bulk-admin-token" type="password" autocomplete="off" placeholder="Cloudflare Worker için belirlediğin ADMIN_TOKEN">
+    <button class="primary" id="bulk-import" type="button">Tüm arşivi Cloudflare'e aktar</button>
     <div class="curator-result" id="bulk-result" aria-live="polite" hidden></div>
-    <p><b>Security:</b> ZIP contents are sent to your Worker over HTTPS. Images remain private in R2. Visitor scan photos are not stored.</p>
+    <p><b>Gizlilik:</b> Görseller yalnızca private R2 bucket'ına yüklenir. Kaynak kullanım hakları inceleme gerektirdiğinden hiçbir görsel herkese açık yapılmaz.</p>
   </section>
   <section class="method">
     <div><span class="overline">SECURITY</span><h2>Private asset · controlled indexing</h2></div>
