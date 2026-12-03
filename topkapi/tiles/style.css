@@ -13,3 +13,29 @@ main{padding:27px 0 55px}.scanner-layout{display:grid;grid-template-columns:minm
 @media(max-width:580px){.site-head,main,footer{width:calc(100% - 22px)}.site-head{padding-top:19px}.title-row h1{font-size:47px}.subtitle{font-size:13px}.seal{width:48px;height:48px;font-size:14px}.viewfinder{height:290px}.camera-card,.recognition-card,.detail-section{padding:14px}.capture-actions{gap:6px}.primary,.secondary,.upload{padding:8px 10px;font-size:10px}.catalog-heading{align-items:start}.catalog-heading h2{font-size:23px}.catalog-grid{grid-template-columns:1fr 1fr;gap:8px}.record-image-placeholder{height:115px}.record-body{padding:10px}.record-body h3{font-size:15px}.record-detail-grid{grid-template-columns:1fr}.record-photo{min-height:145px}.facts{grid-template-columns:1fr 1fr}.method{display:block}.method p{margin-top:12px}.catalog-toolbar{flex-direction:column}.catalog-toolbar select{width:100%}.count{font-size:13px}.count small{display:block}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .record-description{color:#d2d1c8;font-size:12px;line-height:1.65;margin:0 0 15px;max-width:740px}
+
+
+/* Phase 05 · live API and image-match candidate results */
+#identify-photo{min-width:150px}
+.status-line{max-width:100%;line-height:1.4}
+#service-status{overflow-wrap:anywhere}
+#api-status{line-height:1.45}
+.match-results{margin-top:12px;padding:13px;border:1px solid #5a665e;border-radius:9px;background:#1d2b30;color:#d6ded5;font-size:11px}
+.match-results[hidden]{display:none}
+.match-results>strong{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em;margin-bottom:9px}
+.match-candidate{padding:10px 0;border-top:1px solid #46544f}
+.match-candidate:first-of-type{border-top:0}
+.match-candidate h3{font:500 17px/1.2 Georgia,serif;margin:0 0 4px;color:var(--ink)}
+.match-candidate p{font-size:10px;color:#b8c2ba;margin:3px 0}
+.match-candidate small{color:#dfc18f;font-size:9px}
+.match-note{font-size:10px;color:#b9b8a9;margin:12px 0 0;padding-top:9px;border-top:1px solid #46544f}
+button:disabled{opacity:.45;cursor:not-allowed}
+.curator-wrap{max-width:760px;margin:35px auto;padding:20px;border:1px solid var(--line);border-radius:14px;background:#19262b}
+.curator-wrap h1{font:500 32px Georgia,serif;margin:5px 0 10px}
+.curator-wrap p{font-size:12px;color:var(--muted)}
+.curator-wrap label{display:block;font-size:11px;color:#d5cbb7;margin:15px 0 6px}
+.curator-wrap input{display:block;width:100%;padding:11px 12px;border:1px solid #596761;border-radius:7px;background:#111b20;color:var(--ink);font:inherit}
+.curator-wrap button{margin-top:14px}
+.curator-result{margin-top:14px;padding:12px;border-radius:8px;border:1px solid #52605b;background:#202e33;color:#d7dcd3;white-space:pre-wrap;font-size:11px}
+.curator-result[hidden]{display:none}
+@media(max-width:580px){#identify-photo{width:100%}.match-results{padding:11px}.curator-wrap{padding:14px}}
