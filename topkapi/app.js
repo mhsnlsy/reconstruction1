@@ -2,7 +2,8 @@ const ui = {
   en: {
     back:"← Return to the Obelisk reconstruction", brand:"ISTANBUL · DIGITAL HERITAGE ATLAS",
     subtitle:"The evolution of the palace’s spaces, architecture and court life", status:"Source-led exploration · Harem pilot",
-    tabsLabel:"Atlas sections", tabMap:"Palace atlas", tabTimeline:"Timeline", tabSources:"Source library",
+    tabsLabel:"Atlas sections", tabMap:"Palace atlas", tab3d:"3D study model", tabTimeline:"Timeline", tabSources:"Source library",
+    modelEyebrow:"SPATIAL STUDY · PHASE 01", modelTitle:"The Inner Palace in three dimensions", modelIntro:"A first volumetric reading of the four principal zones in John Freely’s numbered plan. Select a zone or drag the model to orbit around it.", modelSource:"SOURCE BASIS", modelSourceText:"John Freely, Inside the Seraglio (2016), “The Inner Palace of Topkapı Sarayı”, plan and key, PDF pp. 19–20.", modelCaveat:"Research status: schematic massing only. The source is a drawn plan, not a measured survey. Building heights, footprints and internal Harem room coordinates are not yet established.", modelReset:"Reset view", modelLabels:"Show labels", modelSelected:"SELECTED ZONE", modelZonePrompt:"Choose a zone in the model or from the list.", modelZoneA:"Second Court", modelZoneB:"Third Court", modelZoneC:"Harem", modelZoneD:"Fourth Court", modelStatus:"SCHEMATIC · NOT TO SCALE · INTERNAL ROOM GEOMETRY PENDING",
     mapEyebrow:"SPATIAL EXPLORATION", mapTitle:"Start with the Harem",
     mapIntro:"Select a space to see how it appears in the sources, which studies discuss it, and which historical-plan relationships still need to be established.",
     legendNamed:"Named in a source", legendPending:"Location to be verified", searchLabel:"Find a space",
@@ -49,7 +50,8 @@ const ui = {
   tr: {
     back:"← Dikilitaş rekonstrüksiyonuna dön", brand:"İSTANBUL · DİJİTAL MİRAS ATLASI",
     subtitle:"Sarayın mekânlarının, mimarisinin ve saray hayatının zaman içindeki dönüşümü", status:"Kaynak temelli keşif · Harem pilotu",
-    tabsLabel:"Atlas bölümleri", tabMap:"Saray atlası", tabTimeline:"Zaman çizelgesi", tabSources:"Kaynak arşivi",
+    tabsLabel:"Atlas bölümleri", tabMap:"Saray atlası", tab3d:"3B çalışma modeli", tabTimeline:"Zaman çizelgesi", tabSources:"Kaynak arşivi",
+    modelEyebrow:"MEKÂNSAL ÇALIŞMA · 1. AŞAMA", modelTitle:"İç Saray üç boyutlu", modelIntro:"John Freely’nin numaralı planındaki dört ana bölgenin ilk hacimsel okuması. Bir bölge seç veya modeli sürükleyerek çevresinde dön.", modelSource:"KAYNAK TEMELİ", modelSourceText:"John Freely, Inside the Seraglio (2016), “The Inner Palace of Topkapı Sarayı”, plan ve lejant, PDF s. 19–20.", modelCaveat:"Araştırma durumu: yalnızca şematik kütle çalışması. Kaynak ölçülü rölöve değil, çizilmiş bir plandır. Yapı yükseklikleri, ayak izleri ve Harem iç mekân koordinatları henüz belirlenmedi.", modelReset:"Görünümü sıfırla", modelLabels:"Etiketleri göster", modelSelected:"SEÇİLİ BÖLGE", modelZonePrompt:"Modelden veya listeden bir bölge seç.", modelZoneA:"İkinci Avlu", modelZoneB:"Üçüncü Avlu", modelZoneC:"Harem", modelZoneD:"Dördüncü Avlu", modelStatus:"ŞEMATİK · ÖLÇEKSİZ · İÇ MEKÂN GEOMETRİSİ BEKLENİYOR",
     mapEyebrow:"MEKÂNSAL KEŞİF", mapTitle:"Harem'den başlayalım",
     mapIntro:"Bir mekân seçerek kaynaklarda nasıl geçtiğini, hangi araştırmalarda ele alındığını ve tarihî planla ilgili hangi bağlantıların doğrulanması gerektiğini incele.",
     legendNamed:"Kaynakta adı geçiyor", legendPending:"Konumu doğrulanacak", searchLabel:"Mekân ara",
@@ -135,6 +137,7 @@ function sourceName(id) {
 }
 function applyLanguage() {
   document.documentElement.lang = currentLang;
+  window.dispatchEvent(new CustomEvent("atlas-languagechange", {detail:{language:currentLang}}));
   document.querySelectorAll("[data-i18n]").forEach(node => {
     node.textContent = t(node.dataset.i18n);
   });

@@ -7,3 +7,26 @@ main{padding:22px 0 55px}.tabs{display:flex;gap:7px;border-bottom:1px solid var(
 footer{border-top:1px solid var(--line);padding:18px 0 28px;display:flex;justify-content:space-between;gap:10px;color:#8c928f;font-size:10px;letter-spacing:.05em}
 @media(max-width:760px){.site-head,main,footer{width:min(100% - 24px,1200px)}.site-head{padding-top:22px}.atlas-layout{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.place-list{grid-template-columns:repeat(2,minmax(0,1fr))}.legend{display:none}.timeline{grid-template-columns:1fr 1fr}.intro{align-items:start}.detail{padding:20px}.source-list{grid-template-columns:1fr}}
 @media(max-width:430px){.timeline{grid-template-columns:1fr}.facts-grid{grid-template-columns:1fr}.place-list{grid-template-columns:1fr 1fr}.tab{padding:10px 12px;font-size:13px}footer{flex-direction:column}.head-top{align-items:flex-start}.back{max-width:72%;line-height:1.4}.lang-btn{min-width:36px;padding:6px 8px}}
+
+/* Phase 01 · interactive schematic massing model */
+.model-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:stretch}
+.model-stage{position:relative;min-width:0;height:min(68vh,660px);min-height:430px;overflow:hidden;border:1px solid #58635e;border-radius:16px;background:radial-gradient(ellipse at 48% 34%,#35434a 0,#1b292f 55%,#111b21 100%)}
+#harem-3d-canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.model-stage-badge{position:absolute;left:13px;bottom:12px;padding:6px 9px;border:1px solid #8a795e;border-radius:6px;background:#111b21dc;color:#e1c99f;font-size:9px;letter-spacing:.09em;pointer-events:none}
+.model-controls{position:absolute;right:12px;top:12px;display:flex;gap:7px}
+.model-controls button{border:1px solid #68716b;background:#17232bd9;color:#e9e1d4;border-radius:7px;padding:8px 10px;font:600 11px Inter,system-ui,sans-serif;cursor:pointer}
+.model-controls button[aria-pressed="false"]{color:#9aa39f;background:#10191fc9}
+.model-panel{padding:20px;border:1px solid var(--line);border-radius:15px;background:#19272e;display:flex;flex-direction:column;gap:12px}
+.model-panel h3{font:500 27px/1.1 Georgia,serif;margin:0}
+.model-panel>p{font-size:12px;color:#c0c2bb;margin:0;min-height:90px}
+.model-zone-list{display:grid;gap:6px}
+.model-zone-list button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid #46545a;border-radius:8px;background:#202f37;color:#e8e1d6;cursor:pointer;font:500 12px Inter,system-ui,sans-serif}
+.model-zone-list button span:first-child{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;background:#394a50;color:#d9bd8e;font-weight:800}
+.model-zone-list button.active{border-color:#c6a477;background:#334047}
+.model-zone-list button.active span:first-child{background:#c6a477;color:#172229}
+.model-source{border-top:1px solid #46545a;padding-top:12px;margin-top:auto}
+.model-source b{font-size:9px;letter-spacing:.14em;color:var(--gold)}
+.model-source p,.model-caveat{font-size:10px;line-height:1.55;color:#aeb6b1;margin:6px 0 0}
+.model-caveat{padding:11px;border:1px solid #655842;border-radius:8px;background:#2a302d}
+@media(max-width:900px){.model-layout{grid-template-columns:1fr}.model-panel{display:grid;grid-template-columns:1fr 1fr}.model-panel h3,.model-panel>p{grid-column:1/-1}.model-zone-list{grid-column:1}.model-source,.model-caveat{grid-column:2}.model-source{margin-top:0}}
+@media(max-width:600px){.model-stage{height:54vh;min-height:350px}.model-stage-badge{max-width:65%;font-size:8px}.model-controls{left:10px;right:10px;justify-content:flex-end}.model-controls button{padding:7px 8px;font-size:10px}.model-panel{display:flex}.model-panel>p{min-height:0}.model-source{margin-top:0}}

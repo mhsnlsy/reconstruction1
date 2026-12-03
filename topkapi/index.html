@@ -24,6 +24,7 @@
 <main>
   <nav class="tabs" aria-label="Atlas sections" data-i18n-aria="tabsLabel">
     <button class="tab active" data-view="map" data-i18n="tabMap">Palace atlas</button>
+    <button class="tab" data-view="model3d" data-i18n="tab3d">3D study model</button>
     <button class="tab" data-view="timeline" data-i18n="tabTimeline">Timeline</button>
     <button class="tab" data-view="sources" data-i18n="tabSources">Source library</button>
   </nav>
@@ -56,6 +57,33 @@
     <div class="next-step"><span class="eyebrow" data-i18n="roadmapEyebrow">RECONSTRUCTION ROADMAP</span><strong data-i18n="roadmapTitle">Index → historical plan → period layers → 3D reconstruction</strong><p data-i18n="roadmapText">Spatial layouts and building geometry will be added as restitution drawings and museum plans are examined.</p></div>
   </section>
 
+  <section id="model3d" class="view">
+    <div class="intro"><div><span class="eyebrow" data-i18n="modelEyebrow">SPATIAL STUDY · PHASE 01</span><h2 data-i18n="modelTitle">The Inner Palace in three dimensions</h2><p data-i18n="modelIntro">A first volumetric reading of the four principal zones in John Freely’s numbered plan. Select a zone or drag the model to orbit around it.</p></div></div>
+    <div class="model-layout">
+      <div class="model-stage" id="harem-3d-stage">
+        <canvas id="harem-3d-canvas" aria-label="Interactive schematic 3D model of the Inner Palace"></canvas>
+        <div class="model-stage-badge" data-i18n="modelStatus">SCHEMATIC · NOT TO SCALE · INTERNAL ROOM GEOMETRY PENDING</div>
+        <div class="model-controls">
+          <button type="button" id="model-reset" data-i18n="modelReset">Reset view</button>
+          <button type="button" id="model-labels" aria-pressed="true" data-i18n="modelLabels">Show labels</button>
+        </div>
+      </div>
+      <aside class="model-panel">
+        <div class="eyebrow" data-i18n="modelSelected">SELECTED ZONE</div>
+        <h3 id="model-selected-title">Harem</h3>
+        <p id="model-selected-copy" data-i18n="modelZonePrompt">Choose a zone in the model or from the list.</p>
+        <div class="model-zone-list">
+          <button type="button" data-zone-select="A"><span>A</span><span data-i18n="modelZoneA">Second Court</span></button>
+          <button type="button" data-zone-select="B"><span>B</span><span data-i18n="modelZoneB">Third Court</span></button>
+          <button type="button" data-zone-select="C" class="active"><span>C</span><span data-i18n="modelZoneC">Harem</span></button>
+          <button type="button" data-zone-select="D"><span>D</span><span data-i18n="modelZoneD">Fourth Court</span></button>
+        </div>
+        <div class="model-source"><b data-i18n="modelSource">SOURCE BASIS</b><p data-i18n="modelSourceText">John Freely, Inside the Seraglio (2016), “The Inner Palace of Topkapı Sarayı”, plan and key, PDF pp. 19–20.</p></div>
+        <div class="model-caveat" data-i18n="modelCaveat">Research status: schematic massing only. The source is a drawn plan, not a measured survey. Building heights, footprints and internal Harem room coordinates are not yet established.</div>
+      </aside>
+    </div>
+  </section>
+
   <section id="timeline" class="view">
     <div class="intro"><div><span class="eyebrow" data-i18n="timelineEyebrow">CHRONOLOGY</span><h2 data-i18n="timelineTitle">The palace through time</h2><p data-i18n="timelineIntro">This view outlines the periods covered by the research sources. Precise construction dates have not yet been assigned to every structure.</p></div></div>
     <div class="timeline">
@@ -67,12 +95,13 @@
   </section>
 
   <section id="sources" class="view">
-    <div class="intro"><div><span class="eyebrow" data-i18n="sourcesEyebrow">DOCUMENT INDEX</span><h2 data-i18n="sourcesTitle">Research sources</h2><p data-i18n="sourcesIntro">The eight PDFs in the uploaded archive form the initial source collection. Their titles, research scope and page counts are indexed here.</p></div></div>
+    <div class="intro"><div><span class="eyebrow" data-i18n="sourcesEyebrow">DOCUMENT INDEX</span><h2 data-i18n="sourcesTitle">Research sources</h2><p data-i18n="sourcesIntro">The nine PDF sources currently assembled form the initial source collection. Their titles, research scope and page counts are indexed here.</p></div></div>
     <div id="source-list" class="source-list"></div>
     <p class="disclaimer" data-i18n="disclaimer">This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.</p>
   </section>
 </main>
-<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.1</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
+<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.2</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
 <script src="./app.js"></script>
+<script type="module" src="./harem-model.js"></script>
 </body>
 </html>
