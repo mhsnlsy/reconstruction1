@@ -1,3 +1,52 @@
+
+const createIndexButton = document.querySelector("#create-vector-index");
+const createIndexResult = document.querySelector("#vector-index-result");
+
+createIndexButton.addEventListener("click", async () => {
+  const tokenField = document.querySelector("#vectorize-api-token");
+  const accountId = document.querySelector("#account-id").value.trim();
+  const token = tokenField.value.trim();
+  if (!accountId || !/^[a-f0-9]{32}$/i.test(accountId) || !token) {
+    createIndexResult.hidden = false;
+    createIndexResult.textContent = "Enter a valid 32-character Cloudflare Account ID and the temporary Vectorize Write API token.";
+    return;
+  }
+
+  createIndexButton.disabled = true;
+  createIndexButton.textContent = "Creating index…";
+  createIndexResult.hidden = false;
+  createIndexResult.textContent = "Sending the one-time creation request to your Topkapı Worker.";
+  try {
+    const response = await fetch(API_BASE + "/api/admin/create-index", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token,
+        "X-Cloudflare-Account-ID": accountId
+      },
+      body: JSON.stringify({})
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) {
+      const detail = payload.messages?.join("\\n") || payload.detail || payload.message || payload.error || ("HTTP " + response.status);
+      throw new Error(detail);
+    }
+    createIndexResult.textContent = [
+      "Vectorize index created successfully.",
+      "Name: " + payload.indexName,
+      "Dimensions: " + payload.dimensions,
+      "Metric: " + payload.metric,
+      "Next: return to Worker Settings → Bindings and add a Vectorize binding named VECTORIZE."
+    ].join("\\n");
+  } catch (error) {
+    createIndexResult.textContent = "Index creation failed: " + error.message;
+  } finally {
+    tokenField.value = "";
+    createIndexButton.disabled = false;
+    createIndexButton.textContent = "Create Vectorize index";
+  }
+});
+
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const button = document.querySelector("#index-reference");
 const result = document.querySelector("#result");
