@@ -126,6 +126,9 @@ function renderDetail(record) {
   const subtitle = document.createElement("p");
   subtitle.className = "record-subtitle";
   subtitle.textContent = `${textFor(record.location?.room?.name)} · ${textFor(record.location?.detail)}`;
+  const description = document.createElement("p");
+  description.className = "record-description";
+  description.textContent = textFor(record.description);
   const facts = document.createElement("div");
   facts.className = "facts";
   const addFact = (label, value, wide = false) => {
@@ -139,7 +142,9 @@ function renderDetail(record) {
   addFact(state.language === "tr" ? "Teknik" : "Technique", textFor(record.technique?.label));
   addFact(state.language === "tr" ? "Üretim yeri" : "Production place", valueOrPending(record.production_place));
   addFact(state.language === "tr" ? "Pano ölçüsü" : "Panel dimensions", record.dimensions_cm ? `${record.dimensions_cm.width} × ${record.dimensions_cm.height} cm` : "Not recorded");
-  addFact(state.language === "tr" ? "Tasvir" : "Depiction", (record.subjects || []).map(textFor).join("; "), true);
+  addFact(state.language === "tr" ? "İnceleme tarihi" : "Inspection date", textFor(record.inspection_date?.label || record.inspection_date?.value));
+  addFact(state.language === "tr" ? "Tasvir / içerik" : "Depiction / subject", (record.subjects || []).map(textFor).join("; "), true);
+  addFact(state.language === "tr" ? "Motifler" : "Motifs", (record.motifs || []).map(textFor).join(", "), true);
   addFact(state.language === "tr" ? "Renkler" : "Colours", (record.colour_palette || []).map(textFor).join(", "), true);
   addFact(state.language === "tr" ? "Durum" : "Condition", textFor(record.condition?.summary), true);
   const citations = document.createElement("div");
@@ -152,7 +157,7 @@ function renderDetail(record) {
     p.textContent = `${sourceLabel(cite.source_id)} · PDF pp. ${cite.pdf_pages.join("–")} · printed pp. ${cite.printed_pages.join("–")} · ${cite.note || ""}`;
     citations.append(p);
   }
-  info.append(kicker, title, subtitle, facts, citations);
+  info.append(kicker, title, subtitle, description, facts, citations);
   layout.append(photo, info);
   host.append(layout);
 }
