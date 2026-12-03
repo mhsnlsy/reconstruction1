@@ -95,9 +95,11 @@ button.addEventListener("click", async () => {
 // Bulk import: ZIPs are deliberately generated with ZIP_STORED so the browser
 // can unpack them without a third-party library or an extra service.
 async function unpackStoredReferenceZip(file) {
-  if (!file || file.size > 40 * 1024 * 1024) {
-    throw new Error("Choose a ZIP file smaller than 40 MB.");
+  const MAX_MASTER_ZIP_BYTES = 180 * 1024 * 1024;
+  if (!file || file.size > MAX_MASTER_ZIP_BYTES) {
+    throw new Error("Choose a ZIP file smaller than 180 MB.");
   }
+
   const buffer = await file.arrayBuffer();
   const view = new DataView(buffer);
   const bytes = new Uint8Array(buffer);
@@ -105,11 +107,13 @@ async function unpackStoredReferenceZip(file) {
   const entries = new Map();
   let offset = 0;
 
+  // This project creates ZIP_STORED packages. Keep byte ranges instead of
+  // copying every image into memory; only the current small batch is materialized.
   while (offset + 30 <= view.byteLength) {
     const signature = view.getUint32(offset, true);
     if (signature === 0x02014b50 || signature === 0x06054b50) break;
     if (signature !== 0x04034b50) {
-      throw new Error("This is not a supported reference-pack ZIP. Use the ZIP pack created for this curator tool.");
+      throw new Error("Unsupported ZIP structure. Use the Topkapı archive ZIP prepared for this importer.");
     }
     const flags = view.getUint16(offset + 6, true);
     const method = view.getUint16(offset + 8, true);
@@ -118,7 +122,7 @@ async function unpackStoredReferenceZip(file) {
     const nameLength = view.getUint16(offset + 26, true);
     const extraLength = view.getUint16(offset + 28, true);
     if ((flags & 0x08) !== 0 || method !== 0) {
-      throw new Error("The ZIP must use the uncompressed ZIP_STORED format.");
+      throw new Error("The archive must use the uncompressed ZIP_STORED format.");
     }
     const nameStart = offset + 30;
     const dataStart = nameStart + nameLength + extraLength;
@@ -126,28 +130,39 @@ async function unpackStoredReferenceZip(file) {
     if (dataEnd > view.byteLength || compressedSize !== uncompressedSize) {
       throw new Error("The ZIP contains an incomplete or invalid entry.");
     }
-    const name = decoder.decode(bytes.slice(nameStart, nameStart + nameLength));
-    if (!name.endsWith("/")) {
-      entries.set(name, new Blob([bytes.slice(dataStart, dataEnd)]));
-    }
+    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
+    if (!name.endsWith("/")) entries.set(name, { start: dataStart, end: dataEnd });
     offset = dataEnd;
   }
 
-  const manifestBlob = entries.get("manifest.json");
-  if (!manifestBlob) throw new Error("The ZIP must contain manifest.json at its root.");
+  const manifestEntry = entries.get("manifest.json");
+  if (!manifestEntry) throw new Error("The ZIP must contain manifest.json at its root.");
+  const manifestBlob = new Blob([bytes.subarray(manifestEntry.start, manifestEntry.end)]);
   const manifest = JSON.parse(await manifestBlob.text());
-  if (!Array.isArray(manifest.records)) throw new Error("manifest.json has no records list.");
-  const assets = manifest.records.flatMap((entry) => (entry.assets || []).map((asset) => ({ ...asset, record: entry.record })));
-  if (!assets.length || assets.length > 10) throw new Error("A pack must contain between 1 and 10 reference images.");
-  const files = [];
-  for (const asset of assets) {
-    const matched = [...entries.entries()].find(([name]) => name.split("/").pop() === asset.filename);
-    if (!matched) throw new Error("Image not found in ZIP: " + asset.filename);
-    const ext = asset.filename.split(".").pop().toLowerCase();
-    const type = ext === "png" ? "image/png" : (ext === "webp" ? "image/webp" : "image/jpeg");
-    files.push(new File([matched[1]], asset.filename, { type }));
+  if (!Array.isArray(manifest.records) || manifest.records.length === 0) {
+    throw new Error("The manifest does not contain any catalogue records.");
   }
-  return { manifest, files };
+  if (manifest.index_vectors !== false) {
+    throw new Error("This source archive must have index_vectors=false to avoid paid inference during ingestion.");
+  }
+
+  const tasks = [];
+  for (const entry of manifest.records) {
+    if (!entry.record || !Array.isArray(entry.assets) || !entry.assets.length) {
+      throw new Error("A catalogue record is missing its image asset.");
+    }
+    for (const asset of entry.assets) {
+      const zipEntry = entries.get("images/" + asset.filename);
+      if (!zipEntry) throw new Error("Image not found in ZIP: " + asset.filename);
+      const fileSize = zipEntry.end - zipEntry.start;
+      if (fileSize <= 0 || fileSize > 4 * 1024 * 1024) {
+        throw new Error(asset.filename + " exceeds the 4 MB per-image import limit.");
+      }
+      tasks.push({ entry: { ...entry, assets: [asset] }, asset, zipEntry });
+    }
+  }
+  if (!tasks.length) throw new Error("The archive contains no image assets.");
+  return { manifest, tasks, bytes };
 }
 
 const bulkButton = document.querySelector("#bulk-import");
@@ -160,41 +175,90 @@ if (bulkButton) {
     const zip = zipField.files?.[0];
     output.hidden = false;
     if (!zip || !token) {
-      output.textContent = "Choose the ZIP pack and enter the ADMIN_TOKEN.";
+      output.textContent = "ZIP arşivini seç ve ADMIN_TOKEN değerini gir.";
       return;
     }
+
     bulkButton.disabled = true;
-    bulkButton.textContent = "Importing pack…";
-    output.textContent = "Opening the pack and checking its manifest.";
+    bulkButton.textContent = "Arşiv hazırlanıyor…";
+    output.textContent = "ZIP açılıyor; kayıtlar ve görseller kontrol ediliyor.";
     try {
       const unpacked = await unpackStoredReferenceZip(zip);
-      const body = new FormData();
-      body.append("manifest", JSON.stringify(unpacked.manifest));
-      for (const imageFile of unpacked.files) body.append("files", imageFile, imageFile.name);
-      output.textContent = "Sending " + unpacked.files.length + " image(s) to the private archive and visual index.";
-      const response = await fetch(API_BASE + "/api/admin/bulk-import", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + token },
-        body
-      });
-      const payload = await response.json();
-      if (!response.ok || !payload.ok) {
-        throw new Error(payload.detail || payload.message || payload.error || ("HTTP " + response.status));
+      const BATCH_SIZE = 3;
+      const total = unpacked.tasks.length;
+      const batchCount = Math.ceil(total / BATCH_SIZE);
+      let storedCount = 0;
+      let importedRecordCount = 0;
+      const failures = [];
+
+      for (let batchIndex = 0; batchIndex < batchCount; batchIndex++) {
+        const tasks = unpacked.tasks.slice(batchIndex * BATCH_SIZE, (batchIndex + 1) * BATCH_SIZE);
+        const body = new FormData();
+        const batchManifest = {
+          ...unpacked.manifest,
+          records: tasks.map((task) => task.entry),
+          index_vectors: false
+        };
+        body.append("manifest", JSON.stringify(batchManifest));
+        for (const task of tasks) {
+          const blob = new Blob(
+            [unpacked.bytes.subarray(task.zipEntry.start, task.zipEntry.end)],
+            { type: "image/jpeg" }
+          );
+          body.append("files", blob, task.asset.filename);
+        }
+
+        output.textContent = "Cloudflare aktarımı: grup " + (batchIndex + 1) + " / " + batchCount +
+          "\nArşivlenen görsel: " + storedCount + " / " + total +
+          "\nAI embedding: kapalı · ücretli çıkarım çağrısı yok.";
+
+        let payload = null;
+        let lastError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await fetch(API_BASE + "/api/admin/bulk-import", {
+              method: "POST",
+              headers: { "Authorization": "Bearer " + token },
+              body
+            });
+            payload = await response.json();
+            if (!response.ok || !payload.ok) {
+              throw new Error(payload.detail || payload.message || payload.error || ("HTTP " + response.status));
+            }
+            lastError = null;
+            break;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+
+        if (lastError) {
+          failures.push("Grup " + (batchIndex + 1) + ": " + lastError.message);
+        } else {
+          storedCount += Number(payload.storedAssets || 0);
+          importedRecordCount += Number(payload.importedRecords || 0);
+          for (const error of (payload.errors || [])) {
+            failures.push((error.assetId || error.file || "Görsel") + ": " + error.error);
+          }
+        }
       }
-      const lines = [
-        "Bulk import completed.",
-        "Catalogue records: " + payload.importedRecords,
-        "Images indexed: " + payload.indexedAssets,
-        ...((payload.results || []).map((item) => "✓ " + item.recordId + " · " + item.assetId)),
-        ...((payload.errors || []).map((item) => "✕ " + (item.assetId || item.file || "asset") + ": " + item.error))
+
+      const summary = [
+        "Toplu arşiv aktarımı tamamlandı.",
+        "D1'e alınan kayıt: " + importedRecordCount,
+        "Özel R2'ye yüklenen görsel/kaynak levhası: " + storedCount + " / " + total,
+        "Vectorize / Workers AI çağrısı: 0",
+        "Kaynak dosyaları private R2 içinde tutuldu.",
+        failures.length ? ("Hatalı grup/görsel: " + failures.length) : "Hata: yok"
       ];
-      output.textContent = lines.join("\n");
-      tokenField.value = "";
+      if (failures.length) summary.push(...failures.slice(0, 20));
+      output.textContent = summary.join("\n");
+      if (!failures.length && storedCount === total) tokenField.value = "";
     } catch (error) {
-      output.textContent = "Bulk import failed: " + error.message;
+      output.textContent = "Toplu aktarım hatası: " + error.message;
     } finally {
       bulkButton.disabled = false;
-      bulkButton.textContent = "Import entire pack";
+      bulkButton.textContent = "Tüm arşivi Cloudflare'e aktar";
     }
   });
 }
