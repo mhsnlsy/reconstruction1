@@ -6,6 +6,7 @@ Bu depo, İstanbul'un tarihî anıtları için kaynak temelli görsel rekonstrü
 
 - **Theodosius Dikilitaşı:** Kök dizindeki `index.html` üzerinde kaldırma düzeneğinin görsel rekonstrüksiyonu.
 - **Topkapı Sarayı Dijital Tarih Atlası:** `topkapi/` altında ilk pilot. Harem mekân envanteri, kaynak arşivi ve tarihsel araştırma ekranlarını içerir.
+  - **Çini Tarayıcı:** `topkapi/tiles/` altında kamera yakalama arayüzü, kaynak bağlı çini kataloğu ve Cloudflare R2/D1 özel görsel arşivi altyapısı. Otomatik görsel eşleştirme henüz etkin değildir.
 
 ## Topkapı Sarayı pilotu
 
