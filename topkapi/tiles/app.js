@@ -289,49 +289,6 @@ function renderMatchResults(payload) {
   const host = $("#match-results");
   host.innerHTML = "";
   host.hidden = false;
-  if (!payload || !payload.ok) {
-    const message = document.createElement("p");
-    message.textContent = payload?.message || (state.language === "tr" ? "Eşleştirme yapılamadı." : "Matching could not be completed.");
-    host.append(message);
-    return;
-  }
-  const heading = document.createElement("strong");
-  heading.textContent = state.language === "tr" ? "GÖRSEL EŞLEŞME ADAYLARI" : "VISUAL MATCH CANDIDATES";
-  host.append(heading);
-  if (!payload.candidates?.length) {
-    const empty = document.createElement("p");
-    empty.textContent = state.language === "tr"
-      ? "Bu görsel için indekslenmiş bir pano adayı bulunamadı."
-      : "No indexed panel candidate was found for this image.";
-    host.append(empty);
-    return;
-  }
-  for (const candidate of payload.candidates) {
-    const card = document.createElement("article");
-    card.className = "match-candidate";
-    const title = document.createElement("h3");
-    title.textContent = textFor(candidate.title);
-    const location = document.createElement("p");
-    location.textContent = textFor(candidate.location?.detail) || candidate.location?.roomId || "";
-    const period = document.createElement("p");
-    period.textContent = (state.language === "tr" ? "Tarih: " : "Period: ") + (candidate.period?.label || (state.language === "tr" ? "Doğrulanmadı" : "Not verified"));
-    const score = document.createElement("small");
-    score.textContent = (state.language === "tr" ? "Benzerlik skoru: " : "Similarity score: ") + (Number.isFinite(candidate.similarityScore) ? candidate.similarityScore.toFixed(4) : "—");
-    card.append(title, location, period, score);
-    host.append(card);
-  }
-  const note = document.createElement("p");
-  note.className = "match-note";
-  note.textContent = state.language === "tr"
-    ? "Bunlar otomatik kesin tanıma değildir. Benzerlik skoru güven yüzdesi değildir; farklı açı, ışık ve mesafelerde test edilmelidir."
-    : "These are not verified identifications. Similarity scores are not confidence percentages and must be tested across different angles, lighting and distances.";
-  host.append(note);
-}
-
-function renderMatchResults(payload) {
-  const host = $("#match-results");
-  host.innerHTML = "";
-  host.hidden = false;
   if (!payload?.results?.length) {
     const empty = document.createElement("p");
     empty.textContent = state.language === "tr" ? "Görsel sınıflandırma sonucu üretilemedi." : "No visual classification results were returned.";
