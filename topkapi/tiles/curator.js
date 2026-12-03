@@ -243,17 +243,36 @@ if (bulkButton) {
         }
       }
 
+      let manifestKey = null;
+      if (!failures.length && storedCount === total) {
+        const manifestResponse = await fetch(API_BASE + "/api/admin/save-archive-manifest", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(unpacked.manifest)
+        });
+        const manifestPayload = await manifestResponse.json();
+        if (!manifestResponse.ok || !manifestPayload.ok) {
+          failures.push("Ana manifest R2'ye kaydedilemedi: " + (manifestPayload.detail || manifestPayload.message || manifestPayload.error || ("HTTP " + manifestResponse.status)));
+        } else {
+          manifestKey = manifestPayload.key;
+        }
+      }
+
       const summary = [
         "Toplu arşiv aktarımı tamamlandı.",
         "D1'e alınan kayıt: " + importedRecordCount,
         "Özel R2'ye yüklenen görsel/kaynak levhası: " + storedCount + " / " + total,
         "Vectorize / Workers AI çağrısı: 0",
-        "Kaynak dosyaları private R2 içinde tutuldu.",
+        manifestKey ? ("Ana manifest: " + manifestKey) : "Ana manifest ayrıca doğrulanmalı.",
+        "Tüm kaynak varlıkları private R2 içinde tutulur.",
         failures.length ? ("Hatalı grup/görsel: " + failures.length) : "Hata: yok"
       ];
       if (failures.length) summary.push(...failures.slice(0, 20));
       output.textContent = summary.join("\n");
-      if (!failures.length && storedCount === total) tokenField.value = "";
+      if (!failures.length && storedCount === total && manifestKey) tokenField.value = "";
     } catch (error) {
       output.textContent = "Toplu aktarım hatası: " + error.message;
     } finally {
