@@ -1,78 +1,119 @@
-# Dashboard deployment — Topkapı Tile API
+# Topkapı Tile Scanner — Cloudflare setup
 
-This guide is for the Cloudflare Dashboard; no terminal or API token is required.
+## Already created
 
-## Resources already created
+- Worker: `topkapi-tile-api`
+- R2: `topkapi-heritage-library` (private)
+- D1: `topkapi-tile-catalog`
+- D1 ID: `023153ad-7328-45cf-b1a6-eeecc611a7aa`
+- D1 records: one first catalogue panel and its source citations
+- R2 objects: the private Photo 66 reference image and JSON manifest
 
-- R2 bucket: `topkapi-heritage-library` (private; Public Access disabled).
-- D1 database: `topkapi-tile-catalog`.
-- D1 database ID: `023153ad-7328-45cf-b1a6-eeecc611a7aa`.
-- D1 schema and initial seed are installed.
-- First record: `TPH-KAM-066`.
-- R2 object key: `reference-images/DUM-2015/TPH-KAM-066/DUM-2015-PDF107-photo66.jpg`.
+## 1. Create the Vectorize index
 
-## 1. Create the Worker
+The scanner uses Google EmbeddingGemma 2, a multimodal model that embeds images and text into the same 768-dimensional vector space. The Vectorize index must therefore be created at **768 dimensions** with the **cosine** metric. These settings cannot be changed after index creation.
 
-1. Open Cloudflare Dashboard → **Workers & Pages**.
-2. Select **Create application** → **Create Worker**.
-3. Name it exactly `topkapi-tile-api`.
-4. Deploy the starter Worker.
-5. Open the new Worker.
+Cloudflare's current Vectorize create-index guide documents the Wrangler CLI flow. On your Mac:
 
-## 2. Add the D1 binding
+1. Open **Terminal**.
+2. Run:
 
-1. Open the Worker’s **Bindings** tab.
-2. Select **Add binding** → **D1 database**.
-3. Variable name: `DB`.
-4. Choose database: `topkapi-tile-catalog`.
+```bash
+npx wrangler@latest login
+```
+
+3. A browser window opens. Sign in to Cloudflare and approve Wrangler access.
+4. Back in Terminal, run:
+
+```bash
+npx wrangler@latest vectorize create topkapi-tile-visual-index --dimensions=768 --metric=cosine
+```
+
+Expected index name: `topkapi-tile-visual-index`.
+
+No API token needs to be created or pasted into the repository. Wrangler's browser login authorizes the CLI.
+
+## 2. Add Workers AI binding
+
+In Cloudflare Dashboard:
+
+1. Open **Workers & Pages** → `topkapi-tile-api`.
+2. Open **Settings** → **Bindings**.
+3. Choose **Add binding** → **Workers AI**.
+4. Variable name: `AI`.
+5. Add the binding.
+
+The Worker calls `@cf/google/embeddinggemma-2`.
+
+## 3. Add Vectorize binding
+
+On the same **Bindings** page:
+
+1. Choose **Add binding** → **Vectorize**.
+2. Variable name: `VECTORIZE`.
+3. Select index: `topkapi-tile-visual-index`.
+4. Add the binding.
+
+The already configured `DB` and `PRIVATE_LIBRARY` bindings must remain in place.
+
+## 4. Add the curator secret
+
+The reference-index route is protected by a Worker secret.
+
+1. Open **Settings** → **Variables and Secrets**.
+2. Add a **Secret** (not a plain text variable).
+3. Name it `ADMIN_TOKEN`.
+4. Generate a long, unique value in your password manager. Do not reuse your Cloudflare password.
 5. Save.
 
-## 3. Add the private R2 binding
+Do not send the token in chat or commit it to GitHub. The curator page will ask for it when indexing a reference.
 
-1. In **Bindings**, select **Add binding** → **R2 bucket**.
-2. Variable name: `PRIVATE_LIBRARY`.
-3. Choose bucket: `topkapi-heritage-library`.
-4. Save. Keep the bucket's Public Access disabled.
+## 5. Deploy the updated Worker code
 
-## 4. Add the allowed website origin
+Open the latest Worker code from:
 
-In the Worker’s **Settings** (or **Variables and Secrets**) add a text variable:
+`topkapi/tiles/worker/src/index.js`
 
-- Name: `ALLOWED_ORIGIN`
-- Value: `https://mhsnlsy.github.io`
+Replace the Worker editor contents with that complete file and deploy. Confirm the latest version is the one being edited. Keep all four bindings and the `ADMIN_TOKEN` secret on the Production environment.
 
-This is the origin of the GitHub Pages site. Do not add a trailing slash.
+## 6. Index the first private reference image
 
-## 5. Paste the Worker code
+After the Worker has deployed with all bindings:
 
-1. Open **Edit Code**.
-2. Replace the starter source with the complete contents of `src/index.js` in this folder.
-3. Save and **Deploy**.
+1. Open `https://mhsnlsy.github.io/reconstruction1/topkapi/tiles/curator.html`.
+2. Keep the default asset ID `ASSET-TPH-KAM-066-REF-01`.
+3. Enter the `ADMIN_TOKEN` value into the password field.
+4. Click **Create private visual index**.
 
-The code expects the binding names to be exactly `DB` and `PRIVATE_LIBRARY`. If a different variable name is used in Dashboard, the Worker will not find the resource.
+The Worker reads the private R2 object, generates the embedding, inserts the vector into Vectorize and writes its vector ID into D1. The visitor image is not stored.
 
-## 6. Test
+## 7. Health check
 
-Open the deployed Worker's `workers.dev` URL and append:
+Open:
 
-`/api/health`
+`https://topkapi-tile-api.muhsin-ulusoy.workers.dev/api/health`
 
-A successful response should report:
+Expected after indexing:
 
-- `databaseBindingPresent: true`
-- `privateLibraryBindingPresent: true`
 - `databaseConnected: true`
-- `tileRecordCount: 1`
-- `firstReferenceAssetPresent: true`
+- `privateLibraryBindingPresent: true`
+- `aiBindingPresent: true`
+- `vectorIndexBindingPresent: true`
+- `referenceVectorsIndexed: 1`
+- `candidateSearchReady: true`
 - `automaticRecognitionReady: false`
 
-The health endpoint checks R2 object presence without returning the private image.
+Automatic recognition remains false until the reference library has enough varied photographs and match thresholds have been tested.
 
-Then test `/api/catalogue`. It may currently return zero published records because the first row remains `publication_status = 'draft'`. This is intentional; the research record must pass curation before publication.
+## 8. Scan test
 
-## Security and privacy
+Open the scanner page, allow camera access or choose a tile photograph, then choose **Find candidates**. The API returns the nearest image candidates and similarity scores. A score is not a confidence percentage. One reference image is only a plumbing test, not an accuracy test.
 
-- Do not enable public access on the R2 bucket.
-- Do not create or share an R2 API token for this Dashboard setup.
-- Do not paste account secrets into the repository or browser code.
-- Visitor scans are not uploaded or retained by this prototype.
+## Privacy and release safeguards
+
+- Keep the R2 bucket private.
+- Only private R2 reference assets can be indexed through the curator route.
+- Visitor scan photos are embedded in memory and are not retained in R2 or D1.
+- The public `/api/catalogue` endpoint exposes only records marked `approved`.
+- The scanner must display similarity results as candidates until calibration tests establish reliable thresholds.
+- Before a public launch, configure rate limiting / abuse protection on `POST /api/scan`.
