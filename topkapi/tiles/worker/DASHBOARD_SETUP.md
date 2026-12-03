@@ -1,99 +1,69 @@
-# Topkapı Tile Scanner — Cloudflare setup
+# Topkapı Tile Scanner — Cloudflare setup (no terminal required)
 
 ## Already created
 
 - Worker: `topkapi-tile-api`
-- R2: `topkapi-heritage-library` (private)
-- D1: `topkapi-tile-catalog`
+- R2 bucket: `topkapi-heritage-library` (private)
+- D1 database: `topkapi-tile-catalog`
 - D1 ID: `023153ad-7328-45cf-b1a6-eeecc611a7aa`
-- D1 records: one first catalogue panel and its source citations
-- R2 objects: the private Photo 66 reference image and JSON manifest
+- D1 schema and the first tile record are installed.
+- First private reference photo and manifest are uploaded to R2.
+- Worker bindings: `DB`, `PRIVATE_LIBRARY`, `AI`.
 
-## 1. Create the Vectorize index
+## 1. Create the Vectorize index without installing Node.js
 
-The scanner uses Google EmbeddingGemma 2, a multimodal model that embeds images and text into the same 768-dimensional vector space. The Vectorize index must therefore be created at **768 dimensions** with the **cosine** metric. These settings cannot be changed after index creation.
+Cloudflare's Create Vectorize Index API accepts a REST request authenticated with an API token that has `Vectorize Write` permission. This project includes a browser-only setup form that sends the request through your own Worker over HTTPS. You do not need Terminal, Node.js, Wrangler, or a token pasted into chat.
 
-Cloudflare's current Vectorize create-index guide documents the Wrangler CLI flow. On your Mac:
+1. Open Cloudflare Dashboard.
+2. Click your account/profile icon (top-right) → **My Profile**.
+3. Open **API Tokens** → **Create Token** → **Create Custom Token**.
+4. Give it a name such as `Topkapi Vectorize one-time setup`.
+5. Add exactly one permission:
+   - Scope: **Account**
+   - Resource: **Vectorize**
+   - Permission: **Write**
+6. Under Account Resources, include only the account used by this Topkapı project.
+7. Create the token and copy it. Cloudflare only shows the complete token at creation time.
 
-1. Open **Terminal**.
-2. Run:
+Do not send this token to ChatGPT and do not commit it to GitHub.
 
-```bash
-npx wrangler@latest login
-```
+8. Open the curator page:
+   `https://mhsnlsy.github.io/reconstruction1/topkapi/tiles/curator.html`
+9. In **Create the visual search index**, keep the Account ID pre-filled from your Cloudflare account screen.
+10. Paste the temporary API token into the password field and click **Create Vectorize index**.
 
-3. A browser window opens. Sign in to Cloudflare and approve Wrangler access.
-4. Back in Terminal, run:
+The browser sends the token to the Topkapı Worker over HTTPS only for this request. The Worker forwards it to the Cloudflare Vectorize API and does not store it. The index is created with these immutable settings:
 
-```bash
-npx wrangler@latest vectorize create topkapi-tile-visual-index --dimensions=768 --metric=cosine
-```
+- Name: `topkapi-tile-visual-index`
+- Dimensions: `768`
+- Metric: `cosine`
 
-Expected index name: `topkapi-tile-visual-index`.
+11. After success, return to Cloudflare → **My Profile → API Tokens** and delete/revoke the one-time setup token. The Vectorize index remains available; it does not need that token for normal Worker binding access.
 
-No API token needs to be created or pasted into the repository. Wrangler's browser login authorizes the CLI.
+## 2. Bind the new index to the Worker
 
-## 2. Add Workers AI binding
+1. Cloudflare Dashboard → **Workers & Pages** → `topkapi-tile-api`.
+2. Open **Settings** → **Bindings** → **Add binding**.
+3. Choose **Vectorize** / **Vectorize index**.
+4. Variable name: `VECTORIZE`.
+5. Select `topkapi-tile-visual-index`.
+6. Add binding, then deploy the updated Worker.
 
-In Cloudflare Dashboard:
+Keep the existing `DB`, `PRIVATE_LIBRARY`, and `AI` bindings.
 
-1. Open **Workers & Pages** → `topkapi-tile-api`.
-2. Open **Settings** → **Bindings**.
-3. Choose **Add binding** → **Workers AI**.
-4. Variable name: `AI`.
-5. Add the binding.
+## 3. Index the first private reference image
 
-The Worker calls `@cf/google/embeddinggemma-2`.
+The curator page also has a reference-indexing form. This uses the existing `ADMIN_TOKEN` curator secret. The user-facing step will be shown after the Vectorize binding is confirmed.
 
-## 3. Add Vectorize binding
+The Worker reads the source image from private R2, generates a multimodal embedding, adds the vector to Vectorize and stores the vector ID in D1. The image remains private.
 
-On the same **Bindings** page:
-
-1. Choose **Add binding** → **Vectorize**.
-2. Variable name: `VECTORIZE`.
-3. Select index: `topkapi-tile-visual-index`.
-4. Add the binding.
-
-The already configured `DB` and `PRIVATE_LIBRARY` bindings must remain in place.
-
-## 4. Add the curator secret
-
-The reference-index route is protected by a Worker secret.
-
-1. Open **Settings** → **Variables and Secrets**.
-2. Add a **Secret** (not a plain text variable).
-3. Name it `ADMIN_TOKEN`.
-4. Generate a long, unique value in your password manager. Do not reuse your Cloudflare password.
-5. Save.
-
-Do not send the token in chat or commit it to GitHub. The curator page will ask for it when indexing a reference.
-
-## 5. Deploy the updated Worker code
-
-Open the latest Worker code from:
-
-`topkapi/tiles/worker/src/index.js`
-
-Replace the Worker editor contents with that complete file and deploy. Confirm the latest version is the one being edited. Keep all four bindings and the `ADMIN_TOKEN` secret on the Production environment.
-
-## 6. Index the first private reference image
-
-After the Worker has deployed with all bindings:
-
-1. Open `https://mhsnlsy.github.io/reconstruction1/topkapi/tiles/curator.html`.
-2. Keep the default asset ID `ASSET-TPH-KAM-066-REF-01`.
-3. Enter the `ADMIN_TOKEN` value into the password field.
-4. Click **Create private visual index**.
-
-The Worker reads the private R2 object, generates the embedding, inserts the vector into Vectorize and writes its vector ID into D1. The visitor image is not stored.
-
-## 7. Health check
+## 4. Health check
 
 Open:
 
 `https://topkapi-tile-api.muhsin-ulusoy.workers.dev/api/health`
 
-Expected after indexing:
+Expected after the Vectorize binding and reference indexing are ready:
 
 - `databaseConnected: true`
 - `privateLibraryBindingPresent: true`
@@ -103,17 +73,13 @@ Expected after indexing:
 - `candidateSearchReady: true`
 - `automaticRecognitionReady: false`
 
-Automatic recognition remains false until the reference library has enough varied photographs and match thresholds have been tested.
-
-## 8. Scan test
-
-Open the scanner page, allow camera access or choose a tile photograph, then choose **Find candidates**. The API returns the nearest image candidates and similarity scores. A score is not a confidence percentage. One reference image is only a plumbing test, not an accuracy test.
+Automatic recognition remains false until enough reference photographs are indexed and match thresholds have been calibrated.
 
 ## Privacy and release safeguards
 
-- Keep the R2 bucket private.
-- Only private R2 reference assets can be indexed through the curator route.
+- Keep R2 Public Access disabled.
+- The temporary API token is used only for creating the Vectorize index; revoke it after successful creation.
+- Never paste Cloudflare API tokens into ChatGPT or commit them to the repository.
 - Visitor scan photos are embedded in memory and are not retained in R2 or D1.
-- The public `/api/catalogue` endpoint exposes only records marked `approved`.
-- The scanner must display similarity results as candidates until calibration tests establish reliable thresholds.
+- Results must be shown as visual-similarity candidates until calibration tests establish reliable thresholds.
 - Before a public launch, configure rate limiting / abuse protection on `POST /api/scan`.
