@@ -25,7 +25,21 @@
 </header>
 <main>
   <section class="curator-wrap">
-    <span class="overline">01 · SELECT REFERENCE</span>
+    <span class="overline">01 · CREATE SEARCH INDEX</span>
+    <h1>Create the visual search index</h1>
+    <p>This one-time setup creates the Cloudflare Vectorize index required by the scanner. No terminal or Node.js is needed. Use a narrowly scoped Cloudflare API token with <b>Account → Vectorize → Write</b> permission. The token is sent directly to your own Worker over HTTPS for this request; it is not saved in this page or in the project.</p>
+    <label for="account-id">Cloudflare Account ID</label>
+    <input id="account-id" value="79201bcda6eca9f0d92ad60b13223a15" spellcheck="false">
+    <label for="vectorize-api-token">Temporary Cloudflare API token</label>
+    <input id="vectorize-api-token" type="password" autocomplete="off" placeholder="Paste the restricted Vectorize Write token">
+    <button class="primary" id="create-vector-index" type="button">Create Vectorize index</button>
+    <div class="curator-result" id="vector-index-result" aria-live="polite" hidden></div>
+    <p><b>Index settings:</b> topkapi-tile-visual-index · 768 dimensions · cosine similarity. These settings are fixed at creation.</p>
+    <p>After success, revoke this temporary API token in Cloudflare → My Profile → API Tokens. The Worker binding will continue to work without it.</p>
+  </section>
+
+  <section class="curator-wrap">
+    <span class="overline">02 · SELECT REFERENCE</span>
     <h1>Index a catalogue photograph</h1>
     <p>The image remains in the private R2 bucket. This tool asks the Worker to read that object, generate a multimodal embedding and store the vector in Vectorize. The image itself is not made public.</p>
     <label for="asset-id">Reference asset ID</label>
