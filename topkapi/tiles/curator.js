@@ -2,7 +2,7 @@
 const createIndexButton = document.querySelector("#create-vector-index");
 const createIndexResult = document.querySelector("#vector-index-result");
 
-createIndexButton.addEventListener("click", async () => {
+createIndexButton?.addEventListener("click", async () => {
   const tokenField = document.querySelector("#vectorize-api-token");
   const accountId = document.querySelector("#account-id").value.trim();
   const token = tokenField.value.trim();
@@ -51,7 +51,7 @@ const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const button = document.querySelector("#index-reference");
 const result = document.querySelector("#result");
 
-button.addEventListener("click", async () => {
+button?.addEventListener("click", async () => {
   const token = document.querySelector("#admin-token").value.trim();
   const assetId = document.querySelector("#asset-id").value.trim();
   if (!token || !assetId) {
