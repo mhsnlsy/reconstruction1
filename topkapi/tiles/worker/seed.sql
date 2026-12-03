@@ -49,3 +49,19 @@ VALUES
    'Room, façade, dimensions, inspection date, dating, technique, composition and condition; source photograph on PDF p. 107.'),
   ('TPH-KAM-066', 'DUM-2015', '[102]', '[75]', NULL,
    'Introduction to the eight Harem Mekke-Medine depiction panels and their locations.');
+
+INSERT OR IGNORE INTO tile_assets (
+  id, record_id, source_id, r2_key, asset_role,
+  source_pdf_page, source_printed_page, rights_status, visibility
+)
+VALUES (
+  'ASSET-TPH-KAM-066-REF-01',
+  'TPH-KAM-066',
+  'DUM-2015',
+  'reference-images/DUM-2015/TPH-KAM-066/DUM-2015-PDF107-photo66.jpg',
+  'visual-reference',
+  107,
+  80,
+  'review-required',
+  'private'
+);
