@@ -10,11 +10,41 @@
       "document_type": "doctoral_thesis",
       "institution": "Marmara University, Institute of Social Sciences",
       "role": "Primary catalogue source for Harem tile-panel compositions, photographs, drawings and design analysis.",
-      "total_pdf_pages": 634,
+      "total_pdf_pages": 635,
       "key_sections": [
-        {"name": "Mekke-Medine Tasvirli Panolar", "pdf_pages": [102, 108], "printed_pages": [75, 81]},
-        {"name": "Bitkisel Kompozisyonlu Panolar", "pdf_pages": [136, 506], "printed_pages": [109, 479]},
-        {"name": "Design analysis", "pdf_pages": [507, 586], "printed_pages": [480, 559]}
+        {
+          "name": "Mekke-Medine Tasvirli Panolar",
+          "pdf_pages": [
+            102,
+            108
+          ],
+          "printed_pages": [
+            75,
+            81
+          ]
+        },
+        {
+          "name": "Bitkisel Kompozisyonlu Panolar",
+          "pdf_pages": [
+            136,
+            506
+          ],
+          "printed_pages": [
+            109,
+            479
+          ]
+        },
+        {
+          "name": "Design analysis",
+          "pdf_pages": [
+            507,
+            586
+          ],
+          "printed_pages": [
+            480,
+            559
+          ]
+        }
       ],
       "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
     },
@@ -29,14 +59,62 @@
       "role": "Room-by-room and wall-by-wall photo inventory; motif sketches; condition and missing-tile observations.",
       "total_pdf_pages": 182,
       "key_sections": [
-        {"name": "Şadırvanlı Sofa", "printed_pages": [9, 31]},
-        {"name": "Kadın Efendiler Taşlığı ve Daireler", "printed_pages": [32, 43]},
-        {"name": "Valide Sultan Dairesi ve Taşlığı", "printed_pages": [44, 63]},
-        {"name": "Saltanat Kapısı (Cümle Kapısı)", "printed_pages": [64, 73]},
-        {"name": "Çeşmeli Sofa", "printed_pages": [74, 91]},
-        {"name": "3. Murad Has Odası", "printed_pages": [92, 107]},
-        {"name": "1. Ahmed Has Odası", "printed_pages": [108, 115]},
-        {"name": "Veliaht Dairesi", "printed_pages": [116, 135]}
+        {
+          "name": "Şadırvanlı Sofa",
+          "printed_pages": [
+            9,
+            31
+          ]
+        },
+        {
+          "name": "Kadın Efendiler Taşlığı ve Daireler",
+          "printed_pages": [
+            32,
+            43
+          ]
+        },
+        {
+          "name": "Valide Sultan Dairesi ve Taşlığı",
+          "printed_pages": [
+            44,
+            63
+          ]
+        },
+        {
+          "name": "Saltanat Kapısı (Cümle Kapısı)",
+          "printed_pages": [
+            64,
+            73
+          ]
+        },
+        {
+          "name": "Çeşmeli Sofa",
+          "printed_pages": [
+            74,
+            91
+          ]
+        },
+        {
+          "name": "3. Murad Has Odası",
+          "printed_pages": [
+            92,
+            107
+          ]
+        },
+        {
+          "name": "1. Ahmed Has Odası",
+          "printed_pages": [
+            108,
+            115
+          ]
+        },
+        {
+          "name": "Veliaht Dairesi",
+          "printed_pages": [
+            116,
+            135
+          ]
+        }
       ],
       "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
     },
@@ -51,7 +129,17 @@
       "role": "Architectural location and decorative transformation evidence for Valide and İkbâller courtyards and adjacent spaces.",
       "total_pdf_pages": 536,
       "key_references": [
-        {"pdf_pages": [155, 160], "printed_pages": [124, 129], "subject": "Valide Sultan Courtyard, tiled portico walls and room relationships"}
+        {
+          "pdf_pages": [
+            155,
+            160
+          ],
+          "printed_pages": [
+            124,
+            129
+          ],
+          "subject": "Valide Sultan Courtyard, tiled portico walls and room relationships"
+        }
       ],
       "copyright_status": "source_pdf_private; do not republish scans or full-page images without permission"
     },
