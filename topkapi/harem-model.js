@@ -193,7 +193,7 @@ function selectCourtyard(id,focus=true){
  }
 }
 function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);if(detailGroup){buildRoomLabels();refreshOverviewObjects();updateRoomSelection(selectedRoom,false);}
- if(cariyeGroup){rebuildCariyeLabels();renderCariyeRoomList();updateCariyeRoomSelection(selectedCariyeRoom,false);}}
+ if(cariyeGroup){rebuildCariyeLabels();renderCariyeRoomList();selectCariyeRoom(selectedCariyeRoom,false);}}
 function resetView(){controls.maxDistance=65;camera.position.set(26,26,30);controls.target.set(-1.7,.2,.6);controls.update();}
 
 addBox("site-base",0,-.55,0,24,.45,35,mat.ground);
