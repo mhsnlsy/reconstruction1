@@ -49,6 +49,18 @@
     <button class="primary" id="index-reference" type="button">Create private visual index</button>
     <div class="curator-result" id="result" aria-live="polite" hidden></div>
   </section>
+  <section class="curator-wrap">
+    <span class="overline">03 · BULK IMPORT</span>
+    <h1>Import a reference pack</h1>
+    <p>Upload one ZIP package containing up to 10 private reference photographs and their manifest. The Worker will put the images into the private R2 bucket, create or update the catalogue records in D1, and create visual vectors in Vectorize in one operation. No individual R2 upload or SQL copy/paste is needed.</p>
+    <label for="bulk-zip">Reference pack (.zip)</label>
+    <input id="bulk-zip" type="file" accept=".zip,application/zip">
+    <label for="bulk-admin-token">Curator token</label>
+    <input id="bulk-admin-token" type="password" autocomplete="off" placeholder="Enter the ADMIN_TOKEN secret configured on the Worker">
+    <button class="primary" id="bulk-import" type="button">Import entire pack</button>
+    <div class="curator-result" id="bulk-result" aria-live="polite" hidden></div>
+    <p><b>Security:</b> ZIP contents are sent to your Worker over HTTPS. Images remain private in R2. Visitor scan photos are not stored.</p>
+  </section>
   <section class="method">
     <div><span class="overline">SECURITY</span><h2>Private asset · controlled indexing</h2></div>
     <p>The token is used only for this request and is not saved in the browser. Do not share it. This page does not display the source image or expose its R2 URL.</p>
