@@ -42,3 +42,32 @@ Original source PDFs are not committed to this public repository; only source me
 4. Building construction dates, tile installation dates and restoration dates must be tracked separately.
 5. The 1924 inventory figures must not be presented as the current visitor layout.
 6. Where sources do not establish a fact, show “not yet verified” rather than infer a precise value.
+
+
+## Phase 04 — plan-by-plan courtyard comparison
+
+The five highlighted plan zones are now modelled as translucent, selectable study areas. Their relative positions are based on Tokmak's common Harem plan (PDF pp. 47, 49–50, 53, 55, 57; printed pp. 27, 29–30, 33, 35, 37) and checked against Uluköylü's Harem, Concubines' and Black Eunuchs' plans and Ürkmez's Valide plans. These shapes are not measured paving outlines: the highlighted regions may include adjoining buildings.
+
+### Tokmak (2022)
+- PDF p. 47 (printed p. 27): Valide Sultan courtyard and surrounding structures; the source describes the connections to adjacent rooms.
+- PDF p. 49 (printed p. 29): Consorts / İkballer courtyard; Mabeyn Dairesi to the northeast, Çifte Kasırlar to the southwest, Gözdeler Dairesi to the southeast, and openings toward the Golden Horn and lower-level Büyük Havuz.
+- PDF pp. 50–51 (printed pp. 30–31): Concubines' Courtyard; mid-16th-century dating, three Kadınefendi rooms, 52-step stair, barracks, bath, kitchen, storeroom and laundry; post-1665 restoration and an 18th-century connection toward Valide Sultan's Courtyard.
+- PDF pp. 52–54 (printed pp. 32–34): Black Eunuchs' Courtyard / Revaklı Yol; main Harem Gate and Kuşhane Gate, barracks, mescit and related service spaces.
+- PDF p. 55 (printed p. 35): Hünkâr Sofası dated by this thesis to the reign of Mehmed IV.
+- PDF pp. 57–58 (printed pp. 37–38): III. Osman Courtyard, attributed to Osman III (1754–1757), in front of the northwest façade of Hünkâr Sofası; kiosk toward the Golden Horn, Şimşirlik Garden to the northwest and Harem Garden to the southwest.
+
+### Ürkmez (2022)
+- PDF pp. 155–160 (printed pp. 124–129): Valide Sultan Courtyard. Described as the first open courtyard in the Harem, dated to the second half of the 15th century and estimated at approximately 400 m². The source records surrounding buildings of two, three and four storeys, porticoes on the southeast and southwest façades, tiled walls behind those porticoes, nine entrances and connections through Altınyol, Harem Pharmacy, Ocaklı Sofa and Çeşmeli Sofa.
+
+### Uluköylü (2023)
+- PDF pp. 110–112 (printed pp. 89–91): Concubines' Courtyard ground and upper plans and the spaces around them.
+- PDF pp. 175–178 (printed pp. 154–157): Black Eunuchs' Courtyard, adjacent service structures and sections.
+
+## Unresolved source attribution
+Freely (2016, PDF p. 81) describes an “Imperial Hall” commissioned by Murad III and Sinan. Tokmak (2022, PDF p. 55; printed p. 35) dates Hünkâr Sofası to Mehmed IV. The atlas does not assume that these labels identify the same chamber; both source attributions remain visible until specialist drawings resolve the identification.
+
+## Model interpretation
+- The five coloured overlays are approximate study zones derived from highlighted thesis plans. They must not be presented as precise courtyard paving footprints.
+- Only the Valide Sultan Courtyard has an area estimate (~400 m²) in the pages examined. Other individual courtyard dimensions remain unspecified.
+- The model's overall Harem envelope is approximate; individual room geometries and measured elevations remain pending.
+- A 1924 inventory is historical evidence, not a representation of today's visitor route.
