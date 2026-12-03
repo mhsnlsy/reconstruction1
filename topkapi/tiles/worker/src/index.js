@@ -247,6 +247,67 @@ async function handleScan(request, env) {
   }
 }
 
+
+async function handleCreateVectorIndex(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!tokenMatch) {
+    return json(request, {
+      ok: false,
+      error: "cloudflare_api_token_required",
+      message: "Provide a temporary Cloudflare API token with Account > Vectorize > Write permission."
+    }, 401, env);
+  }
+
+  // Account ID is the account shown in the user's Cloudflare dashboard.
+  // The resource name and immutable vector settings are deliberately fixed.
+  const accountId = "79201bcda6eca9f0d92ad60b13223a15";
+  const indexName = "topkapi-tile-visual-index";
+  try {
+    const upstream = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/vectorize/v2/indexes",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + tokenMatch[1],
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: indexName,
+          description: "Private visual similarity index for the Topkapi Palace tile catalogue.",
+          config: { dimensions: 768, metric: "cosine" }
+        })
+      }
+    );
+
+    const result = await upstream.json();
+    if (!upstream.ok || result.success !== true) {
+      const messages = (result.errors || []).map(item => item.message).filter(Boolean);
+      return json(request, {
+        ok: false,
+        error: "vectorize_index_creation_failed",
+        status: upstream.status,
+        messages: messages.length ? messages : ["Cloudflare did not confirm index creation."]
+      }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, env);
+    }
+
+    return json(request, {
+      ok: true,
+      created: true,
+      indexName: indexName,
+      dimensions: 768,
+      metric: "cosine",
+      message: "Vectorize index created. The next step is to bind it to this Worker."
+    }, 200, env);
+  } catch (error) {
+    return json(request, {
+      ok: false,
+      error: "vectorize_api_request_failed",
+      detail: errorMessage(error)
+    }, 502, env);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -302,6 +363,10 @@ export default {
       } catch (error) {
         return json(request, { ok: false, error: "record_query_failed", detail: errorMessage(error) }, 500, env);
       }
+    }
+
+    if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
+      return handleCreateVectorIndex(request, env);
     }
 
     if (url.pathname === "/api/admin/index-reference" && request.method === "POST") {
