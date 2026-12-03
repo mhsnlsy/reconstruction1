@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "catalogue": "Topkapı Palace Harem Tile Panels",
   "updated_at": "2026-12-03",
-  "record_count": 1,
+  "record_count": 2,
   "scope_note": {
     "en": "The first entry is a source-grounded pilot record. It is not a claim that the full Harem tile inventory has been completed.",
     "tr": "İlk kayıt kaynaklara dayalı pilot kayıttır. Harem çinilerinin tamamının kataloglandığı anlamına gelmez."
@@ -223,6 +223,240 @@
       "description": {
         "en": "The central field depicts the Prophet's Mosque in Medina. Its architectural composition includes domes and minarets, the Ravza area, a muezzin's platform, arcaded sections and a date-palm tree. These are descriptions of the visible scene recorded in the thesis, not a claim about the panel's symbolic programme.",
         "tr": "Ana zeminde Medine'deki Mescid-i Nebevî tasvir edilir. Mimari kompozisyonda kubbeler ve minareler, Ravza bölümü, müezzin mahfili, revaklı bölümler ve bir hurma ağacı yer alır. Bu açıklama tezde kaydedilen tasvir öğelerini aktarır; panonun sembolik programı hakkında ayrıca bir hüküm vermez."
+      }
+    },
+    {
+      "id": "TPH-KAM-067",
+      "title": {
+        "en": "Arafat Mountain and Masjid Ibrahim depiction panel",
+        "tr": "Arafat Dağı ve İbrahim Mescidi tasvirli çini pano"
+      },
+      "object_type": "tile_panel",
+      "collection": "Harem · Mekke-Medine depiction panels",
+      "location": {
+        "palace": "Topkapı Palace",
+        "zone": "Harem",
+        "room": {
+          "id": "karaagalar-mescidi",
+          "name": {
+            "en": "Karaağalar Mosque",
+            "tr": "Karaağalar Mescidi"
+          }
+        },
+        "detail": {
+          "en": "South-west façade",
+          "tr": "Güneybatı cephesi"
+        },
+        "location_evidence": "source-stated",
+        "plan_coordinates": null
+      },
+      "identification": {
+        "photo_number_in_source": 67,
+        "recognition_status": "private_reference_extracted_not_uploaded_or_indexed",
+        "reference_asset": "reference-images/DUM-2015/TPH-KAM-067/DUM-2015-PDF110-photo67.jpg",
+        "visual_features": [
+          "rectangular tile panel",
+          "depiction of Mount Arafat",
+          "depiction of Masjid Ibrahim",
+          "stylised tents and mahmil structures",
+          "white ground with turquoise, cobalt blue, red, yellow and black decoration"
+        ]
+      },
+      "dimensions_cm": {
+        "width": 112,
+        "height": 248,
+        "source_note": "Dimensions are reproduced as stated in Dumlupınar 2015; orientation has not been independently surveyed."
+      },
+      "period": {
+        "display": "18th century",
+        "value": "18th century",
+        "status": "source-stated",
+        "source_id": "DUM-2015",
+        "source_pages_pdf": [
+          108
+        ],
+        "note": "The thesis dates Photo 67 to the 18th century. The date is not generalised to other panels.",
+        "label": {
+          "en": "18th century",
+          "tr": "18. yüzyıl"
+        },
+        "display_en": "18th century",
+        "display_tr": "18. yüzyıl"
+      },
+      "manufacture_date": {
+        "value": "18th century",
+        "status": "source-stated"
+      },
+      "installation_date": {
+        "value": null,
+        "status": "not-established"
+      },
+      "restoration_date": {
+        "value": null,
+        "status": "not-established"
+      },
+      "production_place": {
+        "status": "uncertain",
+        "label": {
+          "en": "Possibly Kütahya or Tekfur Sarayı; not established",
+          "tr": "Kütahya veya Tekfur Sarayı olabilir; kesinleşmiş değil"
+        },
+        "candidates": [
+          "Kütahya",
+          "Tekfur Sarayı"
+        ],
+        "reason": "The thesis considers these possibilities in connection with the use of yellow pigment. Neither attribution is established."
+      },
+      "technique": {
+        "label": {
+          "en": "Underglaze technique",
+          "tr": "Sıraltı tekniği"
+        },
+        "source_term": "Sıraltı",
+        "status": "source-stated"
+      },
+      "subjects": [
+        {
+          "en": "Mount Arafat",
+          "tr": "Arafat Dağı"
+        },
+        {
+          "en": "Masjid Ibrahim",
+          "tr": "İbrahim Mescidi"
+        },
+        {
+          "en": "Tents surrounding the Arafat area",
+          "tr": "Arafat çevresinde kurulan çadırlar"
+        },
+        {
+          "en": "Mahmil structures and banners",
+          "tr": "Mahmiller ve sancaklar"
+        }
+      ],
+      "motifs": [
+        {
+          "en": "Stylised tent forms",
+          "tr": "Stilize çadır tasvirleri"
+        },
+        {
+          "en": "Flower motifs",
+          "tr": "Çiçek motifleri"
+        },
+        {
+          "en": "Architectural forms and arches",
+          "tr": "Mimari yapılar ve kemerler"
+        },
+        {
+          "en": "Hanging lamps",
+          "tr": "Sarkan kandiller"
+        },
+        {
+          "en": "Calligraphic inscriptions",
+          "tr": "Hat yazıları"
+        }
+      ],
+      "colour_palette": [
+        {
+          "en": "Turquoise",
+          "tr": "Firuze"
+        },
+        {
+          "en": "Cobalt blue",
+          "tr": "Kobalt mavi"
+        },
+        {
+          "en": "Red",
+          "tr": "Kırmızı"
+        },
+        {
+          "en": "Yellow",
+          "tr": "Sarı"
+        },
+        {
+          "en": "Black",
+          "tr": "Siyah"
+        },
+        {
+          "en": "White ground",
+          "tr": "Beyaz zemin"
+        }
+      ],
+      "condition": {
+        "summary": {
+          "en": "The thesis records serious deformation, colour running and fading, wear of the glaze layer, and cracks and losses on the surface. Browning is noted in the lower Arafat Mountain area and in the upper parts of the mahmil and banners.",
+          "tr": "Tezde ciddi deformasyon, renk akması ve solması, sır tabakasında aşınma ve yüzeyde kırık-çatlaklar kaydedilir. Arafat Dağı'nın alt bölümünde ve mahmil ile sancakların üst kısımlarında kahverengileşme belirtilir."
+        },
+        "status": "source-stated"
+      },
+      "related_works": [
+        {
+          "relationship": "similarity-not-identity",
+          "location": "Valide Sultan Prayer Room",
+          "source_photo_number": 70,
+          "note": "The thesis identifies a similar panel in the Valide Sultan Prayer Room; this is not treated as the same physical object."
+        },
+        {
+          "relationship": "similarity-not-identity",
+          "location": "Corridor in front of Çifte Kasırlar",
+          "source_photo_numbers": [
+            72,
+            73
+          ],
+          "note": "The thesis lists similar panels in this corridor; they are distinct location references."
+        }
+      ],
+      "citations": [
+        {
+          "source_id": "DUM-2015",
+          "pdf_pages": [
+            108,
+            109,
+            110
+          ],
+          "printed_pages": [
+            81,
+            82,
+            83
+          ],
+          "photo_number": 67,
+          "note": "Location on the south-west façade of Karaağalar Mosque, inspection date, source dating, dimensions, underglaze technique, Arafat and Masjid Ibrahim composition, condition, possible production attribution and source photograph."
+        },
+        {
+          "source_id": "DUM-2015",
+          "pdf_pages": [
+            102
+          ],
+          "printed_pages": [
+            75
+          ],
+          "note": "The thesis describes eight Mekke-Medine panels and their order along the Harem visit route; Photos 66–73."
+        }
+      ],
+      "confidence": {
+        "location": "high",
+        "period": "high-as-source-attribution",
+        "technique": "high",
+        "production_place": "unresolved",
+        "visual_identity": "not-yet-validated"
+      },
+      "review": {
+        "status": "research-entry-v1",
+        "needs": [
+          "Upload the extracted source photograph to the private Cloudflare R2 object key recorded in identification.reference_asset.",
+          "Keep the source image private; confirm image-use permission before any public display.",
+          "Compare multiple present-day photographs before enabling automatic recognition."
+        ]
+      },
+      "inspection_date": {
+        "value": "December 2013",
+        "status": "source-stated",
+        "source_id": "DUM-2015",
+        "pdf_page": 108,
+        "printed_page": 81
+      },
+      "description": {
+        "en": "The panel depicts Mount Arafat, Masjid Ibrahim and the surrounding tent area in a stylised composition. Tents occupy the central and lower fields; mahmil structures, banners, lamps, floral forms and calligraphic inscriptions are also described in the thesis. This records the source's visible description and does not add an independent symbolic interpretation.",
+        "tr": "Panoda Arafat Dağı, İbrahim Mescidi ve çevresindeki çadır alanı stilize bir kompozisyonla tasvir edilir. Orta ve alt bölümlerde çadırlar; mahmil tasvirleri, sancaklar, kandiller, çiçek biçimleri ve hat yazıları yer alır. Bu açıklama tezin görsel betimlemesini aktarır; ayrıca bağımsız bir sembolik yorum eklemez."
       }
     }
   ]
