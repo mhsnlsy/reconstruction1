@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS tile_records (
   period_label TEXT,
   period_status TEXT NOT NULL DEFAULT 'unverified',
   manufacture_date TEXT,
+  inspection_date TEXT,
   installation_date TEXT,
   restoration_date TEXT,
   technique_tr TEXT,
