@@ -58,7 +58,13 @@
           105,
           106
         ],
-        "note": "The thesis explicitly dates this panel to the 18th century. Do not generalise this date to all Harem panels."
+        "note": "The thesis explicitly dates this panel to the 18th century. Do not generalise this date to all Harem panels.",
+        "label": {
+          "en": "18th century",
+          "tr": "18. yüzyıl"
+        },
+        "display_en": "18th century",
+        "display_tr": "18. yüzyıl"
       },
       "manufacture_date": {
         "value": "18th century",
