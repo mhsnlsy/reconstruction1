@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0.0",
+  "catalogue": "Topkapı Palace Harem Tile Panels",
+  "updated_at": "2026-12-03",
+  "record_count": 1,
+  "scope_note": {
+    "en": "The first entry is a source-grounded pilot record. It is not a claim that the full Harem tile inventory has been completed.",
+    "tr": "İlk kayıt kaynaklara dayalı pilot kayıttır. Harem çinilerinin tamamının kataloglandığı anlamına gelmez."
+  },
+  "records": [
+    {
+      "id": "TPH-KAM-066",
+      "title": {
+        "en": "Masjid al-Nabawi depiction panel",
+        "tr": "Mescid-i Nebevî tasvirli çini pano"
+      },
+      "object_type": "tile_panel",
+      "collection": "Harem · Mekke-Medine depiction panels",
+      "location": {
+        "palace": "Topkapı Palace",
+        "zone": "Harem",
+        "room": {
+          "id": "karaagalar-mescidi",
+          "name": {
+            "en": "Karaağalar Mosque",
+            "tr": "Karaağalar Mescidi"
+          }
+        },
+        "detail": {
+          "en": "North-east façade",
+          "tr": "Kuzeydoğu cephesi"
+        },
+        "location_evidence": "source-stated",
+        "plan_coordinates": null
+      },
+      "identification": {
+        "photo_number_in_source": 66,
+        "recognition_status": "catalogued_reference_image_not_yet_indexed",
+        "reference_asset": null,
+        "visual_features": [
+          "rectangular panel",
+          "depiction of the Prophet's Mosque in Medina",
+          "architectural elements, domes and minarets",
+          "white ground with multicolour underglaze decoration"
+        ]
+      },
+      "dimensions_cm": {
+        "width": 112,
+        "height": 248,
+        "source_note": "Dimensions are reproduced as stated in the source; orientation has not been independently surveyed."
+      },
+      "period": {
+        "display": "18th century",
+        "value": "18th century",
+        "status": "source-stated",
+        "source_id": "DUM-2015",
+        "source_pages_pdf": [105, 106],
+        "note": "The thesis explicitly dates this panel to the 18th century. Do not generalise this date to all Harem panels."
+      },
+      "manufacture_date": {
+        "value": "18th century",
+        "status": "source-stated"
+      },
+      "installation_date": {
+        "value": null,
+        "status": "not-established"
+      },
+      "restoration_date": {
+        "value": null,
+        "status": "not-established"
+      },
+      "production_place": {
+        "status": "uncertain",
+        "label": {
+          "en": "Possibly Kütahya or Tekfur Sarayı; not established",
+          "tr": "Kütahya veya Tekfur Sarayı olabilir; kesinleşmiş değil"
+        },
+        "candidates": ["Kütahya", "Tekfur Sarayı"],
+        "reason": "The source suggests these possibilities in connection with the use of yellow pigment. Neither is recorded as a confirmed attribution."
+      },
+      "technique": {
+        "label": {
+          "en": "Underglaze technique",
+          "tr": "Sır altı tekniği"
+        },
+        "source_term": "Sıraltı",
+        "status": "source-stated"
+      },
+      "subjects": [
+        {
+          "en": "The Prophet's Mosque (Masjid al-Nabawi) in Medina",
+          "tr": "Medine'deki Mescid-i Nebevî"
+        },
+        {
+          "en": "Ravza al-Mutahhara",
+          "tr": "Ravza-i Mutahhara"
+        }
+      ],
+      "motifs": [
+        {
+          "en": "Architectural depiction",
+          "tr": "Mimari tasvir"
+        },
+        {
+          "en": "Domes and minarets",
+          "tr": "Kubbeler ve minareler"
+        },
+        {
+          "en": "Calligraphic inscriptions",
+          "tr": "Hat yazıları"
+        },
+        {
+          "en": "Date-palm tree",
+          "tr": "Hurma ağacı"
+        }
+      ],
+      "colour_palette": [
+        {"en": "Cobalt blue", "tr": "Kobalt mavi"},
+        {"en": "Green", "tr": "Yeşil"},
+        {"en": "Turquoise", "tr": "Firuze"},
+        {"en": "Yellow", "tr": "Sarı"},
+        {"en": "Red", "tr": "Kırmızı"},
+        {"en": "Black", "tr": "Siyah"},
+        {"en": "White ground", "tr": "Beyaz zemin"}
+      ],
+      "condition": {
+        "summary": {
+          "en": "The thesis records deformation, colour running and fading, glaze cracks and losses, and darkening on the surface.",
+          "tr": "Tezde deformasyon, renk akması ve solması, sırda kırık ve çatlaklar ile yüzeyde kararma kaydedilmiştir."
+        },
+        "status": "source-stated"
+      },
+      "related_works": [
+        {
+          "relationship": "similarity-not-identity",
+          "location": "Valide Sultan Prayer Room",
+          "source_photo_number": 70,
+          "note": "The thesis states that a similar panel is found in the Valide Sultan Prayer Room. This is not treated as the same physical object."
+        }
+      ],
+      "citations": [
+        {
+          "source_id": "DUM-2015",
+          "pdf_pages": [105, 106, 107],
+          "printed_pages": [78, 79, 80],
+          "photo_number": 66,
+          "note": "Location, dimensions, inspection date, period, technique, composition, condition and related example. The source photograph is on PDF page 107."
+        },
+        {
+          "source_id": "DUM-2015",
+          "pdf_pages": [102],
+          "printed_pages": [75],
+          "note": "The thesis introduces eight Harem Mekke-Medine depiction panels and describes the route order and locations."
+        }
+      ],
+      "confidence": {
+        "location": "high",
+        "period": "high-as-source-attribution",
+        "technique": "high",
+        "production_place": "unresolved",
+        "visual_identity": "not-yet-indexed"
+      },
+      "review": {
+        "status": "research-entry-v1",
+        "needs": [
+          "Create a rights-cleared reference crop from the thesis photograph or obtain a museum-authorised photograph.",
+          "Compare against the present-day panel before enabling automatic recognition.",
+          "Verify whether the panel remains in this exact position today."
+        ]
+      }
+    }
+  ]
+}
