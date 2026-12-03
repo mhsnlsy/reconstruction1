@@ -2,15 +2,132 @@
   "schema_version": "1.0.0",
   "scope": "Harem tile survey locations documented by Torlaklı (2019)",
   "rooms": [
-    {"id":"sadirvanli-sofa","name":"Şadırvanlı Sofa","printed_page_range":[9,31],"pdf_page_range":[29,51],"image_inventory":"Resim 1–32","status":"source-indexed"},
-    {"id":"kadin-efendiler","name":"Kadın Efendiler Taşlığı ve Daireler","printed_page_range":[32,43],"pdf_page_range":[52,63],"image_inventory":"Resim 33–50","status":"source-indexed"},
-    {"id":"valide-sultan-dairesi","name":"Valide Sultan Dairesi","printed_page_range":[44,54],"pdf_page_range":[64,74],"image_inventory":"Resim 51–64","status":"source-indexed"},
-    {"id":"valide-tasligi","name":"Valide Taşlığı","printed_page_range":[55,63],"pdf_page_range":[75,83],"image_inventory":"Resim 65–77","status":"source-indexed"},
-    {"id":"saltanat-kapisi","name":"Saltanat Kapısı (Cümle Kapısı)","printed_page_range":[64,73],"pdf_page_range":[84,93],"image_inventory":"Resim 78–90","status":"source-indexed"},
-    {"id":"cesmeli-sofa","name":"Çeşmeli Sofa","printed_page_range":[74,91],"pdf_page_range":[94,111],"image_inventory":"Resim 91–117","status":"source-indexed"},
-    {"id":"murad-iii-has-odasi","name":"3. Murad Has Odası","printed_page_range":[92,107],"pdf_page_range":[112,127],"image_inventory":"Resim 118–142","status":"source-indexed"},
-    {"id":"ahmed-i-has-odasi","name":"1. Ahmed Has Odası","printed_page_range":[108,115],"pdf_page_range":[128,135],"image_inventory":"Resim 143–153","status":"source-indexed"},
-    {"id":"veliaht-dairesi","name":"Veliaht Dairesi","printed_page_range":[116,135],"pdf_page_range":[136,155],"image_inventory":"Resim 154–183","status":"source-indexed"}
+    {
+      "id": "sadirvanli-sofa",
+      "name": "Şadırvanlı Sofa",
+      "printed_page_range": [
+        9,
+        31
+      ],
+      "pdf_page_range": [
+        25,
+        47
+      ],
+      "image_inventory": "Resim 1–32",
+      "status": "source-indexed"
+    },
+    {
+      "id": "kadin-efendiler",
+      "name": "Kadın Efendiler Taşlığı ve Daireler",
+      "printed_page_range": [
+        32,
+        43
+      ],
+      "pdf_page_range": [
+        48,
+        59
+      ],
+      "image_inventory": "Resim 33–50",
+      "status": "source-indexed"
+    },
+    {
+      "id": "valide-sultan-dairesi",
+      "name": "Valide Sultan Dairesi",
+      "printed_page_range": [
+        44,
+        54
+      ],
+      "pdf_page_range": [
+        60,
+        70
+      ],
+      "image_inventory": "Resim 51–64",
+      "status": "source-indexed"
+    },
+    {
+      "id": "valide-tasligi",
+      "name": "Valide Taşlığı",
+      "printed_page_range": [
+        55,
+        63
+      ],
+      "pdf_page_range": [
+        71,
+        79
+      ],
+      "image_inventory": "Resim 65–77",
+      "status": "source-indexed"
+    },
+    {
+      "id": "saltanat-kapisi",
+      "name": "Saltanat Kapısı (Cümle Kapısı)",
+      "printed_page_range": [
+        64,
+        73
+      ],
+      "pdf_page_range": [
+        80,
+        89
+      ],
+      "image_inventory": "Resim 78–90",
+      "status": "source-indexed"
+    },
+    {
+      "id": "cesmeli-sofa",
+      "name": "Çeşmeli Sofa",
+      "printed_page_range": [
+        74,
+        91
+      ],
+      "pdf_page_range": [
+        90,
+        107
+      ],
+      "image_inventory": "Resim 91–117",
+      "status": "source-indexed"
+    },
+    {
+      "id": "murad-iii-has-odasi",
+      "name": "3. Murad Has Odası",
+      "printed_page_range": [
+        92,
+        107
+      ],
+      "pdf_page_range": [
+        108,
+        123
+      ],
+      "image_inventory": "Resim 118–142",
+      "status": "source-indexed"
+    },
+    {
+      "id": "ahmed-i-has-odasi",
+      "name": "1. Ahmed Has Odası",
+      "printed_page_range": [
+        108,
+        115
+      ],
+      "pdf_page_range": [
+        124,
+        131
+      ],
+      "image_inventory": "Resim 143–153",
+      "status": "source-indexed"
+    },
+    {
+      "id": "veliaht-dairesi",
+      "name": "Veliaht Dairesi",
+      "printed_page_range": [
+        116,
+        135
+      ],
+      "pdf_page_range": [
+        132,
+        151
+      ],
+      "image_inventory": "Resim 154–183",
+      "status": "source-indexed"
+    }
   ],
-  "note": "Printed page numbers and PDF page numbers are kept distinct. PDF page offsets in this initial index are inferred from the front matter pagination and must be confirmed against individual pages before citation. The room/image ranges are copied from the thesis image list; each photograph still needs individual extraction and record linkage."
+  "note": "PDF page ranges are cross-checked against the PDF front matter and the first body-page offset (+16). Image-number ranges are copied from the thesis image list; each photograph still needs individual extraction and record linkage."
 }
