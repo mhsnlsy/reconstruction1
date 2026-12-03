@@ -1,6 +1,8 @@
+import { analyzeTileLocally } from "./local-ai.js";
+
 const $ = (selector) => document.querySelector(selector);
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
-const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, apiHealth: null };
+const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, apiHealth: null, localAiState: "idle", localDevice: null };
 
 const sourceLabel = (id) => {
   const item = window.SOURCES?.find((source) => source.id === id);
@@ -173,10 +175,10 @@ function setPhotoPreview(src, label, dataUrl) {
   $("#aim").hidden = true;
   $("#camera-state").textContent = label;
   $("#upload-feedback").textContent = state.language === "tr"
-    ? "Fotoğraf hazır. Eşleştirme servisi uygunsa adayları arayabilirsiniz. Fotoğraf tarama için geçici işlenecek; arşive kaydedilmeyecek."
-    : "Photo ready. Search for candidates when the matching service is available. The image is processed for this scan and is not added to the archive.";
+    ? "Fotoğraf hazır. Yerel analiz düğmesine bastığınızda MobileCLIP modeli cihazınızda çalışacak; fotoğraf sunucuya gönderilmeyecek."
+    : "Photo ready. MobileCLIP will run on this device when you start analysis; the photograph is not uploaded to a server.";
   $("#match-results").hidden = true;
-  $("#identify-photo").disabled = !state.currentPhotoData || !state.apiHealth?.candidateSearchReady;
+  $("#identify-photo").disabled = !state.currentPhotoData || state.localAiState === "loading";
   renderApiStatus();
   stopCamera();
 }
@@ -261,29 +263,27 @@ function loadPhoto(file) {
 }
 
 function renderApiStatus() {
-  const health = state.apiHealth;
   const isTr = state.language === "tr";
   let label;
-  if (!health) {
-    label = isTr ? "Eşleştirme servisine ulaşılamıyor" : "Matching service unavailable";
-  } else if (health.candidateSearchReady) {
-    const n = health.referenceVectorsIndexed || 0;
+  if (state.localAiState === "loading") {
+    label = isTr ? "Yerel görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the local vision model · first use downloads about 55–60 MB";
+  } else if (state.localAiState === "ready") {
     label = isTr
-      ? "Servis bağlı · " + n + " referans görsel indeksli · sonuçlar aday niteliğinde"
-      : "Service connected · " + n + " reference images indexed · results are candidates";
-  } else if (health.ok) {
-    label = isTr
-      ? "Worker bağlı · AI, Vectorize ve referans indeksi kurulumu bekleniyor"
-      : "Worker connected · AI, Vectorize and a reference index are still required";
+      ? "Yerel MobileCLIP hazır · fotoğraflar cihazda işlenir · ücretli API çağrısı yok"
+      : "Local MobileCLIP ready · images are processed on-device · no paid API calls";
+  } else if (state.localAiState === "error") {
+    label = isTr ? "Yerel model yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin" : "Local model could not be loaded · check connectivity and browser support";
   } else {
-    label = isTr ? "Servis bağlantısı doğrulanamadı" : "Service connection could not be verified";
+    label = isTr
+      ? "Ücretsiz yerel analiz hazır · model ilk taramada indirilecek"
+      : "Free on-device analysis ready · the model downloads on first scan";
   }
   const service = $("#service-status");
   const api = $("#api-status");
   if (service) service.textContent = label;
   if (api) api.textContent = label;
   const scanButton = $("#identify-photo");
-  if (scanButton) scanButton.disabled = !state.currentPhotoData || !health?.candidateSearchReady;
+  if (scanButton) scanButton.disabled = !state.currentPhotoData || state.localAiState === "loading";
 }
 
 async function refreshApiHealth() {
@@ -340,27 +340,64 @@ function renderMatchResults(payload) {
   host.append(note);
 }
 
+function renderMatchResults(payload) {
+  const host = $("#match-results");
+  host.innerHTML = "";
+  host.hidden = false;
+  if (!payload?.results?.length) {
+    const empty = document.createElement("p");
+    empty.textContent = state.language === "tr" ? "Görsel sınıflandırma sonucu üretilemedi." : "No visual classification results were returned.";
+    host.append(empty);
+    return;
+  }
+
+  const heading = document.createElement("strong");
+  heading.textContent = state.language === "tr" ? "CİHAZDA ÇALIŞAN GÖRSEL MODEL · ADAY KATEGORİLER" : "ON-DEVICE VISION MODEL · CANDIDATE CATEGORIES";
+  host.append(heading);
+
+  for (const candidate of payload.results) {
+    const card = document.createElement("article");
+    card.className = "match-candidate";
+    const title = document.createElement("h3");
+    title.textContent = candidate.title;
+    const detail = document.createElement("p");
+    detail.textContent = candidate.detail || "";
+    const score = document.createElement("small");
+    score.textContent = (state.language === "tr" ? "Göreli model skoru: " : "Relative model score: ") + candidate.score.toFixed(4);
+    card.append(title, detail, score);
+    host.append(card);
+  }
+
+  const note = document.createElement("p");
+  note.className = "match-note";
+  note.textContent = state.language === "tr"
+    ? "Bu sonuçlar MobileCLIP-S0 modelinin, seçilen görsel açıklamaları arasındaki göreli sıralamasıdır; güven yüzdesi veya tarihî eser teşhisi değildir. Fotoğraf cihazınızda işlendi; sunucuya gönderilmedi. Dönem, atölye ve eser kimliği için akademik kaynak doğrulaması gerekir."
+    : "These results are MobileCLIP-S0's relative ranking among the supplied visual descriptions; they are not confidence percentages or verified historical identifications. The image was processed on your device and was not uploaded. Dating, workshop and object identity require academic source verification.";
+  host.append(note);
+}
+
 async function identifyPhoto() {
-  if (!state.currentPhotoData || !state.apiHealth?.candidateSearchReady) return;
+  if (!state.currentPhotoData || state.localAiState === "loading") return;
   const button = $("#identify-photo");
   button.disabled = true;
-  button.textContent = state.language === "tr" ? "Karşılaştırılıyor…" : "Comparing…";
+  button.textContent = state.language === "tr" ? "Yerel model çalışıyor…" : "Running local model…";
   $("#match-results").hidden = false;
-  $("#match-results").textContent = state.language === "tr" ? "Görsel referanslarla karşılaştırılıyor." : "Comparing the image with indexed references.";
+  $("#match-results").textContent = state.language === "tr"
+    ? "İlk kullanımda yaklaşık 55–60 MB model dosyası indirilebilir. Fotoğraf cihazınızdan ayrılmayacak."
+    : "The first run may download about 55–60 MB of model files. Your photo stays on this device.";
+  state.localAiState = "loading";
+  renderApiStatus();
   try {
-    const response = await fetch(API_BASE + "/api/scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imageDataUrl: state.currentPhotoData })
-    });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.message || payload.detail || payload.error || ("HTTP " + response.status));
+    const payload = await analyzeTileLocally(state.currentPhotoData);
+    state.localAiState = "ready";
+    state.localDevice = payload.device;
     renderMatchResults(payload);
   } catch (error) {
-    $("#match-results").textContent = (state.language === "tr" ? "Tarama hatası: " : "Scan error: ") + error.message;
+    state.localAiState = "error";
+    $("#match-results").textContent = (state.language === "tr" ? "Yerel analiz hatası: " : "Local analysis error: ") + error.message;
     $("#match-results").hidden = false;
   } finally {
-    button.textContent = state.language === "tr" ? "Eşleşme adaylarını bul" : "Find candidates";
+    button.textContent = state.language === "tr" ? "Ücretsiz yerel analiz" : "Free on-device analysis";
     renderApiStatus();
   }
 }
@@ -374,7 +411,7 @@ async function init() {
   $("#catalog-search").addEventListener("input", renderCatalog);
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
-  refreshApiHealth();
+  renderApiStatus();
   try {
     const [catalog, sources] = await Promise.all([
       fetch("./data/catalog.json").then((r) => { if (!r.ok) throw new Error("catalog"); return r.json(); }),
