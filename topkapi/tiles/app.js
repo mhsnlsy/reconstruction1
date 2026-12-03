@@ -135,7 +135,7 @@ function renderDetail(record) {
     const strong = document.createElement("strong"); strong.textContent = value;
     node.append(small, strong); facts.append(node);
   };
-  addFact(state.language === "tr" ? "Tarihlendirme" : "Dating", record.period?.display || "Not yet verified");
+  addFact(state.language === "tr" ? "Tarihlendirme" : "Dating", textFor(record.period?.label || { en: record.period?.display_en || record.period?.display, tr: record.period?.display_tr || record.period?.display }));
   addFact(state.language === "tr" ? "Teknik" : "Technique", textFor(record.technique?.label));
   addFact(state.language === "tr" ? "Üretim yeri" : "Production place", valueOrPending(record.production_place));
   addFact(state.language === "tr" ? "Pano ölçüsü" : "Panel dimensions", record.dimensions_cm ? `${record.dimensions_cm.width} × ${record.dimensions_cm.height} cm` : "Not recorded");
