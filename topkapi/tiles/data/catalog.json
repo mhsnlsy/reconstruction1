@@ -35,8 +35,8 @@
       },
       "identification": {
         "photo_number_in_source": 66,
-        "recognition_status": "catalogued_reference_image_not_yet_indexed",
-        "reference_asset": null,
+        "recognition_status": "private_reference_extracted_not_uploaded_or_indexed",
+        "reference_asset": "reference-images/DUM-2015/TPH-KAM-066/DUM-2015-PDF107-photo66.jpg",
         "visual_features": [
           "rectangular panel",
           "depiction of the Prophet's Mosque in Medina",
@@ -208,9 +208,9 @@
       "review": {
         "status": "research-entry-v1",
         "needs": [
-          "Create a rights-cleared reference crop from the thesis photograph or obtain a museum-authorised photograph.",
-          "Compare against the present-day panel before enabling automatic recognition.",
-          "Verify whether the panel remains in this exact position today."
+          "Upload the extracted reference image to the private Cloudflare R2 object key recorded in identification.reference_asset.",
+          "Confirm rights for internal image matching and obtain permission before any public display.",
+          "Compare against a present-day photograph before enabling automatic recognition."
         ]
       },
       "inspection_date": {
