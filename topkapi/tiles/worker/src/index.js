@@ -250,7 +250,7 @@ async function handleScan(request, env) {
 
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
-  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) {
     return json(request, {
       ok: false,
