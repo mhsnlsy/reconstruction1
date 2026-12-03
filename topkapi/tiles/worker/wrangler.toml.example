@@ -1,0 +1,18 @@
+name = "topkapi-tile-api"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+# Copy this file to wrangler.toml and replace the D1 database_id.
+# Keep R2 private. Do not add source PDFs or private image keys to public frontend code.
+
+[vars]
+ALLOWED_ORIGIN = "https://mhsnlsy.github.io"
+
+[[r2_buckets]]
+binding = "PRIVATE_LIBRARY"
+bucket_name = "topkapi-heritage-library"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "topkapi-tile-catalog"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
