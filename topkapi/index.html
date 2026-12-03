@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17232d">
+<title>Topkapı Sarayı · Dijital Tarih Atlası</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="site-head">
+  <a href="../" class="back">← Dikilitaş rekonstrüksiyonuna dön</a>
+  <div class="brand">İSTANBUL · DİJİTAL MİRAS ATLASI</div>
+  <h1>Topkapı Sarayı</h1>
+  <p class="subtitle">Mekânların, mimarinin ve saray hayatının zaman içindeki dönüşümü</p>
+  <div class="status"><span class="dot"></span> Kaynak temelli ilk keşif · Harem pilot alanı</div>
+</header>
+<main>
+  <nav class="tabs" aria-label="Atlas bölümleri">
+    <button class="tab active" data-view="map">Saray atlası</button>
+    <button class="tab" data-view="timeline">Zaman çizelgesi</button>
+    <button class="tab" data-view="sources">Kaynak arşivi</button>
+  </nav>
+
+  <section id="map" class="view active">
+    <div class="intro">
+      <div><span class="eyebrow">MEKÂNSAL KEŞİF</span><h2>Önce Harem'i tanıyalım</h2><p>Bir mekân seç. Kaynaklarda nasıl geçtiğini, hangi araştırmada ele alındığını ve tarihî planda hangi bağlantılarının araştırılması gerektiğini gör.</p></div>
+      <div class="legend"><span><i class="known"></i> Kaynakta adı geçen</span><span><i class="pending"></i> Konumu doğrulanacak</span></div>
+    </div>
+    <div class="atlas-layout">
+      <aside class="side">
+        <label for="filter">Mekân ara</label><input id="filter" type="search" placeholder="Örn. Valide, sofa, taşlık…">
+        <div class="group-title">HAREM · İLK ENVANTER</div>
+        <div id="place-list" class="place-list"></div>
+      </aside>
+      <article class="detail" id="detail">
+        <div class="detail-top"><span class="eyebrow">SEÇİLİ MEKÂN</span><span class="tag">ARAŞTIRMA KAYDI</span></div>
+        <h3 id="place-title">Harem mekânları</h3>
+        <p id="place-summary">Soldaki listeden bir mekân seçerek kaynak kayıtlarını inceleyebilirsin.</p>
+        <div class="facts-grid">
+          <div><small>Kaynakta geçen ad</small><strong id="place-name">—</strong></div>
+          <div><small>Konum doğruluğu</small><strong id="place-location">Henüz koordinatlandırılmadı</strong></div>
+          <div><small>İnşa / dönüşüm tarihi</small><strong id="place-date">Sayfa bazlı araştırma bekliyor</strong></div>
+          <div><small>Çini / bezeme kaydı</small><strong id="place-tiles">Ayrıntı doğrulanacak</strong></div>
+        </div>
+        <div class="note"><b>Bilgi güvenilirliği</b><p id="place-note">Bu ilk sürüm bir kaynak ve mekân indeksi sunar; tarihî plan üzerine doğrulanmış koordinatlar veya ölçülü 3B geometri içermez.</p></div>
+        <div class="source-box"><b>İlgili kaynaklar</b><ul id="place-sources"></ul></div>
+      </article>
+    </div>
+    <div class="next-step"><span class="eyebrow">MODELLEME YOL HARİTASI</span><strong>Envanter → tarihî plan → dönem katmanları → 3B rekonstrüksiyon</strong><p>Yerleşim ve yapı geometrileri, arşivdeki restitüsyon çizimleri ve müze planları incelendikçe eklenecek.</p></div>
+  </section>
+
+  <section id="timeline" class="view">
+    <div class="intro"><div><span class="eyebrow">KRONOLOJİ</span><h2>Sarayın zaman içindeki gelişimi</h2><p>Bu görünüm, kaynaklarda araştırılan dönem aralıklarını gösterir. Henüz her yapı için kesin yapım tarihi atanmamıştır.</p></div></div>
+    <div class="timeline">
+      <article><span>15. yüzyıl</span><h3>İlk saray düzeni</h3><p>Harem ve saray birimlerinin erken oluşum evreleri araştırma kapsamındadır.</p><small>Kesin yapı eşleştirmeleri kaynak sayfası ile doğrulanacak.</small></article>
+      <article><span>16. yüzyıl</span><h3>Genişleme ve yeni mekânlar</h3><p>Hünkâr çevresi, taşlıklar ve çini bezemeleri için temel araştırma dönemi.</p><small>Yapı, bezeme ve restorasyon tarihleri ayrı tutulacak.</small></article>
+      <article><span>17. yüzyıl</span><h3>Çini programları ve dönüşüm</h3><p>Harem çini pano tasarımları ve mekân dönüşümleri için ayrı kaynaklar mevcut.</p><small>Çini kataloğu ile yapı tarihçesi çapraz eşleştirilecek.</small></article>
+      <article><span>18.–21. yüzyıl</span><h3>Sonraki müdahaleler ve müze dönemi</h3><p>Yenilemeler, koruma müdahaleleri ve günümüzde görülebilen düzen ayrı katman olarak işlenecek.</p><small>Güncel müze yerleşimi ayrıca doğrulanacak.</small></article>
+    </div>
+  </section>
+
+  <section id="sources" class="view">
+    <div class="intro"><div><span class="eyebrow">BELGE ENVANTERİ</span><h2>Çalışma kaynakları</h2><p>Yüklenen arşivdeki sekiz PDF ilk kaynak kümesini oluşturuyor. Başlıklar, araştırma kapsamı ve sayfa sayıları kayıt altına alındı.</p></div></div>
+    <div id="source-list" class="source-list"></div>
+    <p class="disclaimer">Not: Bu sayfa kaynakların tam metinlerinin yerine geçmez. Tarih, konum ve eser eşleştirmeleri ilgili belgenin sayfası incelenerek kesinleştirilecektir.</p>
+  </section>
+</main>
+<footer><span>TOPKAPI SARAYI · DİJİTAL TARİH ATLASI · v0.1</span><span>Kaynak temelli araştırma prototipi</span></footer>
+<script src="./app.js"></script>
+</body>
+</html>
