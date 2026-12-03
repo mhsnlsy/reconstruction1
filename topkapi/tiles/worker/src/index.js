@@ -431,6 +431,39 @@ async function handleBulkImport(request, env) {
   }
 }
 
+async function handleSaveArchiveManifest(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bucket_missing", message: "The private R2 bucket is not configured." }, 503, env);
+  }
+  try {
+    const manifestText = await request.text();
+    if (!manifestText || new TextEncoder().encode(manifestText).byteLength > 10 * 1024 * 1024) {
+      return json(request, { ok: false, error: "invalid_manifest_size", message: "The archive manifest is empty or exceeds 10 MB." }, 413, env);
+    }
+    const manifest = JSON.parse(manifestText);
+    if (manifest.visibility !== "private" || !Array.isArray(manifest.records) || !manifest.total_assets) {
+      return json(request, { ok: false, error: "invalid_manifest", message: "This is not a complete private source archive manifest." }, 400, env);
+    }
+    const key = "manifests/topkapi-harem-source-photo-archive-2026-12-04.json";
+    await env.PRIVATE_LIBRARY.put(key, manifestText, {
+      httpMetadata: { contentType: "application/json" }
+    });
+    return json(request, {
+      ok: true,
+      key: key,
+      records: manifest.total_records,
+      assets: manifest.total_assets
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "manifest_save_failed", detail: errorMessage(error) }, 400, env);
+  }
+}
+
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -553,6 +586,10 @@ export default {
 
     if (url.pathname === "/api/admin/bulk-import" && request.method === "POST") {
       return handleBulkImport(request, env);
+    }
+
+    if (url.pathname === "/api/admin/save-archive-manifest" && request.method === "POST") {
+      return handleSaveArchiveManifest(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
