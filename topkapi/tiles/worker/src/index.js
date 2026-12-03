@@ -253,8 +253,8 @@ async function handleBulkImport(request, env) {
   if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
     return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
   }
-  if (!env.DB || !env.PRIVATE_LIBRARY || !env.AI || !env.VECTORIZE) {
-    return json(request, { ok: false, error: "bindings_missing", message: "D1, private R2, Workers AI and Vectorize must all be configured." }, 503, env);
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing", message: "D1 and the private R2 bucket must be configured." }, 503, env);
   }
 
   try {
@@ -264,11 +264,18 @@ async function handleBulkImport(request, env) {
       return json(request, { ok: false, error: "manifest_missing", message: "The ZIP import manifest is missing." }, 400, env);
     }
     const manifest = JSON.parse(manifestText);
+    const indexVectors = manifest.index_vectors !== false;
+    if (indexVectors && (!env.AI || !env.VECTORIZE)) {
+      return json(request, { ok: false, error: "vector_bindings_missing", message: "Workers AI and Vectorize are required only when vector indexing is enabled." }, 503, env);
+    }
+
     const records = Array.isArray(manifest.records) ? manifest.records : [];
-    const assets = records.flatMap((entry) => Array.isArray(entry.assets) ? entry.assets.map((asset) => ({ ...asset, record: entry.record, citations: entry.citations || [] })) : []);
+    const assets = records.flatMap((entry) => Array.isArray(entry.assets)
+      ? entry.assets.map((asset) => ({ ...asset, record: entry.record, citations: entry.citations || [] }))
+      : []);
     const uploadedFiles = form.getAll("files").filter((item) => item && typeof item.arrayBuffer === "function");
     if (!records.length || !assets.length || assets.length > 10) {
-      return json(request, { ok: false, error: "invalid_manifest", message: "The package must contain 1–10 catalogue reference images." }, 400, env);
+      return json(request, { ok: false, error: "invalid_manifest", message: "Each automatic transfer batch must contain 1–10 images." }, 400, env);
     }
     if (uploadedFiles.length !== assets.length) {
       return json(request, { ok: false, error: "file_count_mismatch", message: "The number of images does not match the manifest." }, 400, env);
@@ -278,7 +285,7 @@ async function handleBulkImport(request, env) {
     let totalBytes = 0;
     for (const file of uploadedFiles) {
       if (filesByName.has(file.name)) {
-        return json(request, { ok: false, error: "duplicate_filename", message: "The package contains a repeated image filename: " + file.name }, 400, env);
+        return json(request, { ok: false, error: "duplicate_filename", message: "The batch contains a repeated image filename: " + file.name }, 400, env);
       }
       if (!/^[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(file.name)) {
         return json(request, { ok: false, error: "invalid_filename", message: "Only simple JPEG, PNG and WebP filenames are accepted." }, 400, env);
@@ -290,7 +297,7 @@ async function handleBulkImport(request, env) {
       filesByName.set(file.name, file);
     }
     if (totalBytes > 30 * 1024 * 1024) {
-      return json(request, { ok: false, error: "package_too_large", message: "The total image size exceeds the 30 MB batch limit." }, 413, env);
+      return json(request, { ok: false, error: "batch_too_large", message: "The automatic transfer batch exceeds 30 MB." }, 413, env);
     }
 
     const recordColumns = [
@@ -312,7 +319,7 @@ async function handleBulkImport(request, env) {
     for (const entry of records) {
       const record = entry.record || {};
       if (!/^[A-Za-z0-9_-]{3,80}$/.test(record.id || "") || !record.title_tr || !record.title_en) {
-        return json(request, { ok: false, error: "invalid_record", message: "Each catalogue record needs a valid ID and Turkish/English title." }, 400, env);
+        return json(request, { ok: false, error: "invalid_record", message: "Each catalogue record needs an ASCII ID and Turkish/English title." }, 400, env);
       }
       const values = recordColumns.map((column) => record[column] === undefined ? null : record[column]);
       await upsertRecord.bind(...values).run();
@@ -338,6 +345,7 @@ async function handleBulkImport(request, env) {
       }
     }
 
+    const stored = [];
     const indexed = [];
     const errors = [];
     for (const asset of assets) {
@@ -367,52 +375,61 @@ async function handleBulkImport(request, env) {
           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
           "ON CONFLICT(id) DO UPDATE SET record_id=excluded.record_id, source_id=excluded.source_id, r2_key=excluded.r2_key, asset_role=excluded.asset_role, source_pdf_page=excluded.source_pdf_page, source_printed_page=excluded.source_printed_page, rights_status=excluded.rights_status, visibility='private'"
         ).bind(
-          asset.id, asset.record.id, asset.source_id, asset.r2_key, asset.asset_role || "visual-reference",
+          asset.id, asset.record.id, asset.source_id, asset.r2_key, asset.asset_role || "source-photograph",
           asset.source_pdf_page || null, asset.source_printed_page || null,
           asset.rights_status || "review-required", "private"
         ).run();
 
-        const dataUrl = "data:" + contentType + ";base64," + base64FromBytes(bytes);
-        const embedding = await embedImage(env, dataUrl);
-        const mutation = await env.VECTORIZE.upsert([{
-          id: asset.id,
-          values: embedding,
-          metadata: {
-            asset_id: asset.id,
-            record_id: asset.record.id,
-            source_id: asset.source_id,
-            room_id: asset.record.room_id || null,
-            reference_type: "private-thesis-photo"
-          }
-        }]);
-        await env.DB.prepare(
-          "UPDATE tile_assets SET embedding_key = ?, indexed_at = CURRENT_TIMESTAMP WHERE id = ?"
-        ).bind(asset.id, asset.id).run();
-        indexed.push({
-          assetId: asset.id,
-          recordId: asset.record.id,
-          r2Key: asset.r2_key,
-          dimensions: VECTOR_DIMENSIONS,
-          mutationId: mutation && mutation.mutationId || null
-        });
+        stored.push({ assetId: asset.id, recordId: asset.record.id, r2Key: asset.r2_key, bytes: file.size });
+
+        // For the source archive, vectors are intentionally disabled. This keeps
+        // the ingestion step free of Workers AI inference and Vectorize mutations.
+        if (indexVectors) {
+          const dataUrl = "data:" + contentType + ";base64," + base64FromBytes(bytes);
+          const embedding = await embedImage(env, dataUrl);
+          const mutation = await env.VECTORIZE.upsert([{
+            id: asset.id,
+            values: embedding,
+            metadata: {
+              asset_id: asset.id,
+              record_id: asset.record.id,
+              source_id: asset.source_id,
+              room_id: asset.record.room_id || null,
+              reference_type: "private-thesis-photo"
+            }
+          }]);
+          await env.DB.prepare(
+            "UPDATE tile_assets SET embedding_key = ?, indexed_at = CURRENT_TIMESTAMP WHERE id = ?"
+          ).bind(asset.id, asset.id).run();
+          indexed.push({
+            assetId: asset.id,
+            recordId: asset.record.id,
+            dimensions: VECTOR_DIMENSIONS,
+            mutationId: mutation && mutation.mutationId || null
+          });
+        }
       } catch (error) {
         errors.push({ assetId: asset.id || null, file: asset.filename || null, error: errorMessage(error) });
       }
     }
 
     return json(request, {
-      ok: indexed.length > 0,
+      ok: stored.length > 0,
       importedRecords: records.length,
+      storedAssets: stored.length,
       indexedAssets: indexed.length,
+      indexVectors: indexVectors,
+      stored: stored,
+      indexed: indexed,
       errors: errors,
-      results: indexed,
-      note: "Reference images were uploaded to private R2 and embedded into Vectorize. Visitor scan photos are not stored."
+      note: indexVectors
+        ? "Reference images were uploaded to private R2 and embedded into Vectorize."
+        : "Source images and catalogue references were uploaded to private R2 and D1. No AI inference or paid vector indexing was performed."
     }, 200, env);
   } catch (error) {
     return json(request, { ok: false, error: "bulk_import_failed", detail: errorMessage(error) }, 400, env);
   }
 }
-
 
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
