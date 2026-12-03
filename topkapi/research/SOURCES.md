@@ -71,3 +71,28 @@ Freely (2016, PDF p. 81) describes an “Imperial Hall” commissioned by Murad 
 - Only the Valide Sultan Courtyard has an area estimate (~400 m²) in the pages examined. Other individual courtyard dimensions remain unspecified.
 - The model's overall Harem envelope is approximate; individual room geometries and measured elevations remain pending.
 - A 1924 inventory is historical evidence, not a representation of today's visitor route.
+
+
+## Phase 05 — Karaağalar ground-floor room study
+
+The first room-level view is derived from the labelled ground-floor plan in Uluköylü (2023, PDF p. 175; printed p. 154). The plan includes a 0–25 m scale bar. Model coordinates are normalised to that bar, then room outlines are traced schematically from the labelled blocks. This is an indicative digital study, not a measured survey or complete restitution.
+
+### Spaces labelled on the plan
+- Şadırvanlı Sofa and Dolaplı Sofa.
+- Karaağalar Koğuşu and Karaağalar Camii.
+- Darüssaade Ağası Odası.
+- Hazinedar Ağa Koğuşu, Cüceler Dairesi and Müsahipler Dairesi.
+- Adalet Kulesi.
+- Hela and a room labelled Hamam.
+- The central covered passage is represented as Revaklı Yol based on Tokmak's description of the long roofed and arcaded route from Şadırvanlı Sofa to the main Harem Gate (Tokmak 2022, PDF pp. 52–54; printed pp. 32–34).
+
+### Occupancy and building-level distinctions
+- Tokmak describes three levels of the Karaağalar Koğuşu: ground floor for the başkapı gulamı, first floor for neferler and second floor for ortancalar (PDF p. 53; printed p. 33). The current model shows only the ground-floor footprint; upper floors are not reconstructed.
+- Uluköylü discusses the Meşkhane and Karaağalar Hamamı on the Büyük Biniş ramp and states that they are not directly connected to the courtyard; they are included in the chapter because of their association with Black Eunuch use (PDF p. 177; printed p. 156).
+- The ground-floor drawing labels a room “Hamam” at the southwestern edge. Its identification as the separately described Karaağalar Hamamı remains unresolved until the dedicated bath plan is compared. The atlas deliberately keeps this label separate.
+
+### Modelling limitations
+- The 0–25 m scale bar is used as a proportional reference, but the page scan and tracing do not provide a survey-grade measured plan.
+- Room rectangles are schematic tracing envelopes, not exact wall-centreline polygons.
+- Wall heights and roof forms are not inferred from this ground-floor plan.
+- The adjacent Meşkhane / Karaağalar Hamamı on the Büyük Biniş ramp is treated as a separate out-of-area record.

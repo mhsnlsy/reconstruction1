@@ -72,7 +72,8 @@ const courtyardInfo={
 
 let lang=document.documentElement.lang==="tr"?"tr":"en";
 let selectedZone="C",selectedCourtyard="kara",labelsVisible=true;
-const zoneMeshes={},courtyardMeshes={},featureSprites={},courtLabelSprites={},featureMeshes=[];
+let detailGroup=null,roomMode="overview",selectedRoom="barracks",overviewObjects=[];
+const zoneMeshes={},courtyardMeshes={},featureSprites={},courtLabelSprites={},featureMeshes=[],roomMeshes={},roomLabels={},roomClickable=[];
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x17242a);
 scene.fog=new THREE.Fog(0x17242a,38,78);
@@ -191,7 +192,7 @@ function selectCourtyard(id,focus=true){
   controls.target.copy(target);camera.position.copy(target).add(new THREE.Vector3(12,11,13));controls.update();
  }
 }
-function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);}
+function setLanguage(next){lang=next==="tr"?"tr":"en";setLabels();selectZone(selectedZone);selectCourtyard(selectedCourtyard,false);if(detailGroup){buildRoomLabels();refreshOverviewObjects();updateRoomSelection(selectedRoom,false);}}
 function resetView(){camera.position.set(26,26,30);controls.target.set(-1.7,.2,.6);controls.update();}
 
 addBox("site-base",0,-.55,0,24,.45,35,mat.ground);
@@ -223,24 +224,263 @@ const arcadeMaterial=new THREE.MeshStandardMaterial({color:0xb5a17d,roughness:.8
 addBox("Karaağalar west arcade lintel",-10.8,2.55,6.4,.24,.16,3.5,arcadeMaterial,"C");
 
 setLabels();selectZone("C");
+
+// ---- Karaağalar ground-floor detail: source plan p.154 / printed p.154 ----
+// The source drawing includes a 0–25 m scale bar. Geometry is traced from that scale
+// and the labelled room blocks; it remains schematic, not a measured restitution.
+detailGroup=new THREE.Group();detailGroup.name="Karaağalar ground-floor study";detailGroup.visible=false;scene.add(detailGroup);
+function refreshOverviewObjects(){
+ overviewObjects=scene.children.filter(object=>object!==detailGroup);
+ overviewObjects.forEach(object=>{object.visible=object.isLight?true:roomMode==="overview";});
+ detailGroup.visible=roomMode==="kara";
+}
+function pixelsToWorld(px,py){
+ const metresPerPixel=25/452;
+ return {x:(px-692)*metresPerPixel,z:(py-495)*metresPerPixel};
+}
+function boundsToWorld(bounds){
+ const a=pixelsToWorld(bounds[0],bounds[1]),b=pixelsToWorld(bounds[2],bounds[3]);
+ return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,w:(bounds[2]-bounds[0])*(25/452),d:(bounds[3]-bounds[1])*(25/452)};
+}
+const karaRoomData={
+ revakli:{
+  name:{en:"Covered Arcade Walkway (Revaklı Yol)",tr:"Revaklı Yol"},
+  desc:{
+   en:"Tokmak describes a long, roofed passage from Şadırvanlı Sofa to the main Harem Gate, with arcades and eaves along both sides. It is a route through the Karaağalar area, not an enclosed room.",
+   tr:"Tokmak, Şadırvanlı Sofa’dan asıl Harem Kapısı’na uzanan, iki tarafında saçak ve revaklar bulunan uzun, üstü örtülü bir geçit tarif eder. Kapalı bir oda değil, Karaağalar bölümünden geçen bir güzergâhtır."
+  },
+  source:{en:"Tokmak 2022, PDF pp. 52–54 (printed pp. 32–34); Ürkmez 2022, PDF pp. 131–132.",tr:"Tokmak 2022, PDF s. 52–54 (basılı s. 32–34); Ürkmez 2022, PDF s. 131–132."},
+  bounds:[230,385,850,485],height:.6,type:"passage"
+ },
+ shadirvan:{
+  name:{en:"Fountain Sofa (Şadırvanlı Sofa)",tr:"Şadırvanlı Sofa"},
+  desc:{
+   en:"A named sofa at the eastern end of the long Karaağalar route. Tokmak uses it as the point from which the covered way runs toward the main Harem Gate.",
+   tr:"Karaağalar güzergâhının doğu ucunda yer alan sofa. Tokmak, üstü örtülü yolun buradan asıl Harem Kapısı’na uzandığını belirtir."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154); Tokmak 2022, PDF pp. 52–54.",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154); Tokmak 2022, PDF s. 52–54."},
+  bounds:[845,350,1100,485],height:2.5,type:"sofa"
+ },
+ dolapli:{
+  name:{en:"Cupboard Sofa (Dolaplı Sofa)",tr:"Dolaplı Sofa"},
+  desc:{
+   en:"A separate sofa space labelled at the eastern end of the plan, next to Şadırvanlı Sofa. The plan establishes its location; further room history and decoration are not yet assigned.",
+   tr:"Planda Şadırvanlı Sofa’nın doğusunda işaretlenen ayrı bir sofa mekânıdır. Plan konumunu gösterir; kullanım tarihi ve bezemeleri henüz ayrıntılı biçimde eşleştirilmedi."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[1090,325,1255,475],height:2.5,type:"sofa"
+ },
+ barracks:{
+  name:{en:"Black Eunuchs’ Barracks (Karaağalar Koğuşu)",tr:"Karaağalar Koğuşu"},
+  desc:{
+   en:"The main long barracks is labelled in Uluköylü’s ground-floor plan. Tokmak describes three levels: the ground floor for the başkapı gulamı, the first floor for neferler and the second floor for ortancalar. This view models the ground-floor footprint only; upper floors are not yet reconstructed.",
+   tr:"Uluköylü’nün zemin kat planında uzun koğuş yapısı olarak işaretlenir. Tokmak üç katı tarif eder: zemin kat başkapı gulamına, birinci kat neferlere, ikinci kat ortancalara ayrılmıştır. Bu görünüm yalnızca zemin kat ayak izini gösterir; üst katlar henüz modellenmemiştir."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154); Tokmak 2022, PDF p. 53 (printed p. 33).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154); Tokmak 2022, PDF s. 53 (basılı s. 33)."},
+  bounds:[515,485,890,670],height:2.6,type:"barracks"
+ },
+ mosque:{
+  name:{en:"Mosque of the Black Eunuchs (Karaağalar Camii)",tr:"Karaağalar Camii"},
+  desc:{
+   en:"A mosque is labelled immediately beside the Black Eunuchs’ Barracks in the source plan. Its exact interior arrangement and decorative programme will be modelled after the dedicated mosque and tile records are checked.",
+   tr:"Kaynak planda Karaağalar Koğuşu’nun hemen yanında mescit/cami olarak işaretlenir. İç düzeni ve bezeme programı, camiye ve çinilere ilişkin özel kayıtlar incelendikten sonra modellenir."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154); Tokmak 2022, PDF pp. 52–54.",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154); Tokmak 2022, PDF s. 52–54."},
+  bounds:[875,440,1035,620],height:2.7,type:"religious"
+ },
+ darussaade:{
+  name:{en:"Chief Black Eunuch’s Apartment (Darüssaade Ağası Dairesi)",tr:"Darüssaade Ağası Dairesi"},
+  desc:{
+   en:"The plan labels the apartment on the western side of the Karaağalar study. Uluköylü also identifies it among the spaces reached from this courtyard. The private bath and toilet are not separated as independent rooms in this first model.",
+   tr:"Plan, daireyi Karaağalar çalışma alanının batı tarafında işaretler. Uluköylü de bu mekânı taşlıktan ulaşılan bölümler arasında sayar. Özel hamam ve hela bu ilk modelde ayrı odalar olarak ayrıştırılmadı."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154) and p. 177 (printed p. 156).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154) ve s. 177 (basılı s. 156)."},
+  bounds:[160,430,315,595],height:2.7,type:"apartment"
+ },
+ hazinedar:{
+  name:{en:"Hazinedar Ağa Barracks",tr:"Hazinedar Ağa Koğuşu"},
+  desc:{
+   en:"This service quarter is labelled in the upper strip of the ground-floor drawing. The plan confirms the name and relative location; its detailed use, occupants by period and construction chronology remain under review.",
+   tr:"Zemin kat çiziminin üst sırasındaki hizmet mekânı olarak işaretlenir. Plan adı ve göreli konumu doğrular; dönemlere göre kullanıcıları, ayrıntılı işlevi ve inşa kronolojisi ayrıca araştırılacak."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[295,270,455,380],height:2.5,type:"service"
+ },
+ dwarfs:{
+  name:{en:"Dwarfs’ Apartment (Cüceler Dairesi)",tr:"Cüceler Dairesi"},
+  desc:{
+   en:"A named apartment above the main Karaağalar barracks in the source plan. Its independent footprint is shown schematically from the drawing.",
+   tr:"Kaynak planda Karaağalar Koğuşu’nun üst tarafında isimlendirilmiş dairedir. Bağımsız ayak izi çizimden şematik olarak çıkarılmıştır."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[520,280,650,390],height:2.5,type:"service"
+ },
+ companions:{
+  name:{en:"Companions’ Apartment (Müsahipler Dairesi)",tr:"Müsahipler Dairesi"},
+  desc:{
+   en:"A long apartment labelled along the north side of the plan. The drawing provides its position and footprint relationship; room-by-room functions have not yet been assigned.",
+   tr:"Planın kuzey tarafında uzun bir daire olarak işaretlenmiştir. Çizim konumunu ve ayak izini gösterir; oda oda işlevleri henüz belirlenmemiştir."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[635,270,865,390],height:2.5,type:"service"
+ },
+ justice:{
+  name:{en:"Justice Tower (Adalet Kulesi)",tr:"Adalet Kulesi"},
+  desc:{
+   en:"The tower is labelled at the northeastern end of the plan. This model marks its footprint only; elevation and architectural details are not reconstructed.",
+   tr:"Kulenin adı planın kuzeydoğu ucunda işaretlenmiştir. Bu model yalnızca ayak izini gösterir; yüksekliği ve mimari ayrıntıları henüz rekonstrükte edilmedi."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[865,215,1015,370],height:3.2,type:"tower"
+ },
+ toilets:{
+  name:{en:"Toilets (Hela)",tr:"Helalar"},
+  desc:{
+   en:"The source plan labels the toilets beside the barracks. The present room grouping follows the plan’s overall block; individual cubicles are not reconstructed.",
+   tr:"Kaynak planda helalar koğuşun yanında işaretlenmiştir. Model, planın genel yapı bloğunu izler; tek tek kabinler modellenmemiştir."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154)."},
+  bounds:[405,525,555,715],height:2.3,type:"service"
+ },
+ bath:{
+  name:{en:"Bath (labelled “Hamam” in the plan)",tr:"Hamam (planda bu adla işaretli)"},
+  desc:{
+   en:"The ground-floor plan labels a Hamam at the southwestern edge of the drawing. Uluköylü separately discusses the Karaağalar Hamamı on the Büyük Biniş ramp and says it is not directly connected to the courtyard. The identification of this plan label is therefore left open pending comparison with the dedicated bath plan.",
+   tr:"Zemin kat planı çizimin güneybatı kenarında Hamam adıyla bir mekân gösterir. Uluköylü, Karaağalar Hamamı’nı ayrıca Büyük Biniş rampasında inceler ve taşlığa doğrudan bağlı olmadığını söyler. Bu nedenle plandaki Hamam etiketinin kimliği, özel hamam planıyla karşılaştırılana kadar açık bırakılmıştır."
+  },
+  source:{en:"Uluköylü 2023, PDF p. 175 (printed p. 154) and p. 177 (printed p. 156).",tr:"Uluköylü 2023, PDF s. 175 (basılı s. 154) ve s. 177 (basılı s. 156)."},
+  bounds:[195,680,375,790],height:2.4,type:"bath"
+ }
+};
+function detailBox(name,x,y,z,w,h,d,material,roomId){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ mesh.position.set(x,y+h/2,z);mesh.name=name;
+ if(roomId)mesh.userData.roomId=roomId;
+ detailGroup.add(mesh);if(roomId)roomClickable.push(mesh);return mesh;
+}
+function makeRoomLabel(text,x,y,z,width=5){
+ const cv=document.createElement("canvas");cv.width=640;cv.height=150;
+ const ctx=cv.getContext("2d");ctx.fillStyle="rgba(20,29,31,.92)";ctx.strokeStyle="rgba(219,188,135,.94)";ctx.lineWidth=5;
+ ctx.beginPath();ctx.roundRect(5,5,630,140,22);ctx.fill();ctx.stroke();
+ ctx.fillStyle="#f1e7d7";ctx.font="bold 37px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,320,76,590);
+ const texture=new THREE.CanvasTexture(cv);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+ sprite.position.set(x,y,z);sprite.scale.set(width,width*.235,1);detailGroup.add(sprite);roomLabels[text]=sprite;return sprite;
+}
+function buildRoomLabels(){
+ Object.values(roomLabels).forEach(sprite=>{detailGroup.remove(sprite);sprite.material.map?.dispose();sprite.material.dispose();});
+ Object.keys(roomLabels).forEach(k=>delete roomLabels[k]);
+ Object.entries(karaRoomData).forEach(([id,room])=>{
+  const p=boundsToWorld(room.bounds),title=room.name[lang].split(" (")[0];
+  const label=makeRoomLabel(title,p.x,room.height+1.2,p.z,Math.max(3.6,Math.min(8,p.w*.82)));
+  label.visible=labelsVisible;
+ });
+}
+function addKaraRoom(id,room){
+ const p=boundsToWorld(room.bounds),h=room.height||2.5;
+ const palette={
+  passage:0xb3a17c,sofa:0xb4a17d,barracks:0xa98d61,religious:0x7e9a93,
+  apartment:0x9c927a,service:0x928c7d,tower:0x847a67,bath:0x819b9d
+ };
+ const floorMat=new THREE.MeshStandardMaterial({color:palette[room.type]||0x9a927e,roughness:.92,emissive:0x000000});
+ const floor=detailBox(room.name.en,p.x,.1,p.z,p.w,.18,p.d,floorMat,id);
+ floor.userData.roomId=id;roomMeshes[id]=floor;
+ const wallMat=new THREE.MeshStandardMaterial({color:0xd0c7b3,roughness:.94});
+ const t=.16,wallHeight=Math.min(h,2.45);
+ detailBox(id+" north wall",p.x,.28,p.z-p.d/2,p.w,wallHeight,t,wallMat,id);
+ detailBox(id+" south wall",p.x,.28,p.z+p.d/2,p.w,wallHeight,t,wallMat,id);
+ detailBox(id+" west wall",p.x-p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
+ detailBox(id+" east wall",p.x+p.w/2,.28,p.z,t,wallHeight,p.d,wallMat,id);
+}
+function updateRoomSelection(id,focus=true){
+ const room=karaRoomData[id];if(!room)return;selectedRoom=id;
+ Object.entries(roomMeshes).forEach(([key,mesh])=>{
+  mesh.material.emissive.setHex(key===id?0x3d2e19:0x000000);
+ });
+ document.querySelectorAll("[data-room-select]").forEach(button=>button.classList.toggle("active",button.dataset.roomSelect===id));
+ const title=document.getElementById("model-room-selected-title");
+ const copy=document.getElementById("model-room-selected-copy");
+ const source=document.getElementById("model-room-selected-source");
+ if(title)title.textContent=room.name[lang];
+ if(copy)copy.textContent=room.desc[lang];
+ if(source)source.textContent=room.source[lang];
+ if(focus){
+  const p=boundsToWorld(room.bounds),target=new THREE.Vector3(p.x,.25,p.z);
+  controls.target.copy(target);
+  camera.position.copy(target).add(new THREE.Vector3(0,Math.max(15,p.w*.8),Math.max(17,p.d*1.4)));
+  controls.update();
+ }
+}
+function setRoomMode(mode){
+ roomMode=mode==="kara"?"kara":"overview";
+ refreshOverviewObjects();
+ const panel=document.getElementById("kara-plan-panel");
+ const open=document.getElementById("model-open-kara");
+ const back=document.getElementById("model-back-overview");
+ if(panel)panel.hidden=roomMode!=="kara";
+ if(open)open.hidden=roomMode==="kara";
+ if(back)back.hidden=roomMode!=="kara";
+ stage.classList.toggle("detail-mode",roomMode==="kara");
+ const badge=stage.querySelector(".model-stage-badge");
+ if(badge)badge.textContent=roomMode==="kara"
+  ?(lang==="en"?"KARAAĞALAR · GROUND FLOOR · SOURCE-TRACED SCHEMATIC":"KARAAĞALAR · ZEMİN KAT · KAYNAK ÇİZİMDEN ŞEMATİK")
+  :(lang==="en"?"SCHEMATIC · HAREM ENVELOPE APPROXIMATELY SCALED · INTERIOR PENDING":"ŞEMATİK · HAREM DIŞ ÖLÇÜLERİ YAKLAŞIK ÖLÇEKLİ · İÇ PLAN BEKLİYOR");
+ if(roomMode==="kara"){
+  camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();
+  updateRoomSelection(selectedRoom||"barracks",false);
+ }else resetView();
+}
+function buildKaraGroundFloor(){
+ const baseMaterial=new THREE.MeshStandardMaterial({color:0x5e6259,roughness:1});
+ detailBox("Karaağalar plan base",0,-.55,0,66,.42,36,baseMaterial);
+ const ground=new THREE.Mesh(new THREE.GridHelper(64,64,0x7d806f,0x414a48));ground.position.y=-.31;detailGroup.add(ground);
+ Object.entries(karaRoomData).forEach(([id,room])=>addKaraRoom(id,room));
+ // Open circulation / arcade zone shown separately from enclosed rooms.
+ const corridor=karaRoomData.revakli,bounds=boundsToWorld(corridor.bounds);
+ const stoneMat=new THREE.MeshStandardMaterial({color:0xb7a98d,roughness:1});
+ detailBox("Revaklı Yol paving",bounds.x,.12,bounds.z,bounds.w,.12,bounds.d,stoneMat,"revakli");
+ // Double arcade as a simple guide, not ornament reconstruction.
+ const columnMat=new THREE.MeshStandardMaterial({color:0xd3c4a7,roughness:.8});
+ for(let i=0;i<9;i++){
+  const x=bounds.x-bounds.w/2+1.0+i*(bounds.w-2)/(8);
+  [-1,1].forEach(side=>{
+   const column=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,2.35,12),columnMat);
+   column.position.set(x,1.3,bounds.z+side*(bounds.d/2-.38));column.name="Revaklı Yol arcade column";detailGroup.add(column);
+  });
+ }
+ const scaleMark=new THREE.Mesh(new THREE.BoxGeometry(25,.08,.12),new THREE.MeshStandardMaterial({color:0xd6bd92}));
+ scaleMark.position.set(0,.22,17);detailGroup.add(scaleMark);
+ buildRoomLabels();
+}
+buildKaraGroundFloor();
+refreshOverviewObjects();
+
 document.querySelectorAll("[data-courtyard-select]").forEach(button=>button.addEventListener("click",()=>selectCourtyard(button.dataset.courtyardSelect,true)));
 document.querySelectorAll("[data-zone-select]").forEach(button=>button.addEventListener("click",()=>selectZone(button.dataset.zoneSelect)));
-document.getElementById("model-reset").addEventListener("click",resetView);
+document.getElementById("model-reset").addEventListener("click",()=>{if(roomMode==="kara"){camera.position.set(0,72,48);controls.target.set(0,.2,0);controls.update();updateRoomSelection(selectedRoom,false);}else resetView();});
+document.getElementById("model-open-kara").addEventListener("click",()=>setRoomMode("kara"));
+document.getElementById("model-back-overview").addEventListener("click",()=>setRoomMode("overview"));
+document.querySelectorAll("[data-room-select]").forEach(button=>button.addEventListener("click",()=>updateRoomSelection(button.dataset.roomSelect,true)));
 const labelsButton=document.getElementById("model-labels");
 labelsButton.addEventListener("click",()=>{
  labelsVisible=!labelsVisible;labelsButton.setAttribute("aria-pressed",String(labelsVisible));
  Object.values(featureSprites).forEach(s=>s.visible=labelsVisible);
  Object.values(courtLabelSprites).forEach(s=>s.visible=labelsVisible);
+ Object.values(roomLabels).forEach(s=>s.visible=labelsVisible);
 });
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener("pointerup",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
- ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects([...Object.values(zoneMeshes),...featureMeshes],false);
- if(hits.length){const hit=hits[0].object;if(hit.userData.courtyardId)selectCourtyard(hit.userData.courtyardId,true);else if(hit.userData.zoneId)selectZone(hit.userData.zoneId);}
+ ray.setFromCamera(pointer,camera);
+ const targets=roomMode==="kara"?roomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ const hits=ray.intersectObjects(targets,false);
+ if(hits.length){const hit=hits[0].object;if(roomMode==="kara"&&hit.userData.roomId)updateRoomSelection(hit.userData.roomId,true);else if(hit.userData.courtyardId)selectCourtyard(hit.userData.courtyardId,true);else if(hit.userData.zoneId)selectZone(hit.userData.zoneId);}
 });
 renderer.domElement.addEventListener("pointermove",event=>{
  const r=canvas.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;
- ray.setFromCamera(pointer,camera);canvas.style.cursor=ray.intersectObjects([...Object.values(zoneMeshes),...featureMeshes],false).length?"pointer":"grab";
+ ray.setFromCamera(pointer,camera);
+ const targets=roomMode==="kara"?roomClickable:[...Object.values(zoneMeshes),...featureMeshes];
+ canvas.style.cursor=ray.intersectObjects(targets,false).length?"pointer":"grab";
 });
 window.addEventListener("atlas-languagechange",event=>setLanguage(event.detail?.language||document.documentElement.lang));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}

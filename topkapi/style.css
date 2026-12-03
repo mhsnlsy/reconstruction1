@@ -63,3 +63,26 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;display:flex;justify
 .model-courtyard-evidence ul{display:none}
 @media(max-width:900px){.model-courtyard-list{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.model-courtyard-list{grid-template-columns:1fr}}
+
+/* Phase 05 · room-by-room Karaağalar ground-floor study */
+.model-controls{flex-wrap:wrap}
+.model-controls button[hidden]{display:none}
+.model-room-panel{margin-top:10px;padding:12px;border:1px solid #5e665e;border-radius:9px;background:#202c30}
+.model-room-panel[hidden]{display:none}
+.model-room-kicker{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em}
+.model-room-intro{font-size:10px;line-height:1.45;color:#c5c9c1;margin:7px 0 9px}
+.model-room-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.model-room-list button{min-height:34px;padding:6px 8px;border:1px solid #46545a;border-radius:6px;background:#28363b;color:#e4dfd4;text-align:left;font:500 10px/1.25 Inter,system-ui,sans-serif;cursor:pointer}
+.model-room-list button.active{border-color:#d3b17b;background:#3a403e;box-shadow:inset 0 0 0 1px #d3b17b66}
+.model-room-selected{margin-top:9px;padding:10px;border:1px solid #6a5b43;border-radius:8px;background:#2a302e}
+.model-room-selected>b{color:var(--gold);font-size:8px;letter-spacing:.13em}
+.model-room-selected h4{margin:6px 0 5px;color:#f0e6d7;font:500 16px/1.25 Georgia,serif}
+.model-room-selected p,.model-room-selected small{display:block;margin:0;color:#d0d1c7;font-size:10px;line-height:1.5}
+.model-room-selected small{margin-top:7px;color:#b4b7ad;font-size:9px}
+.model-room-scale{margin:8px 0 0;color:#aeb8b0;font-size:9px;line-height:1.45}
+.model-room-ramp{margin-top:8px;padding:9px;border:1px solid #6c5941;border-radius:7px;background:#302d26}
+.model-room-ramp>b{color:#d7b984;font-size:8px;letter-spacing:.08em}
+.model-room-ramp p{margin:6px 0 0;color:#c9c8bd;font-size:9px;line-height:1.45}
+.model-stage.detail-mode .model-stage-badge{background:#5a4b34}
+@media(max-width:900px){.model-room-list{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.model-room-list{grid-template-columns:1fr}}

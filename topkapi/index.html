@@ -67,6 +67,8 @@
         <div class="model-controls">
           <button type="button" id="model-reset" data-i18n="modelReset">Reset view</button>
           <button type="button" id="model-labels" aria-pressed="true" data-i18n="modelLabels">Show labels</button>
+          <button type="button" id="model-open-kara" data-i18n="modelOpenKara">Open Karaağalar ground-floor study</button>
+          <button type="button" id="model-back-overview" data-i18n="modelBackOverview" hidden>Back to palace overview</button>
         </div>
       </div>
       <aside class="model-panel">
@@ -110,6 +112,35 @@
             <b data-i18n="modelCourtConflictTitle">CHRONOLOGY CHECK</b>
             <p data-i18n="modelCourtConflictText">Freely attributes the “Imperial Hall” to Murad III and Sinan; Tokmak dates Hünkâr Sofası to Mehmed IV. Their identification is not yet resolved.</p>
           </div>
+          <div class="model-room-panel" id="kara-plan-panel" hidden>
+            <b class="model-room-kicker" data-i18n="modelRoomPanelTitle">KARAAĞALAR · GROUND FLOOR</b>
+            <p class="model-room-intro" data-i18n="modelRoomPanelIntro">Select a room in the plan or from the list.</p>
+            <div class="model-room-list">
+              <button type="button" data-room-select="revakli">Covered arcade · Revaklı Yol</button>
+              <button type="button" data-room-select="shadirvan">Fountain Sofa</button>
+              <button type="button" data-room-select="dolapli">Cupboard Sofa</button>
+              <button type="button" data-room-select="barracks">Black Eunuchs’ Barracks</button>
+              <button type="button" data-room-select="mosque">Black Eunuchs’ Mosque</button>
+              <button type="button" data-room-select="darussaade">Chief Black Eunuch’s Apartment</button>
+              <button type="button" data-room-select="hazinedar">Hazinedar Ağa Barracks</button>
+              <button type="button" data-room-select="dwarfs">Dwarfs’ Apartment</button>
+              <button type="button" data-room-select="companions">Companions’ Apartment</button>
+              <button type="button" data-room-select="justice">Justice Tower</button>
+              <button type="button" data-room-select="toilets">Toilets</button>
+              <button type="button" data-room-select="bath">Bath · label identity pending</button>
+            </div>
+            <div class="model-room-selected">
+              <b data-i18n="modelRoomSelectionTitle">SELECTED SPACE</b>
+              <h4 id="model-room-selected-title">Black Eunuchs’ Barracks</h4>
+              <p id="model-room-selected-copy">The floor plan labels this space.</p>
+              <small id="model-room-selected-source"></small>
+            </div>
+            <p class="model-room-scale" data-i18n="modelRoomScaleNote">Scale reference: the drawing’s 0–25 m scale bar. Room outlines and heights are schematic, not a measured survey.</p>
+            <div class="model-room-ramp">
+              <b data-i18n="modelRoomRampTitle">ADJACENT SPACES · NOT PART OF THIS FLOOR PLATE</b>
+              <p data-i18n="modelRoomRampText">Meşkhane and Karaağalar Hamamı are on the Büyük Biniş ramp.</p>
+            </div>
+          </div>
           <div class="model-inventory" data-i18n="modelInventory">A 1924 survey cited by Uluköylü recorded 115 rooms, 15 apartments, 25 entrances and 30 corridors. These are historical survey figures, not a claim about the current visitor layout.</div>
         </div>
         <div class="model-source"><b data-i18n="modelSource">SOURCE BASIS</b><p data-i18n="modelSourceText">John Freely, Inside the Seraglio (2016), “The Inner Palace of Topkapı Sarayı”, plan and key, PDF pp. 19–20.</p></div>
@@ -134,7 +165,7 @@
     <p class="disclaimer" data-i18n="disclaimer">This page is not a substitute for the full source texts. Dates, locations and object attributions will only be confirmed after reviewing the relevant pages.</p>
   </section>
 </main>
-<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.4</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
+<footer><span data-i18n="footerLeft">TOPKAPI PALACE · DIGITAL HERITAGE ATLAS · v0.5</span><span data-i18n="footerRight">Source-led research prototype</span></footer>
 <script src="./app.js"></script>
 <script type="module" src="./harem-model.js"></script>
 </body>
