@@ -1,5 +1,3 @@
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS sources (
   id TEXT PRIMARY KEY,
   author TEXT NOT NULL,
