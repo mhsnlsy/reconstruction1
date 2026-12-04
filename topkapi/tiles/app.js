@@ -1,15 +1,59 @@
-import { analyzeTileLocally } from "./local-ai.js";
+import { analyzeTileLocally } from "./local-ai.js?v=20261204-bilingual-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
 const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
 
+const LANGUAGE_KEY = "topkapi-tiles-language";
+
+function savedLanguage() {
+  try {
+    const value = localStorage.getItem(LANGUAGE_KEY);
+    return value === "tr" || value === "en" ? value : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Sets a node's text in both languages. applyLanguage() re-applies every
+// node carrying data-en/data-tr, so dynamic messages follow the toggle too.
+function setText(node, en, tr) {
+  if (!node) return;
+  node.dataset.en = en;
+  node.dataset.tr = tr;
+  node.textContent = state.language === "tr" ? tr : en;
+}
+
+function clearBilingualText(node) {
+  if (!node) return;
+  delete node.dataset.en;
+  delete node.dataset.tr;
+}
+
 function applyLanguage(language) {
-  state.language = language;
+  state.language = language === "tr" ? "tr" : "en";
+  language = state.language;
+  try { localStorage.setItem(LANGUAGE_KEY, language); } catch (error) { /* private mode */ }
   document.documentElement.lang = language;
+  document.title = language === "tr"
+    ? "Çini Tarayıcı · Topkapı Sarayı Dijital Miras Atlası"
+    : "Tile Scanner · Topkapı Palace Digital Heritage Atlas";
   document.querySelectorAll("[data-en][data-tr]").forEach((node) => {
     node.textContent = node.dataset[language];
   });
+  document.querySelectorAll("[data-placeholder-en]").forEach((node) => {
+    node.placeholder = language === "tr" ? node.dataset.placeholderTr : node.dataset.placeholderEn;
+  });
+  document.querySelectorAll("[data-aria-en]").forEach((node) => {
+    node.setAttribute("aria-label", language === "tr" ? node.dataset.ariaTr : node.dataset.ariaEn);
+  });
+  document.querySelectorAll("[data-alt-en]").forEach((node) => {
+    node.alt = language === "tr" ? node.dataset.altTr : node.dataset.altEn;
+  });
+  fillRoomFilter();
+  if (state.lastScan && !$("#match-results").hidden) {
+    renderMatchResults(state.lastScan.localPayload, state.lastScan.matchPayload);
+  }
   document.querySelectorAll(".lang").forEach((button) => {
     const active = button.dataset.lang === language;
     button.classList.toggle("active", active);
@@ -21,11 +65,12 @@ function applyLanguage(language) {
 
 function textFor(value) {
   if (typeof value === "string") return value;
-  return value?.[state.language] || value?.en || value?.tr || "Not yet documented";
+  return value?.[state.language] || value?.en || value?.tr || (state.language === "tr" ? "Henüz belgelenmedi" : "Not yet documented");
 }
 
 function fillRoomFilter() {
   const select = $("#room-filter");
+  const previous = select.value;
   const label = state.language === "tr" ? "Tüm Harem mekânları" : "All Harem locations";
   select.innerHTML = "";
   const all = document.createElement("option");
@@ -40,6 +85,7 @@ function fillRoomFilter() {
     option.textContent = textFor(room);
     select.append(option);
   }
+  select.value = previous;
 }
 
 const THUMB_SVG_NS = "http://www.w3.org/2000/svg";
@@ -414,10 +460,8 @@ function setPhotoPreview(src, label, dataUrl) {
   preview.hidden = false;
   $("#camera").hidden = true;
   $("#aim").hidden = true;
-  $("#camera-state").textContent = label;
-  $("#upload-feedback").textContent = state.language === "tr"
-    ? "Fotoğraf cihazda kalır. Karşılaştırma için yalnızca sayısal görsel özellikler özel indekse gönderilir."
-    : "The photograph stays on-device. Only numeric visual features are sent to the private index for comparison.";
+  setText($("#camera-state"), label.en, label.tr);
+  setText($("#upload-feedback"), "The photograph stays on-device. Only numeric visual features are sent to the private index for comparison.", "Fotoğraf cihazda kalır. Karşılaştırma için yalnızca sayısal görsel özellikler özel indekse gönderilir.");
   $("#match-results").hidden = true;
   $("#identify-photo").disabled = !state.currentPhotoData || state.localAiState === "loading";
   renderApiStatus();
@@ -431,14 +475,12 @@ function stopCamera() {
   }
   $("#take-photo").disabled = true;
   $("#start-camera").disabled = false;
-  $("#start-camera").textContent = state.language === "tr" ? "Kamerayı aç" : "Open camera";
+  setText($("#start-camera"), "Open camera", "Kamerayı aç");
 }
 
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    $("#upload-feedback").textContent = state.language === "tr"
-      ? "Bu tarayıcı kamerayı açamıyor. Fotoğraf seçme seçeneğini kullanın."
-      : "Camera access is unavailable in this browser. Please choose a photo instead.";
+    setText($("#upload-feedback"), "Camera access is unavailable in this browser. Please choose a photo instead.", "Bu tarayıcı kamerayı açamıyor. Fotoğraf seçme seçeneğini kullanın.");
     return;
   }
   try {
@@ -453,12 +495,10 @@ async function startCamera() {
     await video.play();
     $("#take-photo").disabled = false;
     $("#start-camera").disabled = true;
-    $("#camera-state").textContent = state.language === "tr" ? "Kamera açık" : "Camera active";
-    $("#upload-feedback").textContent = state.language === "tr" ? "Çiniyi çerçeveye alın ve fotoğraf çekin." : "Frame the tile panel and capture a photograph.";
+    setText($("#camera-state"), "Camera active", "Kamera açık");
+    setText($("#upload-feedback"), "Frame the tile panel and capture a photograph.", "Çiniyi çerçeveye alın ve fotoğraf çekin.");
   } catch (error) {
-    $("#upload-feedback").textContent = state.language === "tr"
-      ? "Kamera açılamadı. Tarayıcı kamera iznini kontrol edin veya fotoğraf seçin."
-      : "Could not open the camera. Check browser permissions or choose a photo.";
+    setText($("#upload-feedback"), "Could not open the camera. Check browser permissions or choose a photo.", "Kamera açılamadı. Tarayıcı kamera iznini kontrol edin veya fotoğraf seçin.");
   }
 }
 
@@ -470,14 +510,12 @@ function capturePhoto() {
   canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
   canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
   const dataUrl = canvas.toDataURL("image/jpeg", .88);
-  setPhotoPreview(dataUrl, state.language === "tr" ? "Fotoğraf çekildi" : "Photo captured", dataUrl);
+  setPhotoPreview(dataUrl, { en: "Photo captured", tr: "Fotoğraf çekildi" }, dataUrl);
 }
 
 function loadPhoto(file) {
   if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    $("#upload-feedback").textContent = state.language === "tr"
-      ? "Lütfen JPEG, PNG veya WebP fotoğrafı seçin."
-      : "Please choose a JPEG, PNG or WebP photograph.";
+    setText($("#upload-feedback"), "Please choose a JPEG, PNG or WebP photograph.", "Lütfen JPEG, PNG veya WebP fotoğrafı seçin.");
     return;
   }
   const reader = new FileReader();
@@ -490,15 +528,15 @@ function loadPhoto(file) {
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL("image/jpeg", .88);
-      setPhotoPreview(dataUrl, state.language === "tr" ? "Fotoğraf seçildi" : "Photo selected", dataUrl);
+      setPhotoPreview(dataUrl, { en: "Photo selected", tr: "Fotoğraf seçildi" }, dataUrl);
     };
     image.onerror = () => {
-      $("#upload-feedback").textContent = state.language === "tr" ? "Fotoğraf okunamadı." : "The image could not be read.";
+      setText($("#upload-feedback"), "The image could not be read.", "Fotoğraf okunamadı.");
     };
     image.src = String(reader.result);
   };
   reader.onerror = () => {
-    $("#upload-feedback").textContent = state.language === "tr" ? "Fotoğraf açılamadı." : "The photograph could not be opened.";
+    setText($("#upload-feedback"), "The photograph could not be opened.", "Fotoğraf açılamadı.");
   };
   reader.readAsDataURL(file);
 }
@@ -529,6 +567,8 @@ function renderApiStatus() {
   }
   const service = $("#service-status");
   const api = $("#api-status");
+  clearBilingualText(service);
+  clearBilingualText(api);
   if (service) service.textContent = label;
   if (api) api.textContent = label;
   const scanButton = $("#identify-photo");
@@ -537,7 +577,8 @@ function renderApiStatus() {
 
 function textValue(value) {
   if (typeof value === "string") return value;
-  return value?.tr || value?.en || "";
+  if (state.language === "tr") return value?.tr || value?.en || "";
+  return value?.en || value?.tr || "";
 }
 
 function appendMatchFact(host, label, value) {
@@ -670,6 +711,8 @@ function renderRoomGuide(host, pick) {
 
 function renderMatchResults(localPayload, matchPayload) {
   const host = $("#match-results");
+  state.lastScan = { localPayload, matchPayload };
+  clearBilingualText(host);
   host.innerHTML = "";
   host.hidden = false;
 
@@ -680,9 +723,9 @@ function renderMatchResults(localPayload, matchPayload) {
     const title = document.createElement("strong");
     title.textContent = state.language === "tr" ? "FOTOĞRAFTAN İLK GÖRSEL OKUMA" : "FIRST VISUAL READING";
     const category = document.createElement("h3");
-    category.textContent = localResults[0].title;
+    category.textContent = textValue(localResults[0].title);
     const description = document.createElement("p");
-    description.textContent = localResults[0].detail || "";
+    description.textContent = textValue(localResults[0].detail);
     localSection.append(title, category, description);
     host.append(localSection);
   }
@@ -785,7 +828,7 @@ function renderMatchResults(localPayload, matchPayload) {
     addLine(state.language === "tr" ? "Motifler" : "Motifs", motifs.slice(0, 5));
     addLine(state.language === "tr" ? "Renkler" : "Colours", palette.slice(0, 6));
 
-    if (candidate.objectType === "tile-panel" && candidate.condition) {
+    if (candidate.objectType === "tile-panel" && candidate.condition && state.language === "tr") {
       const condition = document.createElement("p");
       condition.className = "match-description match-condition";
       const label = document.createElement("b");
@@ -823,11 +866,10 @@ async function identifyPhoto() {
   if (!state.currentPhotoData || state.localAiState === "loading") return;
   const button = $("#identify-photo");
   button.disabled = true;
-  button.textContent = state.language === "tr" ? "Çini inceleniyor…" : "Examining tile…";
+  setText(button, "Examining tile…", "Çini inceleniyor…");
+  state.lastScan = null;
   $("#match-results").hidden = false;
-  $("#match-results").textContent = state.language === "tr"
-    ? "MobileCLIP fotoğrafı cihazda inceliyor. Fotoğrafın kendisi hiçbir yere gönderilmiyor."
-    : "MobileCLIP is analysing the photograph on this device. The photograph itself is not uploaded.";
+  setText($("#match-results"), "MobileCLIP is analysing the photograph on this device. The photograph itself is not uploaded.", "MobileCLIP fotoğrafı cihazda inceliyor. Fotoğrafın kendisi hiçbir yere gönderilmiyor.");
   state.localAiState = "loading";
   renderApiStatus();
 
@@ -858,15 +900,14 @@ async function identifyPhoto() {
     }
 
     renderMatchResults(localPayload, matchPayload);
-    $("#upload-feedback").textContent = state.language === "tr"
-      ? "Tarama tamamlandı. Fotoğraf cihazda kaldı; yalnızca sayısal görsel özellikleri özel arşivle karşılaştırıldı."
-      : "Scan complete. The photograph stayed on-device; only numeric visual features were compared with the private archive.";
+    setText($("#upload-feedback"), "Scan complete. The photograph stayed on-device; only numeric visual features were compared with the private archive.", "Tarama tamamlandı. Fotoğraf cihazda kaldı; yalnızca sayısal görsel özellikleri özel arşivle karşılaştırıldı.");
   } catch (error) {
     state.localAiState = "error";
-    $("#match-results").textContent = (state.language === "tr" ? "Çini analizi başarısız: " : "Tile analysis failed: ") + error.message;
+    state.lastScan = null;
+    setText($("#match-results"), "Tile analysis failed: " + error.message, "Çini analizi başarısız: " + error.message);
     $("#match-results").hidden = false;
   } finally {
-    button.textContent = state.language === "tr" ? "Çiniyi tanı" : "Identify this tile";
+    setText(button, "Identify this tile", "Çiniyi tanı");
     renderApiStatus();
   }
 }
@@ -910,7 +951,7 @@ async function init() {
   $("#catalog-search").addEventListener("input", renderCatalog);
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
-  renderApiStatus();
+  applyLanguage(savedLanguage() || "en");
   refreshVisualIndexStatus();
   await loadRoomGuides();
   try {
