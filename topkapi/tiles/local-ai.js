@@ -17,62 +17,62 @@ const LABELS = [
   {
     id: "figurative-panel",
     prompt: "an Ottoman Iznik or Kütahya ceramic tile panel with a detailed architectural or sacred place depiction",
-    title: "Mimari tasvirli çini pano",
-    detail: "Mekân, yapı, kubbe, minare veya kutsal yer tasviri"
+    title: { en: "Tile panel with an architectural depiction", tr: "Mimari tasvirli çini pano" },
+    detail: { en: "A place, building, dome, minaret or holy site is depicted", tr: "Mekân, yapı, kubbe, minare veya kutsal yer tasviri" }
   },
   {
     id: "floral",
     prompt: "an Ottoman ceramic tile panel with floral arabesques, tulips, carnations, saz leaves and scrolling vines",
-    title: "Bitkisel bezemeli çini",
-    detail: "Lale, karanfil, yaprak ve kıvrımlı dallar"
+    title: { en: "Tile with floral decoration", tr: "Bitkisel bezemeli çini" },
+    detail: { en: "Tulips, carnations, leaves and scrolling branches", tr: "Lale, karanfil, yaprak ve kıvrımlı dallar" }
   },
   {
     id: "calligraphy",
     prompt: "an Ottoman ceramic tile with Arabic or Ottoman calligraphy, inscription bands or circular calligraphic medallions",
-    title: "Hat yazılı çini",
-    detail: "Kitabe, yazı kuşağı veya daire formlu yazı levhası"
+    title: { en: "Tile with calligraphy", tr: "Hat yazılı çini" },
+    detail: { en: "Inscription, calligraphic band or roundel", tr: "Kitabe, yazı kuşağı veya daire formlu yazı levhası" }
   },
   {
     id: "geometric",
     prompt: "an Ottoman ceramic wall tile with repeating geometric patterns, interlaced bands and star shapes",
-    title: "Geometrik bezemeli çini",
-    detail: "Tekrarlanan geometrik düzen ve geçmeler"
+    title: { en: "Tile with geometric decoration", tr: "Geometrik bezemeli çini" },
+    detail: { en: "Repeating geometric layout and interlace", tr: "Tekrarlanan geometrik düzen ve geçmeler" }
   },
   {
     id: "blue-white",
     prompt: "a blue and white Ottoman ceramic tile with underglaze cobalt blue decoration",
-    title: "Mavi-beyaz çini",
-    detail: "Kobalt mavi ve beyaz ağırlıklı bezeme"
+    title: { en: "Blue-and-white tile", tr: "Mavi-beyaz çini" },
+    detail: { en: "Decoration mainly in cobalt blue and white", tr: "Kobalt mavi ve beyaz ağırlıklı bezeme" }
   },
   {
     id: "tile-border",
     prompt: "an Ottoman ceramic tile border or frieze with repeated floral, cloud or calligraphic motifs",
-    title: "Çini bordür veya yazı şeridi",
-    detail: "Tekrarlayan kenar, bordür veya yazı kuşağı"
+    title: { en: "Tile border or inscription band", tr: "Çini bordür veya yazı şeridi" },
+    detail: { en: "Repeating edge, border or calligraphic band", tr: "Tekrarlayan kenar, bordür veya yazı kuşağı" }
   },
   {
     id: "muqarnas",
     prompt: "an Ottoman ceramic tile decorated pendentive, squinch or muqarnas architectural surface",
-    title: "Pandantif veya mukarnas çinisi",
-    detail: "Mimari geçiş elemanı veya bezemeli niş yüzeyi"
+    title: { en: "Pendentive or muqarnas tile", tr: "Pandantif veya mukarnas çinisi" },
+    detail: { en: "Architectural transition element or decorated niche surface", tr: "Mimari geçiş elemanı veya bezemeli niş yüzeyi" }
   },
   {
     id: "plain-wall",
     prompt: "an Ottoman historical interior wall surface covered with repeating ceramic tiles",
-    title: "Tekrarlı çini kaplama",
-    detail: "Duvar yüzeyini kaplayan tekrar eden çini düzeni"
+    title: { en: "Repeating tile cladding", tr: "Tekrarlı çini kaplama" },
+    detail: { en: "A repeating tile pattern covering the wall surface", tr: "Duvar yüzeyini kaplayan tekrar eden çini düzeni" }
   },
   {
     id: "not-tile",
     prompt: "a photograph of an Ottoman palace room or architecture without a close view of ceramic tiles",
-    title: "Yakın çini görüntüsü değil",
-    detail: "Mimari veya genel mekân fotoğrafı olabilir"
+    title: { en: "Not a close view of tiles", tr: "Yakın çini görüntüsü değil" },
+    detail: { en: "May be an architectural or general room photograph", tr: "Mimari veya genel mekân fotoğrafı olabilir" }
   },
   {
     id: "modern",
     prompt: "a modern ceramic tile or contemporary imitation of Ottoman Iznik tile art",
-    title: "Modern veya taklit çini",
-    detail: "Tarihî eser olduğu doğrulanmamış çağdaş bezeme"
+    title: { en: "Modern or imitation tile", tr: "Modern veya taklit çini" },
+    detail: { en: "Contemporary decoration not verified as historic", tr: "Tarihî eser olduğu doğrulanmamış çağdaş bezeme" }
   }
 ];
 
@@ -149,7 +149,7 @@ export async function embedTileImage(imageInput) {
 
 export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
   if (!imageDataUrl || !imageDataUrl.startsWith("data:image/")) {
-    throw new Error("Geçerli bir fotoğraf bulunamadı.");
+    throw new Error("No valid photograph was found.");
   }
   const model = await getModel(onProgress);
   const imageVector = await imageEmbedding(imageDataUrl);
