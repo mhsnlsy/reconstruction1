@@ -1057,59 +1057,70 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
 
   const textValue = (value) => {
     if (typeof value === "string") return value;
-    return value?.[state.language] || value?.tr || value?.en || "";
+    return value?.[state.language] || value?.en || value?.tr || "";
   };
+  const objectType = String(candidate?.objectType || candidate?.object_type || "")
+    .toLowerCase().replace(/-/g, "_");
+  const documentedPanel = ["tile_panel", "panel", "tilepanel"].includes(objectType);
+  const sourceDatedPeriod = candidate?.period?.status === "source-stated"
+    ? textValue(candidate.period.label)
+    : "";
 
-  // Compatibility path: the older API returns source-linked candidates even
-  // when /api/analyze is not yet deployed.
+  // MobileCLIP already calculates image-level and motif-level visual readings
+  // on the device. Use them when the private catalogue has no matching panel
+  // and the advanced vision endpoint is not yet available.
+  const localMotifs = (Array.isArray(localPayload?.motifResults) ? localPayload.motifResults : [])
+    .slice(0, 4)
+    .map((item) => textValue(item.title))
+    .filter(Boolean);
+  const localTileClass = (Array.isArray(localPayload?.results) ? localPayload.results : [])
+    .slice(0, 3)
+    .map((item) => textValue(item.title))
+    .filter(Boolean);
+
   if (!result) {
-    // Worker API returns the database enum as "tile_panel" (snake_case).
-    // Accept both forms so a valid candidate is never silently discarded.
-    const objectType = String(candidate?.objectType || candidate?.object_type || "")
-      .toLowerCase()
-      .replace(/-/g, "_");
-    const documentedPanel = ["tile_panel", "panel", "tilepanel"].includes(objectType);
-    const periodLabel = textValue(candidate?.period?.label);
-    const periodIsSourceDated = candidate?.period?.status === "source-stated" && Boolean(periodLabel);
-    const periodValue = documentedPanel && periodLabel
-      ? (isTr
-        ? (periodIsSourceDated ? periodLabel + " · katalog kaynağında tarihlendirilmiş" : "En yakın katalog eşleşmesi: " + periodLabel + " · kesin tarihlendirme değil")
-        : (periodIsSourceDated ? periodLabel + " · dated in the catalogue source" : "Closest catalogue match: " + periodLabel + " · not a confirmed date"))
-      : (isTr ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.");
-    const motifValues = documentedPanel
-      ? (Array.isArray(candidate.motifs) ? candidate.motifs : []).map(textValue).filter(Boolean).slice(0, 5)
+    let periodValue;
+    if (documentedPanel && sourceDatedPeriod) {
+      periodValue = isTr
+        ? sourceDatedPeriod + " · en yakın katalog kaydı; aynı eser olduğu doğrulanmadı"
+        : sourceDatedPeriod + " · closest catalogue record; same-object identity is unverified";
+    } else {
+      periodValue = isTr
+        ? "Kesin yüzyıl görselden belirlenemiyor; bu fotoğrafla doğrulanmış aynı pano kaydı bulunamadı."
+        : "The exact century cannot be established visually; no source-verified record of this same panel was matched.";
+    }
+
+    const candidateMotifs = documentedPanel && Array.isArray(candidate?.motifs)
+      ? candidate.motifs.map(textValue).filter(Boolean).slice(0, 5)
       : [];
-    const motifFallback = documentedPanel
-      ? (isTr ? "Bu pano için motif kaydı bulunmuyor." : "No motif details are recorded for this panel.")
-      : (isTr ? "Katalogda doğrulanmış bir görsel eşleşme bulunamadı." : "No verified visual match was found in the catalogue.");
-    const materialValue = documentedPanel
+    const motifSuggestions = candidateMotifs.length ? candidateMotifs : localMotifs;
+    const motifValue = motifSuggestions.length
       ? (isTr
-        ? "Sırlı seramik çini. Hamur bileşimi katalog kaydında belirtilmemiş."
-        : "Glazed ceramic tile. The ceramic body composition is not specified in the catalogue.")
-      : (isTr
-        ? "Fotoğraftan seramik hamurunun bileşimi belirlenemez."
-        : "The ceramic body composition cannot be determined from the photograph.");
+        ? (candidateMotifs.length ? motifSuggestions.join(" · ") : "Görsel motif önerileri: " + motifSuggestions.join(" · ") + " · otomatik görsel okuma, kesin teşhis değil")
+        : (candidateMotifs.length ? motifSuggestions.join(" · ") : "Visual motif suggestions: " + motifSuggestions.join(" · ") + " · on-device visual reading, not a verified identification"))
+      : (isTr ? "Belirgin motif güvenilir biçimde seçilemedi." : "No motif could be identified reliably.");
+
+    const materialValue = isTr
+      ? "Sırlı seramik çini. Hamurun kesin bileşimi ve üretim tekniği fotoğraftan belirlenemez."
+      : "Glazed ceramic tile. The exact body composition and production technique cannot be established from the photograph.";
 
     result = {
       period: { tr: periodValue, en: periodValue },
-      motifs: {
-        tr: motifValues.length ? motifValues : [motifFallback],
-        en: motifValues.length ? motifValues : [motifFallback]
-      },
+      motifs: { tr: [motifValue], en: [motifValue] },
       material: { tr: materialValue, en: materialValue }
     };
   }
 
   const period = textValue(result.period) ||
     (isTr ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.");
-  const motifsRaw = result.motifs?.[state.language] || result.motifs?.tr || result.motifs?.en || [];
+  const motifsRaw = result.motifs?.[state.language] || result.motifs?.en || result.motifs?.tr || [];
   const motifs = Array.isArray(motifsRaw)
     ? motifsRaw.filter(Boolean).join(" · ")
     : String(motifsRaw || (isTr ? "Belirgin motif seçilemedi." : "No distinct motif identified."));
   const material = textValue(result.material) ||
     (isTr
-      ? "Sırlı seramik çini. Hamur bileşimi fotoğraftan belirlenemez."
-      : "Glazed ceramic tile. The body composition cannot be determined from the photograph.");
+      ? "Sırlı seramik çini. Hamurun kesin bileşimi fotoğraftan belirlenemez."
+      : "Glazed ceramic tile. The exact body composition cannot be established from the photograph.");
 
   const fields = [
     { label: isTr ? "DÖNEM" : "PERIOD", value: period },
@@ -1137,8 +1148,15 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
     const note = document.createElement("p");
     note.className = "match-description";
     note.textContent = isTr
-      ? "Gelişmiş görsel yorumlama servisi henüz etkin değil. Katalog eşleştirmesi tamamlandığında bilgiler burada genişletilecek."
-      : "The advanced visual interpretation service is not active yet. These results will be expanded when catalogue matching is available.";
+      ? "Katalogdaki iki özel pano kaydı bu fotoğrafla aynı eser olarak doğrulanmadı. Motif alanında cihazdaki görsel modelin önerileri gösteriliyor."
+      : "Neither of the two individually documented catalogue panels was verified as the same object in this photograph. The motif field shows suggestions from the on-device visual model.";
+    host.append(note);
+  } else if (!analysisPayload?.ok && candidate && localTileClass.length) {
+    const note = document.createElement("p");
+    note.className = "match-description";
+    note.textContent = isTr
+      ? "Görsel sınıflandırma: " + localTileClass.join(" · ") + " · bu etiketler kesin eser teşhisi değildir."
+      : "Visual classification: " + localTileClass.join(" · ") + " · these labels are not a verified object identification.";
     host.append(note);
   }
 }
