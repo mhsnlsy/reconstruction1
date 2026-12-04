@@ -1,4 +1,4 @@
-import { analyzeTileLocally } from "./local-ai.js?v=20261204-bilingual-1";
+import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
@@ -1043,179 +1043,111 @@ function renderMatchResults(localPayload, matchPayload) {
   host.innerHTML = "";
   host.hidden = false;
 
-  const localResults = localPayload?.results || [];
-  if (localResults.length) {
-    const localSection = document.createElement("section");
-    localSection.className = "local-observation";
-    const title = document.createElement("strong");
-    title.textContent = state.language === "tr"
-      ? "GENEL GÖRSEL İPUÇLARI · TEKİL ÇİNİ TEŞHİSİ DEĞİL"
-      : "GENERAL VISUAL CUES · NOT A TILE IDENTIFICATION";
-    const note = document.createElement("p");
-    note.className = "match-description";
-    note.textContent = state.language === "tr"
-      ? "Model fotoğrafı yalnızca geniş görsel kategorilerle karşılaştırır. En üst sırayı kesin sonuç olarak yorumlamayın."
-      : "The model compares the photo with broad visual categories. The top-ranked cue is not a verified result.";
-    localSection.append(title, note);
-    localResults.slice(0, 3).forEach((item) => {
-      const row = document.createElement("p");
-      row.className = "local-cue";
-      const name = document.createElement("b");
-      name.textContent = textValue(item.title);
-      const detail = document.createElement("span");
-      detail.textContent = " · " + textValue(item.detail);
-      const score = document.createElement("small");
-      score.textContent = Number.isFinite(item.similarity)
-        ? " · " + (state.language === "tr" ? "benzerlik " : "similarity ") + item.similarity.toFixed(3)
-        : "";
-      row.append(name, detail, score);
-      localSection.append(row);
-    });
-    host.append(localSection);
-  }
+  const isTr = state.language === "tr";
+  const candidates = Array.isArray(matchPayload?.candidates) ? matchPayload.candidates : [];
+  const roomPick = pickRoomGuide(candidates);
+  const best = candidates[0] || null;
 
-  if (!matchPayload?.candidates?.length) {
-    const empty = document.createElement("div");
-    empty.className = "match-no-reference";
-    const message = document.createElement("p");
-    const unavailable = matchPayload?.error === "visual_index_not_ready";
-    const failed = matchPayload?.error === "match_request_failed";
-    message.textContent = unavailable
-      ? (state.language === "tr"
-        ? "Özel çini referans dizini henüz oluşturulmadı. İlk eşleştirme dizini hazır olduğunda bu bölüm otomatik çalışacak."
-        : "The private tile reference index has not been built yet. Matching will work once the initial index is ready.")
-      : failed
-        ? (state.language === "tr"
-          ? "Görsel karşılaştırma servisine ulaşılamadı: " + (matchPayload.detail || "Bağlantıyı kontrol edin.")
-          : "The visual matching service is unavailable: " + (matchPayload.detail || "Check the connection."))
-        : (state.language === "tr"
-          ? "Arşivde karşılaştırılabilecek bir görsel bulunamadı. Daha yakından, mümkün olduğunca dik açıdan yeni fotoğraf deneyin."
-          : "No comparable archive image was found. Try a closer photograph, taken as straight-on as possible.");
-    empty.append(message);
-    host.append(empty);
-    return;
-  }
-
-  // Room-level predictions are withheld until matching thresholds are calibrated.
-  const roomPick = null;
-
-  const heading = document.createElement("strong");
-  heading.className = "match-results-heading";
-  heading.textContent = state.language === "tr"
-    ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
-    : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE";
-  host.append(heading);
-
-  matchPayload.candidates.slice(0, 4).forEach((candidate, index) => {
-    const card = document.createElement("article");
-    card.className = "match-candidate" + (index === 0 ? " match-primary" : "");
-    const order = document.createElement("small");
-    order.className = "match-order";
-    order.textContent = (index === 0
-      ? (state.language === "tr" ? "EN YAKIN GÖRSEL KAYIT" : "CLOSEST VISUAL RECORD")
-      : (state.language === "tr" ? "ALTERNATİF " + (index + 1) : "ALTERNATIVE " + (index + 1))) +
-      (Number.isFinite(candidate.similarity) ? " · " +
-        (state.language === "tr" ? "kozinüs benzerliği " : "cosine similarity ") +
-        candidate.similarity.toFixed(3) : "");
-
-    const recordType = document.createElement("small");
-    recordType.className = "match-record-type";
-    recordType.textContent = candidate.objectType === "tile-panel"
-      ? (state.language === "tr" ? "KATALOGLANMIŞ ÇİNİ PANO" : "CATALOGUED TILE PANEL")
-      : (state.language === "tr" ? "KAYNAK FOTOĞRAFI · GÖRSEL REFERANS" : "SOURCE PHOTOGRAPH · VISUAL REFERENCE");
-
-    const title = document.createElement("h3");
-    title.textContent = textValue(candidate.title) ||
-      (state.language === "tr" ? "Başlıksız kaynak fotoğrafı" : "Untitled source photograph");
-
-    const candidateTitle = textValue(candidate.title);
-    const placeParts = [
-      textValue(candidate.location?.room),
-      textValue(candidate.location?.detail)
-    ].filter(Boolean);
-    const place = document.createElement("p");
-    place.className = "match-location";
-    const placeText = placeParts.join(" · ");
-    place.textContent = placeText === candidateTitle ? "" : placeText;
-
-    const facts = document.createElement("div");
-    facts.className = "match-facts";
-    appendMatchFact(facts,
-      state.language === "tr" ? "DÖNEM" : "PERIOD",
-      candidate.period?.label || candidate.period?.manufactureDate);
-    appendMatchFact(facts,
-      state.language === "tr" ? "TEKNİK" : "TECHNIQUE",
-      textValue(candidate.technique));
-    appendMatchFact(facts,
-      state.language === "tr" ? "ÜRETİM YERİ" : "PRODUCTION PLACE",
-      candidate.productionPlace?.status === "uncertain"
-        ? (state.language === "tr" ? "Olası atıf · kesinleşmemiş" : "Possible attribution · unconfirmed")
-        : textValue(candidate.productionPlace));
-    appendMatchFact(facts,
-      state.language === "tr" ? "ÖLÇÜ" : "DIMENSIONS",
-      candidate.dimensionsCm
-        ? candidate.dimensionsCm.width + " × " + candidate.dimensionsCm.height + " cm"
-        : "");
-
-    const motifs = (candidate.motifs || []).map(textValue).filter(Boolean);
-    const subjects = (candidate.subjects || []).map(textValue).filter(Boolean);
-    const palette = (candidate.palette || []).map(textValue).filter(Boolean);
-    const addLine = (label, values) => {
-      if (!values.length) return;
-      const p = document.createElement("p");
-      p.className = "match-description";
-      const strong = document.createElement("b");
-      strong.textContent = label + ": ";
-      p.append(strong, document.createTextNode(values.join(", ")));
-      card.append(p);
-    };
-    addLine(state.language === "tr" ? "Tasvir" : "Depiction", subjects.slice(0, 4));
-    addLine(state.language === "tr" ? "Motifler" : "Motifs", motifs.slice(0, 5));
-    addLine(state.language === "tr" ? "Renkler" : "Colours", palette.slice(0, 6));
-
-    if (candidate.objectType === "tile-panel" && candidate.condition && state.language === "tr") {
-      const condition = document.createElement("p");
-      condition.className = "match-description match-condition";
-      const label = document.createElement("b");
-      label.textContent = (state.language === "tr" ? "Durum: " : "Condition: ");
-      condition.append(label, document.createTextNode(candidate.condition));
-      card.append(condition);
+  const periodLabel = (() => {
+    if (roomPick?.status === "likely" && guideText(roomPick.guide?.period)) {
+      return guideText(roomPick.guide.period);
     }
 
-    const note = document.createElement("small");
-    note.className = "match-evidence-note";
-    note.textContent = candidate.objectType === "tile-panel"
-      ? (state.language === "tr"
-        ? "Belgelenmiş pano kaydı. Tarih, teknik ve diğer bilgiler kaynak kaydıyla ilişkilidir."
-        : "Documented tile-panel record. Dating, technique and other details are linked to the source record.")
-      : (state.language === "tr"
-        ? "Bu eşleşme kaynak fotoğrafına aittir. Tekil çini panosunun kimliğini veya tarihini tek başına doğrulamaz."
-        : "This is a source-photograph match. It does not by itself verify the identity or date of an individual tile panel.");
+    const votes = new Map();
+    candidates.slice(0, 5).forEach((candidate, index) => {
+      const period = candidate?.period;
+      if (!period?.label || period.status !== "source-stated") return;
+      const key = String(period.label).trim();
+      if (!key) return;
+      const entry = votes.get(key) || { count: 0, weight: 0 };
+      entry.count += 1;
+      entry.weight += Number.isFinite(candidate.similarity) ? Math.max(0.01, candidate.similarity) : 1 / (index + 1);
+      votes.set(key, entry);
+    });
+    const ranked = [...votes.entries()].sort((a, b) => b[1].weight - a[1].weight);
+    if (ranked.length && ranked[0][1].count >= 2) return ranked[0][0];
+    return isTr ? "Belirlenemedi" : "Could not be determined";
+  })();
 
-    card.append(order, recordType, title);
-    if (place.textContent) card.append(place);
-    const provenance = document.createElement("p");
-    provenance.className = "match-description match-provenance";
-    const provenanceParts = [
-      candidate.source?.id,
-      candidate.source?.title,
-      candidate.source?.pdfPage ? (state.language === "tr" ? "PDF s. " : "PDF p. ") + candidate.source.pdfPage : "",
-      candidate.source?.printedPage ? (state.language === "tr" ? "Basılı s. " : "Printed p. ") + candidate.source.printedPage : "",
-      candidate.assetId
-    ].filter(Boolean);
-    provenance.textContent = provenanceParts.join(" · ");
-    if (provenanceParts.length) card.append(provenance);
-    if (facts.childElementCount) card.append(facts);
-    card.append(note);
-    host.append(card);
+  const motifValues = (() => {
+    const counts = new Map();
+    candidates.slice(0, 5).forEach((candidate) => {
+      (candidate?.motifs || []).map(textFor).filter(Boolean).forEach((motif) => {
+        const key = motif.trim();
+        const entry = counts.get(key) || { count: 0 };
+        entry.count += 1;
+        counts.set(key, entry);
+      });
+    });
+    const repeated = [...counts.entries()]
+      .filter((entry) => entry[1].count >= 2)
+      .sort((a, b) => b[1].count - a[1].count)
+      .map((entry) => entry[0])
+      .slice(0, 4);
+    if (repeated.length) return repeated;
+
+    const local = Array.isArray(localPayload?.motifResults) ? localPayload.motifResults : [];
+    if (local.length) {
+      const topScore = Number(local[0].similarity);
+      return local
+        .filter((item) => Number.isFinite(item.similarity) &&
+          item.similarity >= Math.max(0.15, topScore - 0.035))
+        .slice(0, 4)
+        .map((item) => textFor(item.title))
+        .filter(Boolean);
+    }
+
+    const broad = (localPayload?.results || [])
+      .filter((item) => ["floral", "calligraphy", "geometric", "figurative-panel"].includes(item.id))
+      .slice(0, 2)
+      .map((item) => item.id === "floral" ? (isTr ? "Bitkisel bezeme" : "Floral ornament")
+        : item.id === "calligraphy" ? (isTr ? "Hat yazısı" : "Calligraphy")
+        : item.id === "geometric" ? (isTr ? "Geometrik bezeme" : "Geometric ornament")
+        : (isTr ? "Mimari tasvir" : "Architectural depiction"));
+    return broad;
+  })();
+
+  const period = periodLabel;
+  const motifs = motifValues.length
+    ? motifValues.join(", ")
+    : (isTr ? "Belirlenemedi" : "Could not be determined");
+
+  const technique = best?.technique ? textFor(best.technique) :
+    (roomPick?.status === "likely" ? guideText(roomPick.guide?.technique) : "");
+  let material;
+  if (/sır\s*altı|sıraltı|underglaze/i.test(technique)) {
+    material = isTr
+      ? "Sırlı seramik çini · sıraltı bezeme"
+      : "Glazed ceramic tile · underglaze decoration";
+  } else if (/iznik|kütahya|ceramic|çini|tile/i.test(technique)) {
+    material = isTr ? "Sırlı seramik çini" : "Glazed ceramic tile";
+  } else {
+    material = isTr
+      ? "Seramik çini · hamur bileşimi fotoğraftan belirlenemiyor"
+      : "Ceramic tile · body composition cannot be identified from the photograph";
+  }
+
+  const facts = [
+    { label: isTr ? "DÖNEM" : "PERIOD", value: period },
+    { label: isTr ? "MOTİF" : "MOTIF", value: motifs },
+    { label: isTr ? "MATERYAL" : "MATERIAL", value: material }
+  ];
+
+  const section = document.createElement("section");
+  section.className = "tile-reading";
+  facts.forEach((fact) => {
+    const row = document.createElement("div");
+    row.className = "tile-reading-row";
+    const label = document.createElement("span");
+    label.className = "tile-reading-label";
+    label.textContent = fact.label;
+    const value = document.createElement("strong");
+    value.className = "tile-reading-value";
+    value.textContent = fact.value;
+    row.append(label, value);
+    section.append(row);
   });
-
-  const caution = document.createElement("p");
-  caution.className = "match-note";
-  caution.textContent = state.language === "tr"
-    ? "Kozinüs benzerliği fotoğrafın arşiv vektörlerine göre sırasını gösterir; doğruluk veya güven yüzdesi değildir. Eşikler gerçek test fotoğraflarıyla henüz kalibre edilmediği için sistem mekânı ya da eseri kesin olarak tahmin etmez."
-    : "Cosine similarity ranks the photo against archive vectors; it is not accuracy or confidence. Thresholds are not yet calibrated on real test photos, so the system does not claim a verified object or room.";
-  host.append(caution);
+  host.append(section);
 }
 
 async function identifyPhoto() {
