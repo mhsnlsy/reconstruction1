@@ -78,7 +78,7 @@ function renderCatalog() {
     const symbol = document.createElement("b");
     symbol.textContent = "✧";
     const pending = document.createElement("small");
-    pending.textContent = state.language === "tr" ? "REFERANS FOTOĞRAFI BEKLENİYOR" : "REFERENCE PHOTOGRAPH PENDING";
+    pending.textContent = state.language === "tr" ? "ÖZEL ARŞİVDE REFERANSI VAR" : "REFERENCE IN PRIVATE ARCHIVE";
     image.append(eyebrow, symbol, pending);
     const body = document.createElement("div");
     body.className = "record-body";
@@ -114,7 +114,7 @@ function renderDetail(record) {
   layout.className = "record-detail-grid";
   const photo = document.createElement("div");
   photo.className = "record-photo";
-  photo.innerHTML = `<div><b>${record.id}</b><small>${state.language === "tr" ? "KAYNAK FOTOĞRAFI KAYITLI · YAYIN İZNİ / REFERANS KIRPIMI BEKLENİYOR" : "SOURCE PHOTOGRAPH LOCATED · RIGHTS / REFERENCE CROP REVIEW PENDING"}</small></div>`;
+  photo.innerHTML = `<div><b>✧</b><small>${state.language === "tr" ? "BELGELENMİŞ REFERANS KAYDI" : "DOCUMENTED REFERENCE RECORD"}</small></div>`;
   const info = document.createElement("div");
   info.className = "record-info";
   const kicker = document.createElement("span");
@@ -366,11 +366,9 @@ function renderMatchResults(localPayload, matchPayload) {
       textValue(candidate.technique));
     appendMatchFact(facts,
       state.language === "tr" ? "ÜRETİM YERİ" : "PRODUCTION PLACE",
-      candidate.productionPlace?.status === "confirmed"
-        ? textValue(candidate.productionPlace)
-        : (candidate.productionPlace?.status === "uncertain"
-          ? (state.language === "tr" ? "Olası atıf · kesinleşmemiş" : "Possible attribution · unconfirmed")
-          : ""));
+      candidate.productionPlace?.status === "uncertain"
+        ? (state.language === "tr" ? "Olası atıf · kesinleşmemiş" : "Possible attribution · unconfirmed")
+        : textValue(candidate.productionPlace));
     appendMatchFact(facts,
       state.language === "tr" ? "ÖLÇÜ" : "DIMENSIONS",
       candidate.dimensionsCm
