@@ -2,9 +2,9 @@ import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "tr", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
 
-const LANGUAGE_KEY = "topkapi-tiles-language";
+const LANGUAGE_KEY = "topkapi-tiles-language-v2";
 
 function savedLanguage() {
   try {
@@ -873,33 +873,30 @@ function renderApiStatus() {
   let label;
   if (state.localAiState === "loading") {
     label = isTr
-      ? "Görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir"
-      : "Preparing the visual model · first use downloads about 55–60 MB";
+      ? "Görsel eşleştirme modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB"
+      : "Preparing the visual matching model · about 55–60 MB on first use";
   } else if (state.localAiState === "error") {
     label = isTr
-      ? "Yerel eşleştirme modeli yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin"
-      : "Local matching model could not be loaded · check connectivity and browser support";
+      ? "Yerel görsel eşleştirme modeli yüklenemedi"
+      : "The local visual matching model could not be loaded";
+  } else if (!state.analysisServiceReady && state.visualIndexReady) {
+    label = isTr
+      ? "Katalog görsel eşleştirmesi kullanılabilir · ayrıntılı dönem ve motif analizi beklemede"
+      : "Catalogue image matching is available · detailed period and motif analysis is pending";
   } else if (!state.analysisServiceReady) {
     label = isTr
-      ? "Dönem, motif ve materyal analiz servisi henüz yayımlanmadı"
-      : "Period, motif and material analysis service is not deployed yet";
+      ? "Katalog ve kamera kullanılabilir · gelişmiş görsel analiz servisi beklemede"
+      : "Catalogue and camera are available · advanced visual analysis is pending";
   } else if (state.localAiState === "ready") {
-    label = state.visualIndexReady
-      ? (isTr
-        ? "Analiz hazır · " + state.visualReferenceCount + " özel referans · fotoğraf arşivlenmez"
-        : "Analysis ready · " + state.visualReferenceCount + " private references · photo is not archived")
-      : (isTr
-        ? "Analiz hazır · görsel karşılaştırma arşivi henüz kurulmadı"
-        : "Analysis ready · visual comparison archive is not built yet");
+    label = isTr
+      ? "Görsel analiz hazır · fotoğraf arşivlenmez"
+      : "Visual analysis ready · photographs are not archived";
   } else {
-    label = state.visualIndexReady
-      ? (isTr
-        ? "Çini analizi hazır · fotoğraf analiz sonrası arşivlenmez"
-        : "Tile analysis ready · photographs are not archived after analysis")
-      : (isTr
-        ? "Çini analizi hazır · ilk kullanımda yerel eşleştirme modeli indirilir"
-        : "Tile analysis ready · the local matching model downloads on first use");
+    label = isTr
+      ? "Çini taraması hazır"
+      : "Tile scanner ready";
   }
+
   const service = $("#service-status");
   const api = $("#api-status");
   clearBilingualText(service);
@@ -907,8 +904,10 @@ function renderApiStatus() {
   if (service) service.textContent = label;
   if (api) api.textContent = label;
   const scanButton = $("#identify-photo");
+  // Keep the existing camera and catalogue-match flow usable even while the
+  // new vision endpoint is not deployed. The analysis response has a fallback.
   if (scanButton) scanButton.disabled =
-    !state.currentPhotoData || state.localAiState === "loading" || !state.analysisServiceReady;
+    !state.currentPhotoData || state.localAiState === "loading";
 }
 
 function textValue(value) {
@@ -1052,39 +1051,63 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   host.innerHTML = "";
   host.hidden = false;
 
-  if (!analysisPayload?.ok || !analysisPayload.analysis) {
-    const message = document.createElement("p");
-    message.className = "match-no-reference";
-    message.textContent = state.language === "tr"
-      ? "Çini analizi şu anda tamamlanamadı. Fotoğrafı daha net ve karşıdan çekerek yeniden deneyin."
-      : "Tile analysis could not be completed. Try again with a clearer, straight-on photograph.";
-    host.append(message);
-    return;
-  }
+  const isTr = state.language === "tr";
+  const candidate = matchPayload?.candidates?.[0] || null;
+  let result = analysisPayload?.ok ? analysisPayload.analysis : null;
 
-  const result = analysisPayload.analysis;
-  const valueForLanguage = (value) => {
+  const textValue = (value) => {
     if (typeof value === "string") return value;
     return value?.[state.language] || value?.tr || value?.en || "";
   };
-  const motifs = result.motifs?.[state.language] || result.motifs?.tr || result.motifs?.en || [];
-  const motifText = Array.isArray(motifs) ? motifs.filter(Boolean).join(" · ") : String(motifs || "");
+
+  // Compatibility path: the older API returns source-linked candidates even
+  // when /api/analyze is not yet deployed.
+  if (!result) {
+    const documentedPanel = candidate?.objectType === "tile-panel";
+    const periodValue = documentedPanel && candidate.period?.label
+      ? (isTr
+        ? "Katalogdaki en yakın pano: " + textValue(candidate.title) + " · " +
+          textValue(candidate.period.label) + " (eşleşme kesin teşhis değildir)"
+        : "Closest catalogue panel: " + textValue(candidate.title) + " · " +
+          textValue(candidate.period.label) + " (not a verified identification)")
+      : (isTr ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.");
+    const motifValues = documentedPanel
+      ? (candidate.motifs || []).map(textValue).filter(Boolean).slice(0, 5)
+      : [];
+    const technique = documentedPanel ? textValue(candidate.technique) : "";
+    const materialValue = technique
+      ? (isTr
+        ? "Katalog kaydındaki teknik: " + technique + ". Hamur bileşimi belgelenmemiş."
+        : "Catalogue-recorded technique: " + technique + ". The body composition is not documented.")
+      : (isTr
+        ? "Sırlı seramik çini. Hamur bileşimi fotoğraftan belirlenemez."
+        : "Glazed ceramic tile. The body composition cannot be determined from the photograph.");
+
+    result = {
+      period: { tr: periodValue, en: periodValue },
+      motifs: {
+        tr: motifValues.length ? motifValues : ["Bu fotoğrafta belirgin motif henüz doğrulanamadı."],
+        en: motifValues.length ? motifValues : ["No distinct motif has been verified in this photograph."]
+      },
+      material: { tr: materialValue, en: materialValue }
+    };
+  }
+
+  const period = textValue(result.period) ||
+    (isTr ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.");
+  const motifsRaw = result.motifs?.[state.language] || result.motifs?.tr || result.motifs?.en || [];
+  const motifs = Array.isArray(motifsRaw)
+    ? motifsRaw.filter(Boolean).join(" · ")
+    : String(motifsRaw || (isTr ? "Belirgin motif seçilemedi." : "No distinct motif identified."));
+  const material = textValue(result.material) ||
+    (isTr
+      ? "Sırlı seramik çini. Hamur bileşimi fotoğraftan belirlenemez."
+      : "Glazed ceramic tile. The body composition cannot be determined from the photograph.");
 
   const fields = [
-    {
-      label: state.language === "tr" ? "DÖNEM" : "PERIOD",
-      value: valueForLanguage(result.period) || (state.language === "tr" ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.")
-    },
-    {
-      label: state.language === "tr" ? "MOTİFLER" : "MOTIFS",
-      value: motifText || (state.language === "tr" ? "Belirgin motif seçilemedi." : "No distinct motif could be identified.")
-    },
-    {
-      label: state.language === "tr" ? "MATERYAL" : "MATERIAL",
-      value: valueForLanguage(result.material) || (state.language === "tr"
-        ? "Sırlı seramik çini; hamur bileşimi fotoğraftan belirlenemez."
-        : "Glazed ceramic tile; the body composition cannot be determined from the photograph.")
-    }
+    { label: isTr ? "DÖNEM" : "PERIOD", value: period },
+    { label: isTr ? "MOTİFLER" : "MOTIFS", value: motifs },
+    { label: isTr ? "MATERYAL" : "MATERIAL", value: material }
   ];
 
   const reading = document.createElement("div");
@@ -1102,6 +1125,15 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
     reading.append(row);
   });
   host.append(reading);
+
+  if (!analysisPayload?.ok && !candidate) {
+    const note = document.createElement("p");
+    note.className = "match-description";
+    note.textContent = isTr
+      ? "Gelişmiş görsel yorumlama servisi henüz etkin değil. Katalog eşleştirmesi tamamlandığında bilgiler burada genişletilecek."
+      : "The advanced visual interpretation service is not active yet. These results will be expanded when catalogue matching is available.";
+    host.append(note);
+  }
 }
 
 async function identifyPhoto() {
@@ -1225,8 +1257,31 @@ async function init() {
   $("#catalog-search").addEventListener("input", renderCatalog);
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
-  applyLanguage(savedLanguage() || "en");
+  applyLanguage(savedLanguage() || "tr");
   refreshVisualIndexStatus();
-  // The detailed reference catalogue stays available to curators, not visitor scan sessions.
+
+  // Restore the original visitor catalogue and room-guide data.
+  await loadReferenceIndex();
+  await loadRoomGuides();
+  try {
+    const response = await fetch("./data/catalog.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("catalogue_http_" + response.status);
+    const catalog = await response.json();
+    state.records = Array.isArray(catalog.records) ? catalog.records : [];
+    fillRoomFilter();
+    renderCatalog();
+  } catch (error) {
+    const grid = $("#panel-grid");
+    if (grid) {
+      grid.innerHTML = "";
+      const message = document.createElement("div");
+      message.className = "no-results";
+      message.textContent = state.language === "tr"
+        ? "Çini kataloğu yüklenemedi. Sayfayı yenileyip yeniden deneyin."
+        : "The tile catalogue could not be loaded. Refresh the page and try again.";
+      grid.append(message);
+    }
+  }
 }
+
 init();
