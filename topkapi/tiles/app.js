@@ -65,7 +65,8 @@ function renderCatalog() {
   for (const record of panels) {
     const card = document.createElement("article");
     card.className = "tile-record catalogue-row" + (state.activeRecord?.id === record.id ? " active" : "");
-    card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", textFor(record.title));
+    card.setAttribute("aria-label", textFor(record.title));
+    card.dataset.recordId = record.id;
     const body = document.createElement("button"); body.type = "button"; body.className = "record-body catalogue-card-toggle";
     const top = document.createElement("div"); top.className = "catalogue-row-top";
     const id = document.createElement("span"); id.className = "record-number"; id.textContent = record.id;
@@ -91,7 +92,8 @@ function renderCatalog() {
   for (const guide of guides) {
     const card = document.createElement("article");
     card.className = "tile-record catalogue-row room-catalogue-row" + (state.activeRoomGuide?.id === guide.id ? " active" : "");
-    card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", textFor(guide.name));
+    card.setAttribute("aria-label", textFor(guide.name));
+    card.dataset.guideId = guide.id;
     const body = document.createElement("div"); body.className = "record-body";
     const top = document.createElement("div"); top.className = "catalogue-row-top";
     const tag = document.createElement("span"); tag.className = "catalogue-tag room-tag";
@@ -214,7 +216,7 @@ function closeOtherCatalogueCards(exceptCard) {
 }
 
 function renderDetail(record) {
-  const card = document.querySelector('#panel-grid .catalogue-row[aria-label="' + CSS.escape(textFor(record.title)) + '"]');
+  const card = [...document.querySelectorAll("#panel-grid .catalogue-row")].find((node) => node.dataset.recordId === record.id);
   if (!card) return;
   const expanded = card.getAttribute("aria-expanded") === "true";
   closeOtherCatalogueCards(card);
@@ -232,7 +234,7 @@ function renderDetail(record) {
 
 function renderRoomDetail(guide) {
   const card = [...document.querySelectorAll("#room-guide-grid .catalogue-row")].find((node) =>
-    node.querySelector(".record-body h3")?.textContent === textFor(guide.name)
+    node.dataset.guideId === guide.id
   );
   if (!card) return;
   const expanded = card.getAttribute("aria-expanded") === "true";
