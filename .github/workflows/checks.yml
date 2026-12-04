@@ -1,0 +1,23 @@
+name: Checks
+
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: topkapi/tiles/tests/package-lock.json
+      - name: Install test dependencies
+        working-directory: topkapi/tiles/tests
+        run: npm ci --no-audit --no-fund
+      - name: Run checks
+        working-directory: topkapi/tiles/tests
+        run: npm test

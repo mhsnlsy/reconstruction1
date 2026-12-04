@@ -1,0 +1,31 @@
+name: Worker health watch
+
+# Pings the live tile API every 6 hours. A failing run sends GitHub's normal
+# "workflow failed" e-mail, so a broken Worker is noticed without anyone checking.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check /api/health
+        run: |
+          set -euo pipefail
+          body=$(curl -fsS --retry 3 --retry-delay 10 -m 30 https://topkapi-tile-api.muhsin-ulusoy.workers.dev/api/health)
+          echo "$body" | python3 -c '
+          import json,sys
+          h=json.load(sys.stdin)
+          problems=[]
+          if h.get("ok") is not True: problems.append("health ok flag is not true")
+          if not h.get("mobileClipMatchingReady"): problems.append("MobileCLIP matching not ready")
+          if not h.get("tileBatchImportReady"): problems.append("batch import not ready")
+          n=h.get("privateVisualReferenceCount",0)
+          if n<326: problems.append(f"reference count dropped to {n} (expected >= 326)")
+          print("references:",n)
+          if problems:
+              print("PROBLEMS:", "; ".join(problems)); sys.exit(1)
+          print("healthy")'
