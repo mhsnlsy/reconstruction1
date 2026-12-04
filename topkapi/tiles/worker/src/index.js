@@ -869,6 +869,383 @@ async function handleOriginalPdfStatus(request, env) {
   }
 }
 
+
+const SOURCE_TEXT_MAX_BYTES = 5 * 1024 * 1024;
+const SOURCE_TEXT_MAX_PAGES_PER_BATCH = 30;
+
+async function ensureSourceTextTables(env) {
+  await env.DB.prepare(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS source_text_fts USING fts5(" +
+    "source_id UNINDEXED, pdf_page UNINDEXED, text_status UNINDEXED, page_text, " +
+    "tokenize='unicode61 remove_diacritics 2')"
+  ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS source_text_documents (" +
+    "source_id TEXT PRIMARY KEY REFERENCES source_documents(source_id), " +
+    "text_r2_key TEXT NOT NULL UNIQUE, text_sha256 TEXT NOT NULL, " +
+    "text_bytes INTEGER NOT NULL, expected_pages INTEGER NOT NULL, " +
+    "text_available_pages INTEGER NOT NULL, low_text_pages INTEGER NOT NULL, " +
+    "total_text_chars INTEGER NOT NULL, pdf_sha256 TEXT NOT NULL, " +
+    "indexed_pages INTEGER NOT NULL DEFAULT 0, " +
+    "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+    "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+  ).run();
+}
+
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer)).map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleStoreSourceText(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+
+  try {
+    const sourceId = (request.headers.get("X-Source-ID") || "").trim();
+    const pdfSha256 = (request.headers.get("X-PDF-SHA256") || "").trim().toLowerCase();
+    const textSha256 = (request.headers.get("X-Text-SHA256") || "").trim().toLowerCase();
+    const expectedBytes = Number(request.headers.get("X-Upload-Size") || request.headers.get("Content-Length"));
+    const expectedPages = Number(request.headers.get("X-Page-Count"));
+    const textAvailablePages = Number(request.headers.get("X-Text-Pages"));
+    const lowTextPages = Number(request.headers.get("X-Low-Text-Pages"));
+    const totalTextChars = Number(request.headers.get("X-Text-Chars"));
+
+    if (!/^[A-Z]{3}-\d{4}$/.test(sourceId) ||
+        !/^[a-f0-9]{64}$/.test(pdfSha256) ||
+        !/^[a-f0-9]{64}$/.test(textSha256) ||
+        !Number.isSafeInteger(expectedBytes) || expectedBytes <= 0 || expectedBytes > SOURCE_TEXT_MAX_BYTES ||
+        !Number.isInteger(expectedPages) || expectedPages < 1 || expectedPages > 2000 ||
+        !Number.isInteger(textAvailablePages) || !Number.isInteger(lowTextPages) ||
+        textAvailablePages + lowTextPages !== expectedPages ||
+        !Number.isSafeInteger(totalTextChars) || totalTextChars < 0) {
+      return json(request, { ok: false, error: "invalid_source_text_metadata" }, 400, env);
+    }
+    if (request.headers.get("Content-Type") !== "application/x-ndjson") {
+      return json(request, { ok: false, error: "invalid_content_type", message: "Expected application/x-ndjson." }, 415, env);
+    }
+
+    const sourcePdf = await env.DB.prepare(
+      "SELECT sha256 FROM source_documents WHERE source_id = ? AND visibility = 'private'"
+    ).bind(sourceId).first();
+    if (!sourcePdf || sourcePdf.sha256 !== pdfSha256) {
+      return json(request, { ok: false, error: "source_pdf_mismatch", message: "The original PDF hash does not match the private source document." }, 409, env);
+    }
+
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength !== expectedBytes || bytes.byteLength > SOURCE_TEXT_MAX_BYTES) {
+      return json(request, { ok: false, error: "text_archive_size_mismatch" }, 413, env);
+    }
+    const actualHash = toHex(await crypto.subtle.digest("SHA-256", bytes));
+    if (actualHash !== textSha256) {
+      return json(request, { ok: false, error: "text_archive_hash_mismatch" }, 422, env);
+    }
+
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const lines = text.split("\n").filter((line) => line.length > 0);
+    if (lines.length !== expectedPages) {
+      return json(request, { ok: false, error: "text_archive_page_count_mismatch", actualPages: lines.length, expectedPages: expectedPages }, 422, env);
+    }
+    for (const line of lines) {
+      const page = JSON.parse(line);
+      if (page.source_id !== sourceId || !Number.isInteger(page.pdf_page) ||
+          typeof page.page_text !== "string" || !["text-available", "low-text-review-needed"].includes(page.text_status)) {
+        return json(request, { ok: false, error: "invalid_text_archive_page" }, 422, env);
+      }
+    }
+
+    await ensureSourceTextTables(env);
+    const key = "derived/source-text/" + sourceId + ".jsonl";
+    const object = await env.PRIVATE_LIBRARY.put(key, bytes, {
+      httpMetadata: { contentType: "application/x-ndjson" },
+      customMetadata: {
+        sourceId: sourceId,
+        pdfSha256: pdfSha256,
+        textSha256: textSha256,
+        visibility: "private",
+        rightsStatus: "review-required"
+      }
+    });
+    if (!object || Number(object.size) !== bytes.byteLength) {
+      throw new Error("R2 stored text object size does not match.");
+    }
+
+    await env.DB.prepare(
+      "INSERT INTO source_text_documents (source_id, text_r2_key, text_sha256, text_bytes, expected_pages, " +
+      "text_available_pages, low_text_pages, total_text_chars, pdf_sha256, indexed_pages) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0) " +
+      "ON CONFLICT(source_id) DO UPDATE SET text_r2_key=excluded.text_r2_key, text_sha256=excluded.text_sha256, " +
+      "text_bytes=excluded.text_bytes, expected_pages=excluded.expected_pages, " +
+      "text_available_pages=excluded.text_available_pages, low_text_pages=excluded.low_text_pages, " +
+      "total_text_chars=excluded.total_text_chars, pdf_sha256=excluded.pdf_sha256, indexed_pages=0, " +
+      "updated_at=CURRENT_TIMESTAMP"
+    ).bind(
+      sourceId, key, textSha256, bytes.byteLength, expectedPages,
+      textAvailablePages, lowTextPages, totalTextChars, pdfSha256
+    ).run();
+
+    return json(request, {
+      ok: true, sourceId: sourceId, r2Key: key, bytes: bytes.byteLength,
+      pages: expectedPages, sha256: textSha256, visibility: "private"
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "source_text_store_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleIndexSourceText(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB) return json(request, { ok: false, error: "database_not_configured" }, 503, env);
+
+  try {
+    const raw = await request.text();
+    if (!raw || new TextEncoder().encode(raw).byteLength > 2 * 1024 * 1024) {
+      return json(request, { ok: false, error: "invalid_batch_size" }, 413, env);
+    }
+    const body = JSON.parse(raw);
+    const sourceId = String(body.source_id || "");
+    const pages = Array.isArray(body.pages) ? body.pages : [];
+    if (!/^[A-Z]{3}-\d{4}$/.test(sourceId) || !pages.length || pages.length > SOURCE_TEXT_MAX_PAGES_PER_BATCH) {
+      return json(request, { ok: false, error: "invalid_text_batch", message: "A batch must contain 1–30 pages for one source." }, 400, env);
+    }
+
+    await ensureSourceTextTables(env);
+    const document = await env.DB.prepare(
+      "SELECT expected_pages, indexed_pages FROM source_text_documents WHERE source_id = ?"
+    ).bind(sourceId).first();
+    if (!document) {
+      return json(request, { ok: false, error: "source_text_not_stored", message: "Store the verified private text archive before indexing it." }, 409, env);
+    }
+
+    const statements = [];
+    const seen = new Set();
+    for (const page of pages) {
+      const pageNumber = Number(page.pdf_page);
+      const pageText = typeof page.page_text === "string" ? page.page_text : null;
+      const pageStatus = page.text_status;
+      const textChars = Number(page.text_chars);
+      if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > Number(document.expected_pages) ||
+          pageText === null || pageText.length > 20000 ||
+          !["text-available", "low-text-review-needed"].includes(pageStatus) ||
+          !Number.isInteger(textChars) || textChars !== pageText.length ||
+          seen.has(pageNumber)) {
+        return json(request, { ok: false, error: "invalid_text_page", sourceId: sourceId, pdfPage: pageNumber }, 400, env);
+      }
+      seen.add(pageNumber);
+      statements.push(
+        env.DB.prepare("DELETE FROM source_text_fts WHERE source_id = ? AND pdf_page = ?")
+          .bind(sourceId, pageNumber),
+        env.DB.prepare(
+          "INSERT INTO source_text_fts (source_id, pdf_page, text_status, page_text) VALUES (?, ?, ?, ?)"
+        ).bind(sourceId, pageNumber, pageStatus, pageText)
+      );
+    }
+
+    await env.DB.batch(statements);
+    const count = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM source_text_fts WHERE source_id = ?"
+    ).bind(sourceId).first();
+    const indexedPages = Number(count && count.count || 0);
+    await env.DB.prepare(
+      "UPDATE source_text_documents SET indexed_pages = ?, updated_at = CURRENT_TIMESTAMP WHERE source_id = ?"
+    ).bind(indexedPages, sourceId).run();
+
+    return json(request, {
+      ok: true, sourceId: sourceId, receivedPages: pages.length, indexedPages: indexedPages,
+      expectedPages: Number(document.expected_pages)
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "source_text_index_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleSaveSourceTextManifest(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+
+  try {
+    const manifestText = await request.text();
+    if (!manifestText || new TextEncoder().encode(manifestText).byteLength > 2 * 1024 * 1024) {
+      return json(request, { ok: false, error: "invalid_manifest_size" }, 413, env);
+    }
+    const manifest = JSON.parse(manifestText);
+    if (manifest.visibility !== "private" ||
+        manifest.archive_id !== "TOPKAPI-SOURCE-TEXT-INDEX-2026-12-04" ||
+        manifest.total_documents !== 7 ||
+        !Array.isArray(manifest.documents) || manifest.documents.length !== 7) {
+      return json(request, { ok: false, error: "invalid_source_text_manifest" }, 400, env);
+    }
+    await ensureSourceTextTables(env);
+
+    const ids = new Set();
+    let verifiedPages = 0;
+    for (const doc of manifest.documents) {
+      if (ids.has(doc.source_id)) return json(request, { ok: false, error: "duplicate_source_id" }, 400, env);
+      ids.add(doc.source_id);
+      const [original, textDoc, count] = await Promise.all([
+        env.DB.prepare("SELECT sha256 FROM source_documents WHERE source_id = ? AND visibility = 'private'").bind(doc.source_id).first(),
+        env.DB.prepare("SELECT * FROM source_text_documents WHERE source_id = ?").bind(doc.source_id).first(),
+        env.DB.prepare("SELECT COUNT(*) AS count FROM source_text_fts WHERE source_id = ?").bind(doc.source_id).first()
+      ]);
+      if (!original || original.sha256 !== doc.pdf_sha256 || !textDoc ||
+          textDoc.pdf_sha256 !== doc.pdf_sha256 || textDoc.text_sha256 !== doc.text_sha256 ||
+          Number(textDoc.expected_pages) !== Number(doc.pdf_pages) ||
+          Number(count && count.count || 0) !== Number(doc.pdf_pages) ||
+          Number(textDoc.indexed_pages) !== Number(doc.pdf_pages)) {
+        return json(request, { ok: false, error: "source_text_index_incomplete", sourceId: doc.source_id }, 409, env);
+      }
+      const object = await env.PRIVATE_LIBRARY.head(textDoc.text_r2_key);
+      if (!object || Number(object.size) !== Number(textDoc.text_bytes)) {
+        return json(request, { ok: false, error: "source_text_r2_object_missing", sourceId: doc.source_id }, 409, env);
+      }
+      verifiedPages += Number(doc.pdf_pages);
+    }
+    if (ids.size !== 7 || verifiedPages !== Number(manifest.total_pages)) {
+      return json(request, { ok: false, error: "source_text_total_mismatch" }, 409, env);
+    }
+
+    const key = "manifests/topkapi-source-text-index-2026-12-04.json";
+    await env.PRIVATE_LIBRARY.put(key, manifestText, {
+      httpMetadata: { contentType: "application/json" }
+    });
+    return json(request, { ok: true, key: key, documents: 7, pages: verifiedPages }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "source_text_manifest_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleSourceTextStatus(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+  try {
+    await ensureSourceTextTables(env);
+    const [docRows, counts, manifestObject, ftsCount, lowCount] = await Promise.all([
+      env.DB.prepare(
+        "SELECT d.source_id, s.title, s.year, d.expected_pages, d.text_available_pages, d.low_text_pages, " +
+        "d.total_text_chars, d.indexed_pages, d.text_r2_key, d.text_bytes, d.pdf_sha256, d.text_sha256 " +
+        "FROM source_text_documents d JOIN sources s ON s.id = d.source_id ORDER BY s.year, d.source_id"
+      ).all(),
+      env.DB.prepare(
+        "SELECT source_id, COUNT(*) AS page_count, SUM(CASE WHEN text_status = 'low-text-review-needed' THEN 1 ELSE 0 END) AS low_text_pages " +
+        "FROM source_text_fts GROUP BY source_id ORDER BY source_id"
+      ).all(),
+      env.PRIVATE_LIBRARY.get("manifests/topkapi-source-text-index-2026-12-04.json"),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM source_text_fts").first(),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM source_text_fts WHERE text_status = 'low-text-review-needed'").first()
+    ]);
+
+    let manifest = null;
+    if (manifestObject) {
+      try { manifest = JSON.parse(await manifestObject.text()); } catch (error) { manifest = null; }
+    }
+    const documents = [];
+    let allVerified = docRows.results.length === 7;
+    let totalPages = 0;
+    let totalTextChars = 0;
+    for (const row of (docRows.results || [])) {
+      const object = await env.PRIVATE_LIBRARY.head(row.text_r2_key);
+      const fts = (counts.results || []).find((item) => item.source_id === row.source_id);
+      const pageCount = Number(fts && fts.page_count || 0);
+      const verified = Boolean(object && Number(object.size) === Number(row.text_bytes) &&
+        pageCount === Number(row.expected_pages) && Number(row.indexed_pages) === Number(row.expected_pages));
+      allVerified = allVerified && verified;
+      totalPages += pageCount;
+      totalTextChars += Number(row.total_text_chars || 0);
+      documents.push({
+        sourceId: row.source_id,
+        title: row.title,
+        year: row.year,
+        pages: Number(row.expected_pages),
+        indexedPages: Number(row.indexed_pages),
+        textAvailablePages: Number(row.text_available_pages),
+        lowTextPages: Number(row.low_text_pages),
+        textChars: Number(row.total_text_chars),
+        indexed: verified
+      });
+    }
+    const manifestMatches = Boolean(manifest && manifest.total_documents === 7 &&
+      Number(manifest.total_pages) === totalPages && documents.length === 7);
+    allVerified = allVerified && manifestMatches;
+    return json(request, {
+      ok: true,
+      allVerified: allVerified,
+      totalDocuments: documents.length,
+      totalPages: totalPages,
+      indexedPages: Number(ftsCount && ftsCount.count || 0),
+      textAvailablePages: Number(ftsCount && ftsCount.count || 0) - Number(lowCount && lowCount.count || 0),
+      lowTextPages: Number(lowCount && lowCount.count || 0),
+      totalTextChars: totalTextChars,
+      manifestPresent: Boolean(manifestObject),
+      manifestMatches: manifestMatches,
+      documents: documents,
+      note: "Search results are excerpts from private source PDFs and must be cited by PDF page. Low-text pages need separate visual/OCR review."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "source_text_status_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleSourceTextSearch(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB) return json(request, { ok: false, error: "database_not_configured" }, 503, env);
+  try {
+    await ensureSourceTextTables(env);
+    const url = new URL(request.url);
+    const q = (url.searchParams.get("q") || "").trim().slice(0, 240);
+    const sourceId = (url.searchParams.get("source") || "").trim();
+    const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit")) || 12));
+    const terms = q.normalize("NFC").match(/[\p{L}\p{N}]{2,}/gu) || [];
+    if (!terms.length) {
+      return json(request, { ok: true, query: q, total: 0, results: [], note: "Enter at least one searchable word." }, 200, env);
+    }
+    if (sourceId && !/^[A-Z]{3}-\d{4}$/.test(sourceId)) {
+      return json(request, { ok: false, error: "invalid_source_filter" }, 400, env);
+    }
+    const match = terms.slice(0, 10).map((term) => '"' + term.replaceAll('"', '""') + '"').join(" OR ");
+    const where = ["source_text_fts MATCH ?"];
+    const bindings = [match];
+    if (sourceId) {
+      where.push("source_id = ?");
+      bindings.push(sourceId);
+    }
+    const result = await env.DB.prepare(
+      "SELECT source_id, CAST(pdf_page AS INTEGER) AS pdf_page, text_status, " +
+      "snippet(source_text_fts, 3, '⟦', '⟧', ' … ', 34) AS excerpt, bm25(source_text_fts) AS score " +
+      "FROM source_text_fts WHERE " + where.join(" AND ") +
+      " ORDER BY score LIMIT ?"
+    ).bind(...bindings, limit).all();
+    return json(request, {
+      ok: true,
+      query: q,
+      total: result.results.length,
+      results: result.results || [],
+      note: "Each result cites the original PDF page. Search matches do not by themselves establish a historical attribution."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "source_text_search_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -945,7 +1322,7 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": allowed,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Cloudflare-Account-ID, X-Upload-Size, X-Content-SHA256",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Cloudflare-Account-ID, X-Upload-Size, X-Content-SHA256, X-Source-ID, X-PDF-SHA256, X-Text-SHA256, X-Page-Count, X-Text-Pages, X-Low-Text-Pages, X-Text-Chars",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin"
         }
@@ -1015,6 +1392,26 @@ export default {
 
     if (url.pathname === "/api/admin/original-pdf-status" && request.method === "GET") {
       return handleOriginalPdfStatus(request, env);
+    }
+
+    if (url.pathname === "/api/admin/store-source-text" && request.method === "POST") {
+      return handleStoreSourceText(request, env);
+    }
+
+    if (url.pathname === "/api/admin/index-source-text" && request.method === "POST") {
+      return handleIndexSourceText(request, env);
+    }
+
+    if (url.pathname === "/api/admin/save-source-text-manifest" && request.method === "POST") {
+      return handleSaveSourceTextManifest(request, env);
+    }
+
+    if (url.pathname === "/api/admin/source-text-status" && request.method === "GET") {
+      return handleSourceTextStatus(request, env);
+    }
+
+    if (url.pathname === "/api/admin/source-text-search" && request.method === "GET") {
+      return handleSourceTextSearch(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
