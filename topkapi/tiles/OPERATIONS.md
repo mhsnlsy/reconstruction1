@@ -1,7 +1,7 @@
 # İşletme ve güvence rehberi
 
 ## Otomatik güvenceler
-- **Deploy kapısı:** `main`'e her push'ta GitHub Pages deploy'undan önce `topkapi/tiles/tests` içindeki kontroller çalışır. Biri başarısız olursa site güncellenmez, eski sürüm yayında kalır.
+- **Deploy kapısı:** `main`'e her push'ta GitHub Pages ve Worker deploy'undan önce `topkapi/tiles/tests` içindeki kontroller çalışır. Biri başarısız olursa site güncellenmez, eski sürüm yayında kalır.
 - **Testler** (`cd topkapi/tiles/tests && npm ci && npm test`):
   - `static-checks.mjs`: JSON dosyaları, JS sözdizimi, HTML'in başvurduğu dosyalar, veri dosyaları arası tutarlılık (326 referans, oda rehberleri, EN+TR metinler).
   - `guide.test.mjs`: oda rehberi eşleştirme mantığı.
@@ -19,4 +19,4 @@
 ## Bilinen sınırlar
 - Otomatik tanıma "kalibre edilmemiş"; aday arama doğrulanmış kimlik tespiti değildir.
 - Brave Shields workers.dev isteklerini engelleyebilir; Chrome veya APK kullan.
-- Worker kodu değişince Cloudflare'de elle yeniden deploy gerekir.
+- Worker, `deploy-tile-worker.yml` ile main'e push'ta otomatik deploy edilir (GitHub'da `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` gizli anahtarları tanımlıysa); testler geçmeden deploy olmaz. Anahtarlar yoksa deploy atlanır ve Cloudflare panelinden elle yapılır.
