@@ -445,3 +445,276 @@ if (bulkButton) {
     loadRecords();
   });
 })();
+
+
+// Original thesis/book PDFs: three ZIP_STORED parts, streamed one document at a time.
+async function unpackStoredOriginalPdfZip(file) {
+  const MAX_BUNDLE_BYTES = 110 * 1024 * 1024;
+  const MAX_PDF_BYTES = 99_000_000;
+  if (!file || file.size <= 0 || file.size > MAX_BUNDLE_BYTES) {
+    throw new Error("Her ZIP paketi 110 MB altında olmalı.");
+  }
+
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder("utf-8");
+  const entries = new Map();
+  let offset = 0;
+
+  while (offset + 30 <= view.byteLength) {
+    const signature = view.getUint32(offset, true);
+    if (signature === 0x02014b50 || signature === 0x06054b50) break;
+    if (signature !== 0x04034b50) {
+      throw new Error(file.name + ": desteklenmeyen ZIP yapısı.");
+    }
+    const flags = view.getUint16(offset + 6, true);
+    const method = view.getUint16(offset + 8, true);
+    const compressedSize = view.getUint32(offset + 18, true);
+    const uncompressedSize = view.getUint32(offset + 22, true);
+    const nameLength = view.getUint16(offset + 26, true);
+    const extraLength = view.getUint16(offset + 28, true);
+    if ((flags & 0x08) !== 0 || method !== 0) {
+      throw new Error(file.name + ": ZIP_STORED biçiminde olmalı.");
+    }
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > view.byteLength || compressedSize !== uncompressedSize) {
+      throw new Error(file.name + ": ZIP girdisi eksik veya bozuk.");
+    }
+    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
+    if (!name.endsWith("/")) entries.set(name, { start: dataStart, end: dataEnd });
+    offset = dataEnd;
+  }
+
+  const manifestEntry = entries.get("manifest.json");
+  if (!manifestEntry) throw new Error(file.name + ": manifest.json bulunamadı.");
+  const manifest = JSON.parse(await new Blob([bytes.subarray(manifestEntry.start, manifestEntry.end)]).text());
+  if (manifest.archive_id !== "TOPKAPI-ORIGINAL-PDFS-2026-12-04" ||
+      manifest.visibility !== "private" || manifest.total_documents !== 7 ||
+      manifest.total_parts !== 3 || ![1, 2, 3].includes(manifest.bundle_part) ||
+      !Array.isArray(manifest.documents) || !manifest.documents.length) {
+    throw new Error(file.name + ": geçerli Topkapı orijinal PDF paketi değil.");
+  }
+
+  const documents = [];
+  for (const doc of manifest.documents) {
+    const entry = entries.get("pdfs/" + doc.filename);
+    if (!entry) throw new Error(file.name + ": PDF bulunamadı: " + doc.filename);
+    const size = entry.end - entry.start;
+    if (size <= 0 || size > MAX_PDF_BYTES || size !== Number(doc.size_bytes)) {
+      throw new Error(doc.source_id + ": PDF boyutu manifest ile eşleşmiyor veya 99 MB sınırını aşıyor.");
+    }
+    if (decoder.decode(bytes.subarray(entry.start, Math.min(entry.start + 5, entry.end))) !== "%PDF-") {
+      throw new Error(doc.source_id + ": PDF imzası doğrulanamadı.");
+    }
+    documents.push({ metadata: doc, range: entry });
+  }
+  return { manifest, documents, bytes };
+}
+
+(() => {
+  const uploadButton = document.querySelector("#upload-original-pdfs");
+  const verifyButton = document.querySelector("#verify-original-pdfs");
+  if (!uploadButton || !verifyButton) return;
+
+  const zipInput = document.querySelector("#original-pdf-zip");
+  const tokenField = document.querySelector("#bulk-admin-token");
+  const uploadOutput = document.querySelector("#original-pdf-upload-result");
+  const statusOutput = document.querySelector("#original-pdf-status-result");
+  const expectedIds = new Set(["DUM-2015", "TOR-2019", "URK-2022", "TOK-2022", "ULU-2023", "ORT-2008", "FRE-2016"]);
+
+  const show = (node, message) => {
+    node.hidden = false;
+    node.textContent = message;
+  };
+  const token = () => tokenField.value.trim();
+
+  uploadButton.addEventListener("click", async () => {
+    const selected = Array.from(zipInput.files || []);
+    const curatorToken = token();
+    if (selected.length !== 3 || !curatorToken) {
+      show(uploadOutput, "Üç ZIP parçasının tamamını seç ve yukarıdaki ADMIN_TOKEN alanını doldur.");
+      return;
+    }
+
+    uploadButton.disabled = true;
+    verifyButton.disabled = true;
+    uploadButton.textContent = "Orijinal belgeler aktarılıyor…";
+    uploadOutput.dataset.integrity = "";
+    show(uploadOutput, "Üç ZIP paketi sırayla açılacak; PDF'ler tek tek private R2'ye aktarılacak.");
+    const seenParts = new Set();
+    const seenSources = new Set();
+    const allDocuments = [];
+    const failures = [];
+    let uploaded = 0;
+    let totalBytes = 0;
+    let archiveMeta = null;
+
+    try {
+      for (let zipIndex = 0; zipIndex < selected.length; zipIndex++) {
+        const bundle = await unpackStoredOriginalPdfZip(selected[zipIndex]);
+        const part = Number(bundle.manifest.bundle_part);
+        if (seenParts.has(part)) throw new Error("Aynı ZIP paketi birden fazla seçilmiş: parça " + part);
+        seenParts.add(part);
+        archiveMeta = bundle.manifest;
+
+        for (const task of bundle.documents) {
+          const doc = task.metadata;
+          if (!expectedIds.has(doc.source_id) || seenSources.has(doc.source_id)) {
+            throw new Error("Kaynak kimliği beklenmeyen veya tekrarlı: " + doc.source_id);
+          }
+          seenSources.add(doc.source_id);
+          allDocuments.push(doc);
+          totalBytes += Number(doc.size_bytes);
+
+          const params = new URLSearchParams({
+            source_id: doc.source_id,
+            filename: doc.filename,
+            original_filename: doc.original_filename,
+            author: doc.author,
+            title: doc.title,
+            year: String(doc.year),
+            document_type: doc.document_type
+          });
+          if (doc.institution) params.set("institution", doc.institution);
+
+          const blob = new Blob(
+            [bundle.bytes.subarray(task.range.start, task.range.end)],
+            { type: "application/pdf" }
+          );
+
+          show(uploadOutput,
+            "Paket " + part + " / 3 · " + doc.source_id + " aktarılıyor\n" +
+            "Tamamlanan PDF: " + uploaded + " / 7\n" +
+            "Dosya: " + doc.original_filename + "\n" +
+            "Boyut: " + (doc.size_bytes / 1048576).toFixed(1) + " MB\n" +
+            "Hedef: private R2 · " + doc.r2_key);
+
+          let lastError = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const response = await fetch(API_BASE + "/api/admin/upload-original-pdf?" + params.toString(), {
+                method: "POST",
+                headers: {
+                  "Authorization": "Bearer " + curatorToken,
+                  "Content-Type": "application/pdf",
+                  "X-Upload-Size": String(doc.size_bytes),
+                  "X-Content-SHA256": doc.sha256
+                },
+                body: blob
+              });
+              const payload = await response.json();
+              if (!response.ok || !payload.ok) {
+                throw new Error(payload.detail || payload.message || payload.error || ("HTTP " + response.status));
+              }
+              lastError = null;
+              uploaded++;
+              break;
+            } catch (error) {
+              lastError = error;
+            }
+          }
+          if (lastError) failures.push(doc.source_id + ": " + lastError.message);
+        }
+      }
+
+      if (seenParts.size !== 3 || [1, 2, 3].some((part) => !seenParts.has(part))) {
+        failures.push("Üç farklı ZIP parçasının tamamı seçilmedi.");
+      }
+      if (seenSources.size !== 7 || expectedIds.size !== allDocuments.length) {
+        failures.push("Yedi kaynak PDF'nin tamamı pakette bulunamadı.");
+      }
+
+      let manifestKey = null;
+      if (!failures.length && uploaded === 7) {
+        const masterManifest = {
+          schema_version: archiveMeta.schema_version,
+          archive_id: archiveMeta.archive_id,
+          visibility: "private",
+          rights_status: "review-required",
+          total_documents: 7,
+          total_bytes: totalBytes,
+          documents: allDocuments
+        };
+        const response = await fetch(API_BASE + "/api/admin/save-original-pdf-manifest", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + curatorToken,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(masterManifest)
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          failures.push("Ana PDF manifesti kaydedilemedi: " + (payload.detail || payload.error || ("HTTP " + response.status)));
+        } else {
+          manifestKey = payload.key;
+        }
+      }
+
+      const lines = [
+        failures.length ? "ORİJİNAL PDF AKTARIMINDA EKSİK VAR" : "ORİJİNAL PDF AKTARIMI TAMAMLANDI",
+        "Aktarılan PDF: " + uploaded + " / 7",
+        "Toplam kaynak boyutu: " + (totalBytes / 1048576).toFixed(1) + " MB",
+        manifestKey ? "Ana manifest: " + manifestKey : "Ana manifest: tamamlanmadı",
+        "Görünürlük: private R2",
+        "Hak durumu: review-required · herkese açık değil"
+      ];
+      if (failures.length) lines.push(...failures);
+      show(uploadOutput, lines.join("\n"));
+      uploadOutput.dataset.integrity = failures.length ? "warning" : "ok";
+
+      if (!failures.length && manifestKey) await verifyOriginalPdfs();
+    } catch (error) {
+      show(uploadOutput, "PDF aktarımı başarısız: " + error.message);
+      uploadOutput.dataset.integrity = "error";
+    } finally {
+      uploadButton.disabled = false;
+      verifyButton.disabled = false;
+      uploadButton.textContent = "7 orijinal PDF'yi private R2'ye aktar";
+    }
+  });
+
+  async function verifyOriginalPdfs() {
+    const curatorToken = token();
+    if (!curatorToken) {
+      show(statusOutput, "Önce ADMIN_TOKEN gir.");
+      return;
+    }
+    verifyButton.disabled = true;
+    verifyButton.textContent = "Doğrulanıyor…";
+    show(statusOutput, "D1 kaynak belgesi kayıtları ile R2 PDF nesneleri karşılaştırılıyor.");
+    try {
+      const response = await fetch(API_BASE + "/api/admin/original-pdf-status", {
+        headers: { "Authorization": "Bearer " + curatorToken },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || data.error || ("HTTP " + response.status));
+      const lines = [
+        data.allVerified ? "ORİJİNAL PDF ARŞİVİ DOĞRULANDI" : "ORİJİNAL PDF ARŞİVİ EKSİK",
+        "D1 kayıt: " + data.totalDocuments + " / 7",
+        "R2 private PDF: " + data.documents.filter((doc) => doc.r2Present && doc.sizeMatches).length + " / 7",
+        "Toplam: " + (data.totalBytes / 1048576).toFixed(1) + " MB",
+        "Ana manifest: " + (data.manifestMatches ? "bulundu ve eşleşiyor" : "eksik / eşleşmiyor"),
+        "Hak durumu: inceleme gerekli · yayın kapalı"
+      ];
+      for (const doc of data.documents) {
+        lines.push((doc.r2Present && doc.sizeMatches ? "✓ " : "✕ ") +
+          doc.sourceId + " · " + doc.year + " · " + doc.bytes + " bayt · " + doc.originalFilename);
+      }
+      show(statusOutput, lines.join("\n"));
+      statusOutput.dataset.integrity = data.allVerified ? "ok" : "warning";
+    } catch (error) {
+      show(statusOutput, "Doğrulama başarısız: " + error.message);
+      statusOutput.dataset.integrity = "error";
+    } finally {
+      verifyButton.disabled = false;
+      verifyButton.textContent = "Orijinal PDF arşivini doğrula";
+    }
+  }
+
+  verifyButton.addEventListener("click", verifyOriginalPdfs);
+})();
