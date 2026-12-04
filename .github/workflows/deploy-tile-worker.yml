@@ -19,6 +19,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check Worker and visitor app JavaScript syntax
+        shell: bash
+        working-directory: topkapi/tiles/worker
+        run: |
+          node --check --input-type=module < src/index.js
+          node --check --input-type=module < ../app.js
+
       - name: Check Cloudflare deployment credentials
         id: cloudflare-auth
         shell: bash
