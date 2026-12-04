@@ -1561,9 +1561,7 @@ async function handleSaveMobileClipIndex(request, env) {
 }
 
 async function handleMobileClipMatch(request, env) {
-  if (!env.DB || !env.PRIVATE_LIBRARY) {
-    return json(request, { ok: false, error: "matching_bindings_missing" }, 503, env);
-  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) return json(request, { ok: false, error: "matching_bindings_missing" }, 503, env);
   try {
     const body = await request.json();
     const vector = body && body.embedding;
@@ -1572,44 +1570,46 @@ async function handleMobileClipMatch(request, env) {
       return json(request, { ok: false, error: "invalid_image_embedding" }, 400, env);
     }
     const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
-    if (norm < 0.95 || norm > 1.05) {
-      return json(request, { ok: false, error: "unnormalized_image_embedding" }, 400, env);
-    }
+    if (norm < 0.95 || norm > 1.05) return json(request, { ok: false, error: "unnormalized_image_embedding" }, 400, env);
 
     if (mobileClipIndexCache && Date.now() - mobileClipIndexCheckedAt > 30000) {
       mobileClipIndexCheckedAt = Date.now();
       const head = await env.PRIVATE_LIBRARY.head(MOBILECLIP_INDEX_KEY);
-      if (head && head.etag !== mobileClipIndexEtag) mobileClipIndexCache = null;
+      if (!head || head.etag !== mobileClipIndexEtag) mobileClipIndexCache = null;
     }
     if (!mobileClipIndexCache) {
       const object = await env.PRIVATE_LIBRARY.get(MOBILECLIP_INDEX_KEY);
-      if (!object) {
-        return json(request, {
-          ok: false,
-          error: "visual_index_not_ready",
-          message: "The private reference-image index has not been built yet."
-        }, 503, env);
-      }
+      if (!object) return json(request, { ok: false, error: "visual_index_not_ready", message: "The private reference-image index has not been built yet." }, 503, env);
       mobileClipIndexCache = await object.json();
       mobileClipIndexEtag = object.etag;
       mobileClipIndexCheckedAt = Date.now();
     }
     const index = mobileClipIndexCache;
-    if (!index || index.model_id !== MOBILECLIP_MODEL_ID ||
-        index.dimensions !== MOBILECLIP_DIMENSIONS || !Array.isArray(index.vectors)) {
+    if (!index || index.model_id !== MOBILECLIP_MODEL_ID || index.dimensions !== MOBILECLIP_DIMENSIONS || !Array.isArray(index.vectors)) {
       mobileClipIndexCache = null;
       return json(request, { ok: false, error: "invalid_private_visual_index" }, 500, env);
     }
 
-    const matches = index.vectors.map((entry) => ({
-      assetId: entry.asset_id,
-      recordId: entry.record_id,
-      sourceId: entry.source_id,
-      score: entry.vector.reduce((sum, value, i) => sum + value * vector[i], 0)
-    })).sort((a, b) => b.score - a.score).slice(0, 8);
+    // One best image per catalogue record: multiple photos for the same record
+    // must not fill the top-eight list or repeatedly vote for one room.
+    const bestByRecord = new Map();
+    for (const entry of index.vectors) {
+      if (!entry || typeof entry.record_id !== "string" || !Array.isArray(entry.vector) ||
+          entry.vector.length !== MOBILECLIP_DIMENSIONS) continue;
+      const score = entry.vector.reduce((sum, value, i) => sum + value * vector[i], 0);
+      if (!Number.isFinite(score)) continue;
+      const existing = bestByRecord.get(entry.record_id);
+      if (!existing || score > existing.score) {
+        bestByRecord.set(entry.record_id, { assetId: entry.asset_id, recordId: entry.record_id, sourceId: entry.source_id, score });
+      }
+    }
+    const matches = [...bestByRecord.values()].sort((a,b)=>b.score-a.score).slice(0,8);
+    if (!matches.length) {
+      return json(request, { ok: true, matchStatus: "no_catalogue_candidate", candidateCount: 0, candidates: [], automaticIdentification: false, calibrationStatus: "not-calibrated" }, 200, env);
+    }
 
-    const recordIds = [...new Set(matches.map((match) => match.recordId))];
-    const placeholders = recordIds.map(() => "?").join(", ");
+    const recordIds = matches.map((match) => match.recordId);
+    const recordPlaceholders = recordIds.map(() => "?").join(", ");
     const rows = await env.DB.prepare(
       "SELECT r.id, r.title_tr, r.title_en, r.object_type, r.room_id, " +
       "r.location_detail_tr, r.location_detail_en, r.period_label, r.period_status, " +
@@ -1618,17 +1618,38 @@ async function handleMobileClipMatch(request, env) {
       "r.subjects_json, r.motifs_json, r.palette_json, r.condition_tr, " +
       "rm.name_tr AS room_name_tr, rm.name_en AS room_name_en " +
       "FROM tile_records r LEFT JOIN rooms rm ON rm.id = r.room_id " +
-      "WHERE r.id IN (" + placeholders + ")"
+      "WHERE r.id IN (" + recordPlaceholders + ")"
     ).bind(...recordIds).all();
+
+    const assetIds = matches.map((match) => match.assetId).filter(Boolean);
+    const assetRows = assetIds.length ? await env.DB.prepare(
+      "SELECT a.id, a.source_id, a.source_pdf_page, a.source_printed_page, a.asset_role, " +
+      "s.title AS source_title, s.author AS source_author, s.year AS source_year " +
+      "FROM tile_assets a LEFT JOIN sources s ON s.id = a.source_id " +
+      "WHERE a.id IN (" + assetIds.map(() => "?").join(", ") + ")"
+    ).bind(...assetIds).all() : { results: [] };
+
     const recordsById = new Map((rows.results || []).map((row) => [row.id, row]));
+    const assetsById = new Map((assetRows.results || []).map((row) => [row.id, row]));
     const candidates = matches.map((match) => {
       const record = recordsById.get(match.recordId);
       if (!record) return null;
+      const asset = assetsById.get(match.assetId) || {};
       const parseJson = (value) => {
         try { return value ? JSON.parse(value) : []; } catch (error) { return []; }
       };
       return {
         recordId: record.id,
+        assetId: match.assetId,
+        source: {
+          id: asset.source_id || match.sourceId || null,
+          title: asset.source_title || null,
+          author: asset.source_author || null,
+          year: asset.source_year || null,
+          pdfPage: asset.source_pdf_page || null,
+          printedPage: asset.source_printed_page || null,
+          assetRole: asset.asset_role || null
+        },
         title: { tr: record.title_tr, en: record.title_en },
         objectType: record.object_type,
         location: {
@@ -1637,14 +1658,9 @@ async function handleMobileClipMatch(request, env) {
         },
         period: { label: record.period_label, status: record.period_status, manufactureDate: record.manufacture_date },
         technique: { tr: record.technique_tr, en: record.technique_en },
-        productionPlace: {
-          status: record.production_place_status,
-          tr: record.production_place_tr,
-          en: record.production_place_en
-        },
+        productionPlace: { status: record.production_place_status, tr: record.production_place_tr, en: record.production_place_en },
         dimensionsCm: record.dimensions_width_cm && record.dimensions_height_cm
-          ? { width: record.dimensions_width_cm, height: record.dimensions_height_cm }
-          : null,
+          ? { width: record.dimensions_width_cm, height: record.dimensions_height_cm } : null,
         subjects: parseJson(record.subjects_json),
         motifs: parseJson(record.motifs_json),
         palette: parseJson(record.palette_json),
@@ -1653,16 +1669,24 @@ async function handleMobileClipMatch(request, env) {
       };
     }).filter(Boolean);
 
+    const bestSimilarity = candidates[0]?.similarity ?? null;
+    const secondSimilarity = candidates[1]?.similarity ?? null;
     return json(request, {
       ok: true,
       matchStatus: candidates.length ? "candidate_only" : "no_catalogue_candidate",
       candidateCount: candidates.length,
-      candidates: candidates,
+      candidates,
+      diagnostics: {
+        bestCosineSimilarity: bestSimilarity,
+        secondCosineSimilarity: secondSimilarity,
+        topTwoGap: Number.isFinite(bestSimilarity) && Number.isFinite(secondSimilarity) ? bestSimilarity - secondSimilarity : null,
+        uniqueCatalogueRecordsCompared: bestByRecord.size
+      },
       imageUploaded: false,
       embeddingUploaded: true,
       embeddingModel: MOBILECLIP_MODEL_ID,
       calibrationStatus: "not-calibrated",
-      note: "The visitor photo stays on-device. Only its normalized image embedding is sent. Similarity ranks are not confidence percentages or verified identifications."
+      note: "Candidates are unique catalogue records ranked by raw cosine similarity. Scores are not confidence percentages or verified identifications; room and object recognition remain uncalibrated."
     }, 200, env);
   } catch (error) {
     return json(request, { ok: false, error: "visual_match_failed", detail: errorMessage(error) }, 500, env);
