@@ -17,7 +17,7 @@
 }
 .public-reference-tools {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(150px, 1fr));
+  grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(170px, 1fr));
   gap: 10px;
   margin: 22px 0 12px;
 }
