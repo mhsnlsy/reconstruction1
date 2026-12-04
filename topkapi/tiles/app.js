@@ -52,7 +52,7 @@ function applyLanguage(language) {
   });
   fillRoomFilter();
   if (state.lastScan && !$("#match-results").hidden) {
-    renderMatchResults(state.lastScan.localPayload, state.lastScan.matchPayload);
+    renderMatchResults(state.lastScan.localPayload, state.lastScan.matchPayload, state.lastScan.analysisPayload);
   }
   document.querySelectorAll(".lang").forEach((button) => {
     const active = button.dataset.lang === language;
@@ -872,7 +872,7 @@ function renderApiStatus() {
   const isTr = state.language === "tr";
   let label;
   if (state.localAiState === "loading") {
-    label = isTr ? "Yerel görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the local vision model · first use downloads about 55–60 MB";
+    label = isTr ? "Görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the visual model · first use downloads about 55–60 MB";
   } else if (state.localAiState === "ready") {
     label = state.visualIndexReady
       ? (isTr
@@ -1036,128 +1036,77 @@ function renderRoomGuide(host, pick) {
   host.append(section);
 }
 
-function renderMatchResults(localPayload, matchPayload) {
+function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   const host = $("#match-results");
-  state.lastScan = { localPayload, matchPayload };
+  state.lastScan = { localPayload, matchPayload, analysisPayload };
   clearBilingualText(host);
   host.innerHTML = "";
   host.hidden = false;
 
-  const isTr = state.language === "tr";
-  const candidates = Array.isArray(matchPayload?.candidates) ? matchPayload.candidates : [];
-  const roomPick = pickRoomGuide(candidates);
-  const best = candidates[0] || null;
-
-  const periodLabel = (() => {
-    if (roomPick?.status === "likely" && guideText(roomPick.guide?.period)) {
-      return guideText(roomPick.guide.period);
-    }
-
-    const votes = new Map();
-    candidates.slice(0, 5).forEach((candidate, index) => {
-      const period = candidate?.period;
-      if (!period?.label || period.status !== "source-stated") return;
-      const key = String(period.label).trim();
-      if (!key) return;
-      const entry = votes.get(key) || { count: 0, weight: 0 };
-      entry.count += 1;
-      entry.weight += Number.isFinite(candidate.similarity) ? Math.max(0.01, candidate.similarity) : 1 / (index + 1);
-      votes.set(key, entry);
-    });
-    const ranked = [...votes.entries()].sort((a, b) => b[1].weight - a[1].weight);
-    if (ranked.length && ranked[0][1].count >= 2) return ranked[0][0];
-    return isTr ? "Belirlenemedi" : "Could not be determined";
-  })();
-
-  const motifValues = (() => {
-    const counts = new Map();
-    candidates.slice(0, 5).forEach((candidate) => {
-      (candidate?.motifs || []).map(textFor).filter(Boolean).forEach((motif) => {
-        const key = motif.trim();
-        const entry = counts.get(key) || { count: 0 };
-        entry.count += 1;
-        counts.set(key, entry);
-      });
-    });
-    const repeated = [...counts.entries()]
-      .filter((entry) => entry[1].count >= 2)
-      .sort((a, b) => b[1].count - a[1].count)
-      .map((entry) => entry[0])
-      .slice(0, 4);
-    if (repeated.length) return repeated;
-
-    const local = Array.isArray(localPayload?.motifResults) ? localPayload.motifResults : [];
-    if (local.length) {
-      const topScore = Number(local[0].similarity);
-      return local
-        .filter((item) => Number.isFinite(item.similarity) &&
-          item.similarity >= Math.max(0.15, topScore - 0.035))
-        .slice(0, 4)
-        .map((item) => textFor(item.title))
-        .filter(Boolean);
-    }
-
-    const broad = (localPayload?.results || [])
-      .filter((item) => ["floral", "calligraphy", "geometric", "figurative-panel"].includes(item.id))
-      .slice(0, 2)
-      .map((item) => item.id === "floral" ? (isTr ? "Bitkisel bezeme" : "Floral ornament")
-        : item.id === "calligraphy" ? (isTr ? "Hat yazısı" : "Calligraphy")
-        : item.id === "geometric" ? (isTr ? "Geometrik bezeme" : "Geometric ornament")
-        : (isTr ? "Mimari tasvir" : "Architectural depiction"));
-    return broad;
-  })();
-
-  const period = periodLabel;
-  const motifs = motifValues.length
-    ? motifValues.join(", ")
-    : (isTr ? "Belirlenemedi" : "Could not be determined");
-
-  const technique = best?.technique ? textFor(best.technique) :
-    (roomPick?.status === "likely" ? guideText(roomPick.guide?.technique) : "");
-  let material;
-  if (/sır\s*altı|sıraltı|underglaze/i.test(technique)) {
-    material = isTr
-      ? "Sırlı seramik çini · sıraltı bezeme"
-      : "Glazed ceramic tile · underglaze decoration";
-  } else if (/iznik|kütahya|ceramic|çini|tile/i.test(technique)) {
-    material = isTr ? "Sırlı seramik çini" : "Glazed ceramic tile";
-  } else {
-    material = isTr
-      ? "Seramik çini · hamur bileşimi fotoğraftan belirlenemiyor"
-      : "Ceramic tile · body composition cannot be identified from the photograph";
+  if (!analysisPayload?.ok || !analysisPayload.analysis) {
+    const message = document.createElement("p");
+    message.className = "match-no-reference";
+    message.textContent = state.language === "tr"
+      ? "Çini analizi şu anda tamamlanamadı. Fotoğrafı daha net ve karşıdan çekerek yeniden deneyin."
+      : "Tile analysis could not be completed. Try again with a clearer, straight-on photograph.";
+    host.append(message);
+    return;
   }
 
-  const facts = [
-    { label: isTr ? "DÖNEM" : "PERIOD", value: period },
-    { label: isTr ? "MOTİF" : "MOTIF", value: motifs },
-    { label: isTr ? "MATERYAL" : "MATERIAL", value: material }
+  const result = analysisPayload.analysis;
+  const valueForLanguage = (value) => {
+    if (typeof value === "string") return value;
+    return value?.[state.language] || value?.tr || value?.en || "";
+  };
+  const motifs = result.motifs?.[state.language] || result.motifs?.tr || result.motifs?.en || [];
+  const motifText = Array.isArray(motifs) ? motifs.filter(Boolean).join(" · ") : String(motifs || "");
+
+  const fields = [
+    {
+      label: state.language === "tr" ? "DÖNEM" : "PERIOD",
+      value: valueForLanguage(result.period) || (state.language === "tr" ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.")
+    },
+    {
+      label: state.language === "tr" ? "MOTİFLER" : "MOTIFS",
+      value: motifText || (state.language === "tr" ? "Belirgin motif seçilemedi." : "No distinct motif could be identified.")
+    },
+    {
+      label: state.language === "tr" ? "MATERYAL" : "MATERIAL",
+      value: valueForLanguage(result.material) || (state.language === "tr"
+        ? "Sırlı seramik çini; hamur bileşimi fotoğraftan belirlenemez."
+        : "Glazed ceramic tile; the body composition cannot be determined from the photograph.")
+    }
   ];
 
-  const section = document.createElement("section");
-  section.className = "tile-reading";
-  facts.forEach((fact) => {
+  const reading = document.createElement("div");
+  reading.className = "tile-reading";
+  fields.forEach((field) => {
     const row = document.createElement("div");
     row.className = "tile-reading-row";
     const label = document.createElement("span");
     label.className = "tile-reading-label";
-    label.textContent = fact.label;
-    const value = document.createElement("strong");
+    label.textContent = field.label;
+    const value = document.createElement("span");
     value.className = "tile-reading-value";
-    value.textContent = fact.value;
+    value.textContent = field.value;
     row.append(label, value);
-    section.append(row);
+    reading.append(row);
   });
-  host.append(section);
+  host.append(reading);
 }
 
 async function identifyPhoto() {
   if (!state.currentPhotoData || state.localAiState === "loading") return;
   const button = $("#identify-photo");
   button.disabled = true;
-  setText(button, "Examining tile…", "Çini inceleniyor…");
+  setText(button, "Analysing tile…", "Çini analiz ediliyor…");
   state.lastScan = null;
   $("#match-results").hidden = false;
-  setText($("#match-results"), "MobileCLIP is analysing the photograph on this device. The photograph itself is not uploaded.", "MobileCLIP fotoğrafı cihazda inceliyor. Fotoğrafın kendisi hiçbir yere gönderilmiyor.");
+  setText(
+    $("#match-results"),
+    "The photograph is being analysed securely. It is not added to the reference archive.",
+    "Fotoğraf güvenli analiz servisinde inceleniyor. Referans arşivine eklenmiyor."
+  );
   state.localAiState = "loading";
   renderApiStatus();
 
@@ -1180,19 +1129,45 @@ async function identifyPhoto() {
         }
       }
     } catch (error) {
-      matchPayload = {
-        ok: false,
-        error: "match_request_failed",
-        detail: error.message
-      };
+      matchPayload = { ok: false, error: "match_request_failed", detail: error.message };
     }
 
-    renderMatchResults(localPayload, matchPayload);
-    setText($("#upload-feedback"), "Scan complete. The photograph stayed on-device; only numeric visual features were compared with the private archive.", "Tarama tamamlandı. Fotoğraf cihazda kaldı; yalnızca sayısal görsel özellikleri özel arşivle karşılaştırıldı.");
+    let analysisPayload = null;
+    try {
+      const candidateRecordIds = (matchPayload?.candidates || [])
+        .slice(0, 4)
+        .map((candidate) => candidate.recordId)
+        .filter((id) => typeof id === "string");
+      const response = await fetch(API_BASE + "/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageDataUrl: state.currentPhotoData,
+          candidateRecordIds
+        })
+      });
+      analysisPayload = await response.json();
+      if (!response.ok || !analysisPayload.ok) {
+        throw new Error(analysisPayload.detail || analysisPayload.error || ("HTTP " + response.status));
+      }
+    } catch (error) {
+      analysisPayload = { ok: false, error: "tile_analysis_failed", detail: error.message };
+    }
+
+    renderMatchResults(localPayload, matchPayload, analysisPayload);
+    setText(
+      $("#upload-feedback"),
+      "Analysis complete. The photograph was not added to the reference archive.",
+      "Analiz tamamlandı. Fotoğraf referans arşivine eklenmedi."
+    );
   } catch (error) {
     state.localAiState = "error";
     state.lastScan = null;
-    setText($("#match-results"), "Tile analysis failed: " + error.message, "Çini analizi başarısız: " + error.message);
+    setText(
+      $("#match-results"),
+      "Tile analysis failed: " + error.message,
+      "Çini analizi tamamlanamadı: " + error.message
+    );
     $("#match-results").hidden = false;
   } finally {
     setText(button, "Identify this tile", "Çiniyi tanı");
