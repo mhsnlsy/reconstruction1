@@ -2,7 +2,7 @@ import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0, cataloguePanelCount: 0 };
 
 const LANGUAGE_KEY = "topkapi-tiles-language-v3";
 
@@ -881,8 +881,8 @@ function renderApiStatus() {
       : "The local visual matching model could not be loaded";
   } else if (!state.analysisServiceReady && state.visualIndexReady) {
     label = isTr
-      ? "Katalog görsel eşleştirmesi kullanılabilir · ayrıntılı dönem ve motif analizi beklemede"
-      : "Catalogue image matching is available · detailed period and motif analysis is pending";
+      ? "Referans dizini hazır · " + state.visualReferenceCount + " görsel referans · " + state.cataloguePanelCount + " belgeli pano kaydı"
+      : "Reference index ready · " + state.visualReferenceCount + " visual references · " + state.cataloguePanelCount + " documented panel records";
   } else if (!state.analysisServiceReady) {
     label = isTr
       ? "Katalog ve kamera kullanılabilir · gelişmiş görsel analiz servisi beklemede"
@@ -1085,9 +1085,16 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
         ? sourceDatedPeriod + " · en yakın katalog kaydı; aynı eser olduğu doğrulanmadı"
         : sourceDatedPeriod + " · closest catalogue record; same-object identity is unverified";
     } else {
+      const looksLikeOttomanTilework = localTileClass.some((label) =>
+        /tile|çini/i.test(label)
+      );
       periodValue = isTr
-        ? "Kesin yüzyıl görselden belirlenemiyor; bu fotoğrafla doğrulanmış aynı pano kaydı bulunamadı."
-        : "The exact century cannot be established visually; no source-verified record of this same panel was matched.";
+        ? (looksLikeOttomanTilework
+          ? "Osmanlı çini geleneği · kesin yüzyıl bu fotoğraftan doğrulanamıyor."
+          : "Kesin yüzyıl görselden belirlenemiyor; aynı pano için kaynaklı katalog kaydı bulunamadı.")
+        : (looksLikeOttomanTilework
+          ? "Ottoman tilework · the exact century cannot be verified from this photograph."
+          : "The exact century cannot be established visually; no source-documented record of this same panel was matched.");
     }
 
     const candidateMotifs = documentedPanel && Array.isArray(candidate?.motifs)
@@ -1261,10 +1268,12 @@ async function refreshVisualIndexStatus() {
     state.analysisServiceReady = Boolean(health.tileAnalysisReady);
     state.visualIndexReady = Boolean(health.mobileClipMatchingReady);
     state.visualReferenceCount = Number(health.privateVisualReferenceCount || 0);
+    state.cataloguePanelCount = Number(health.tileRecordCount || 0);
   } catch (error) {
     state.analysisServiceReady = false;
     state.visualIndexReady = false;
     state.visualReferenceCount = 0;
+    state.cataloguePanelCount = 0;
   }
   renderApiStatus();
 }
