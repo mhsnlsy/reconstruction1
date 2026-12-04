@@ -2,7 +2,7 @@ import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
 
 const LANGUAGE_KEY = "topkapi-tiles-language";
 
@@ -872,25 +872,33 @@ function renderApiStatus() {
   const isTr = state.language === "tr";
   let label;
   if (state.localAiState === "loading") {
-    label = isTr ? "Görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the visual model · first use downloads about 55–60 MB";
+    label = isTr
+      ? "Görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir"
+      : "Preparing the visual model · first use downloads about 55–60 MB";
+  } else if (state.localAiState === "error") {
+    label = isTr
+      ? "Yerel eşleştirme modeli yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin"
+      : "Local matching model could not be loaded · check connectivity and browser support";
+  } else if (!state.analysisServiceReady) {
+    label = isTr
+      ? "Dönem, motif ve materyal analiz servisi henüz yayımlanmadı"
+      : "Period, motif and material analysis service is not deployed yet";
   } else if (state.localAiState === "ready") {
     label = state.visualIndexReady
       ? (isTr
-        ? "Görsel analiz hazır · özel arşivde " + state.visualReferenceCount + " referans · fotoğraf arşivlenmez"
-        : "Vision analysis ready · " + state.visualReferenceCount + " private references · photo is not archived")
+        ? "Analiz hazır · " + state.visualReferenceCount + " özel referans · fotoğraf arşivlenmez"
+        : "Analysis ready · " + state.visualReferenceCount + " private references · photo is not archived")
       : (isTr
-        ? "Görsel analiz hazır · özel görsel karşılaştırma arşivi beklemede"
-        : "Vision analysis ready · private visual comparison archive is pending");
-  } else if (state.localAiState === "error") {
-    label = isTr ? "Yerel model yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin" : "Local model could not be loaded · check connectivity and browser support";
+        ? "Analiz hazır · görsel karşılaştırma arşivi henüz kurulmadı"
+        : "Analysis ready · visual comparison archive is not built yet");
   } else {
     label = state.visualIndexReady
       ? (isTr
-        ? "Tarama hazır · " + state.visualReferenceCount + " özel referans fotoğrafı"
-        : "Scanner ready · " + state.visualReferenceCount + " private reference photos")
+        ? "Çini analizi hazır · fotoğraf analiz sonrası arşivlenmez"
+        : "Tile analysis ready · photographs are not archived after analysis")
       : (isTr
-        ? "Dönem, motif ve materyal analizi hazır · ilk kullanımda yerel eşleştirme modeli indirilir"
-        : "Period, motif and material analysis ready · the local matching model downloads on first use");
+        ? "Çini analizi hazır · ilk kullanımda yerel eşleştirme modeli indirilir"
+        : "Tile analysis ready · the local matching model downloads on first use");
   }
   const service = $("#service-status");
   const api = $("#api-status");
@@ -899,7 +907,8 @@ function renderApiStatus() {
   if (service) service.textContent = label;
   if (api) api.textContent = label;
   const scanButton = $("#identify-photo");
-  if (scanButton) scanButton.disabled = !state.currentPhotoData || state.localAiState === "loading";
+  if (scanButton) scanButton.disabled =
+    !state.currentPhotoData || state.localAiState === "loading" || !state.analysisServiceReady;
 }
 
 function textValue(value) {
@@ -1180,9 +1189,11 @@ async function refreshVisualIndexStatus() {
     const response = await fetch(API_BASE + "/api/health", { cache: "no-store" });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const health = await response.json();
+    state.analysisServiceReady = Boolean(health.tileAnalysisReady);
     state.visualIndexReady = Boolean(health.mobileClipMatchingReady);
     state.visualReferenceCount = Number(health.privateVisualReferenceCount || 0);
   } catch (error) {
+    state.analysisServiceReady = false;
     state.visualIndexReady = false;
     state.visualReferenceCount = 0;
   }
@@ -1216,18 +1227,6 @@ async function init() {
   window.addEventListener("pagehide", stopCamera);
   applyLanguage(savedLanguage() || "en");
   refreshVisualIndexStatus();
-  await loadReferenceIndex();
-  await loadRoomGuides();
-  try {
-    const catalog = await fetch("./data/catalog.json").then((r) => {
-      if (!r.ok) throw new Error("catalog");
-      return r.json();
-    });
-    state.records = catalog.records || [];
-    fillRoomFilter();
-    renderCatalog();
-  } catch (error) {
-    $("#catalog-grid").innerHTML = '<div class="no-results">Catalogue data could not be loaded. Check the data files in this deployment.</div>';
-  }
+  // The detailed reference catalogue stays available to curators, not visitor scan sessions.
 }
 init();
