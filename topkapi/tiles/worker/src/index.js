@@ -1299,10 +1299,8 @@ async function handleListPrivateReferenceAssets(request, env) {
   try {
     const rows = await env.DB.prepare(
       "SELECT a.id AS asset_id, a.record_id, a.source_id, a.r2_key, a.asset_role, " +
-      "r.title_tr, r.title_en, r.object_type, r.room_id, r.location_detail_tr, r.location_detail_en, " +
-      "s.title AS source_title, s.author AS source_author, s.year AS source_year " +
+      "r.title_tr, r.title_en, r.object_type, r.room_id, r.location_detail_tr, r.location_detail_en " +
       "FROM tile_assets a LEFT JOIN tile_records r ON r.id = a.record_id " +
-      "LEFT JOIN sources s ON s.id = a.source_id " +
       "WHERE a.visibility = 'private' AND a.asset_role <> 'source-page-plate' " +
       "ORDER BY a.source_id, a.record_id, a.id"
     ).all();
