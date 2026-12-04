@@ -100,3 +100,37 @@ Next build steps:
 - Every historical assertion must have a source ID and PDF page; printed page numbers are stored separately.
 - Preserve conflicting attributions rather than silently reconciling them.
 - Keep source scans private. Obtain permission before publishing thesis photographs, book scans or museum photographs.
+
+
+## Private page-level source text index
+
+Seven original source PDFs have been archived in the private R2 bucket under `original-pdfs/<SOURCE-ID>/`. Their extracted page text is stored separately under:
+
+```
+derived/
+  source-text/
+    DUM-2015.jsonl
+    TOR-2019.jsonl
+    URK-2022.jsonl
+    TOK-2022.jsonl
+    ULU-2023.jsonl
+    ORT-2008.jsonl
+    FRE-2016.jsonl
+```
+
+The extraction snapshot is derived from the original PDF text layer using PyMuPDF with page order sorting and Unicode NFC normalization. It is not OCR and does not replace the original PDFs.
+
+D1 keeps:
+- `source_text_documents` — extraction hash, source-PDF hash, page counts, text counts and R2 text-object key.
+- `source_text_fts` — FTS5 page-level full-text index, with source ID and original PDF page number retained on every row.
+
+Curator-only Worker routes:
+- `POST /api/admin/store-source-text` — verify PDF and extracted-text SHA-256 values and store the page-text snapshot in private R2.
+- `POST /api/admin/index-source-text` — add 1–30 page records per request to the private D1 FTS5 index.
+- `POST /api/admin/save-source-text-manifest` — verify all seven documents and page counts before saving the private manifest.
+- `GET /api/admin/source-text-status` — compare D1 page counts and R2 text objects with the manifest.
+- `GET /api/admin/source-text-search?q=...` — authenticated search; returns excerpts with exact PDF page citations.
+
+The initial extraction covers 2,324 PDF pages. 2,085 pages contain a usable text layer and 239 pages have low text content and remain in a visual/OCR review queue. Some pages in Dumlupınar (2015) also contain non-standard font encoding; a search hit must be checked against the original PDF page before it is treated as evidence.
+
+All text snapshots and search results remain private. No Workers AI or Vectorize calls are required for extraction, indexing or keyword search. Keep rights status as `review-required`; do not expose full source text or PDFs from the public catalogue.
