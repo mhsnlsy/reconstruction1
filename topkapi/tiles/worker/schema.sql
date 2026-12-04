@@ -106,3 +106,27 @@ CREATE TABLE IF NOT EXISTS source_documents (
 );
 
 CREATE INDEX IF NOT EXISTS idx_source_documents_visibility ON source_documents(visibility, rights_status);
+
+
+CREATE TABLE IF NOT EXISTS source_text_documents (
+  source_id TEXT PRIMARY KEY REFERENCES source_documents(source_id),
+  text_r2_key TEXT NOT NULL UNIQUE,
+  text_sha256 TEXT NOT NULL,
+  text_bytes INTEGER NOT NULL,
+  expected_pages INTEGER NOT NULL,
+  text_available_pages INTEGER NOT NULL,
+  low_text_pages INTEGER NOT NULL,
+  total_text_chars INTEGER NOT NULL,
+  pdf_sha256 TEXT NOT NULL,
+  indexed_pages INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS source_text_fts USING fts5(
+  source_id UNINDEXED,
+  pdf_page UNINDEXED,
+  text_status UNINDEXED,
+  page_text,
+  tokenize='unicode61 remove_diacritics 2'
+);
