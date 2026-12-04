@@ -71,7 +71,8 @@ async function handleHealth(request, env) {
     databaseBindingPresent: Boolean(env.DB),
     privateLibraryBindingPresent: Boolean(env.PRIVATE_LIBRARY),
     aiBindingPresent: Boolean(env.AI),
-    tileAnalysisReady: Boolean(env.AI),
+    tileRateLimitBindingPresent: Boolean(env.TILE_SCAN_LIMITER),
+    tileAnalysisReady: Boolean(env.AI && env.TILE_SCAN_LIMITER),
     tileAnalysisModel: TILE_ANALYSIS_MODEL,
     vectorIndexBindingPresent: Boolean(env.VECTORIZE),
     databaseConnected: false,
@@ -302,11 +303,16 @@ function parseTileAnalysisResult(output) {
 }
 
 async function handleTileAnalysis(request, env) {
-  if (!env.AI) {
-    return json(request, { ok: false, error: "vision_model_unavailable" }, 503, env);
+  if (!env.AI || !env.TILE_SCAN_LIMITER) {
+    return json(request, { ok: false, error: "analysis_service_not_configured" }, 503, env);
   }
 
   try {
+    const clientKey = request.headers.get("CF-Connecting-IP") || "unknown";
+    const rate = await env.TILE_SCAN_LIMITER.limit({ key: clientKey });
+    if (!rate.success) {
+      return json(request, { ok: false, error: "scan_rate_limited", message: "Too many scans. Please try again in a minute." }, 429, env);
+    }
     const body = await request.json();
     const image = parseImageDataUrl(body && body.imageDataUrl);
     const context = await collectTileAnalysisContext(env, body?.candidateRecordIds);
