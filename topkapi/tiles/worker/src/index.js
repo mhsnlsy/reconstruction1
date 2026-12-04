@@ -974,6 +974,7 @@ async function handleStoreSourceText(request, env) {
       throw new Error("R2 stored text object size does not match.");
     }
 
+    await env.DB.prepare("DELETE FROM source_text_fts WHERE source_id = ?").bind(sourceId).run();
     await env.DB.prepare(
       "INSERT INTO source_text_documents (source_id, text_r2_key, text_sha256, text_bytes, expected_pages, " +
       "text_available_pages, low_text_pages, total_text_chars, pdf_sha256, indexed_pages) " +
@@ -1034,7 +1035,7 @@ async function handleIndexSourceText(request, env) {
       if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > Number(document.expected_pages) ||
           pageText === null || pageText.length > 20000 ||
           !["text-available", "low-text-review-needed"].includes(pageStatus) ||
-          !Number.isInteger(textChars) || textChars !== pageText.length ||
+          !Number.isInteger(textChars) || textChars !== Array.from(pageText).length ||
           seen.has(pageNumber)) {
         return json(request, { ok: false, error: "invalid_text_page", sourceId: sourceId, pdfPage: pageNumber }, 400, env);
       }
@@ -1229,9 +1230,10 @@ async function handleSourceTextSearch(request, env) {
       bindings.push(sourceId);
     }
     const result = await env.DB.prepare(
-      "SELECT source_id, CAST(pdf_page AS INTEGER) AS pdf_page, text_status, " +
+      "SELECT source_text_fts.source_id AS source_id, CAST(source_text_fts.pdf_page AS INTEGER) AS pdf_page, " +
+      "source_text_fts.text_status AS text_status, s.author AS author, s.title AS source_title, s.year AS year, " +
       "snippet(source_text_fts, 3, '⟦', '⟧', ' … ', 34) AS excerpt, bm25(source_text_fts) AS score " +
-      "FROM source_text_fts WHERE " + where.join(" AND ") +
+      "FROM source_text_fts JOIN sources s ON s.id = source_text_fts.source_id WHERE " + where.join(" AND ") +
       " ORDER BY score LIMIT ?"
     ).bind(...bindings, limit).all();
     return json(request, {
