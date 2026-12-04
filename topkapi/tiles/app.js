@@ -1,4 +1,5 @@
-import { analyzeTileLocally, onModelProgress } from "./local-ai.js?v=20261204-progress-1";
+import { analyzeTileLocally, onModelProgress } from "./local-ai.js?v=20261204-gate-1";
+import { looksLikeTile } from "./scan-gate.js?v=1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
@@ -1127,6 +1128,55 @@ function resetScan() {
   $("#scanner").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function technicalDetails(localPayload, candidates) {
+  const isTr = state.language === "tr";
+  const box = document.createElement("details");
+  box.className = "tech-details";
+  const summary = document.createElement("summary");
+  summary.textContent = isTr ? "Teknik ayrıntılar" : "Technical details";
+  const body = document.createElement("div");
+  const pct = (n) => (Number.isFinite(n) ? (n * 100).toFixed(1) + "%" : "–");
+  const lines = [];
+  lines.push((isTr ? "Çini olasılığı (görsel-metin): " : "Tile probability (image-text): ") + pct(localPayload?.tileProbability));
+  (candidates || []).slice(0, 4).forEach((c, i) => {
+    const title = typeof c.title === "string" ? c.title : (c.title?.[state.language] || c.title?.en || c.title?.tr || c.recordId || "");
+    lines.push((i + 1) + ". " + title + " · " + (isTr ? "benzerlik " : "similarity ") + (Number.isFinite(c.similarity) ? c.similarity.toFixed(3) : "–"));
+  });
+  lines.forEach((text) => { const p = document.createElement("p"); p.textContent = text; body.append(p); });
+  box.append(summary, body);
+  return box;
+}
+
+function renderNotATile(localPayload) {
+  const host = $("#match-results");
+  state.lastScan = null;
+  state.localAiState = "ready";
+  clearBilingualText(host);
+  host.innerHTML = "";
+  host.hidden = false;
+  host.classList.remove("is-working");
+  setScanPhase("capture");
+  const isTr = state.language === "tr";
+  const card = document.createElement("div");
+  card.className = "not-tile";
+  const badge = document.createElement("span");
+  badge.className = "result-badge";
+  badge.textContent = isTr ? "ÇİNİ ALGILANMADI" : "NO TILE DETECTED";
+  const title = document.createElement("h3");
+  title.textContent = isTr ? "Bu fotoğraf bir çiniye benzemiyor" : "This photograph does not look like a tile";
+  const text = document.createElement("p");
+  text.textContent = isTr
+    ? "Bir sonuç üretmedim, çünkü görüntüde çini yüzeyi seçilemedi. Çinili bir duvara yaklaşın, deseni çerçeveye doldurun ve iyi ışıkta yeniden çekin."
+    : "I did not produce a reading because no tile surface could be made out. Move closer to a tiled wall, fill the frame with the pattern and shoot again in good light.";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "secondary";
+  again.textContent = isTr ? "Başka fotoğraf dene" : "Try another photo";
+  again.addEventListener("click", resetScan);
+  card.append(badge, title, text, again, technicalDetails(localPayload, []));
+  host.append(card);
+}
+
 function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   const host = $("#match-results");
   state.lastScan = { localPayload, matchPayload, analysisPayload };
@@ -1327,7 +1377,7 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   again.className = "secondary";
   again.textContent = isTr ? "Yeni çini tara" : "Scan another tile";
   again.addEventListener("click", resetScan);
-  foot.append(disclaimer, again);
+  foot.append(disclaimer, again, technicalDetails(localPayload, matchPayload?.candidates));
   host.append(foot);
 }
 
@@ -1348,6 +1398,10 @@ async function identifyPhoto() {
     const localPayload = await analyzeTileLocally(state.currentPhotoData);
     state.localAiState = "ready";
     state.localDevice = localPayload.device;
+    if (!looksLikeTile(localPayload.tileProbability)) {
+      renderNotATile(localPayload);
+      return;
+    }
     advanceScanStage(1);
 
     let matchPayload = null;

@@ -393,3 +393,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .progress-bar{height:5px;margin-top:14px;border-radius:99px;background:#33423f;overflow:hidden}
 .progress-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b99a67,#e6cf9f);transition:width .25s}
 .tile-reading-value{white-space:pre-line}
+.not-tile{padding:18px;border:1px solid #7a5f4f;border-radius:14px;background:linear-gradient(160deg,#2e2a29,#1d2327);margin-top:14px}
+.not-tile h3{font:500 23px/1.2 Georgia,serif;margin:11px 0 8px;color:var(--ink)}
+.not-tile p{margin:0 0 14px;color:#c4c6bd;font-size:12.5px;line-height:1.65}
+.not-tile .secondary{width:100%;min-height:46px;border-radius:10px}
+.tech-details{margin-top:12px;font-size:11px;color:#8f9c96}
+.tech-details summary{cursor:pointer;letter-spacing:.06em;padding:4px 0}
+.tech-details p{margin:4px 0;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#a9b4ae;overflow-wrap:anywhere}

@@ -6,6 +6,7 @@ import {
   RawImage,
   dot
 } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+import { tileProbability } from "./scan-gate.js?v=1";
 
 const MODEL_ID = "Xenova/mobileclip_s0";
 const DIMENSIONS = 512;
@@ -141,6 +142,23 @@ function withStallWatchdog(promise) {
   });
 }
 
+// Everyday non-tile subjects. Architecture is deliberately NOT listed here:
+// wide shots of tiled walls and facades must still pass the gate.
+const TILE_LABEL_IDS = new Set(["figurative-panel", "floral", "calligraphy", "geometric", "blue-white", "tile-border", "muqarnas", "plain-wall", "modern"]);
+const NEGATIVE_PROMPTS = [
+  "a photograph of a vinyl record or an album cover",
+  "a portrait photograph of a person or a face",
+  "a photograph of food on a plate",
+  "a photograph of an animal or a pet",
+  "a photograph of a landscape, sky, sea or trees",
+  "a screenshot of a phone screen, a website or an app",
+  "a photograph of a printed document, a book page or a poster",
+  "a photograph of a car, a street or a modern building",
+  "a photograph of an everyday object on a table",
+  "a photograph of a modern furniture or a plain modern room",
+  "a drawing, cartoon or illustration"
+];
+
 async function loadModel(device) {
   const opts = { progress_callback: trackProgress };
   const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, opts);
@@ -152,7 +170,7 @@ async function loadModel(device) {
     device: device
   });
 
-  const allLabels = [...LABELS, ...MOTIF_LABELS];
+  const allLabels = [...LABELS, ...MOTIF_LABELS, ...NEGATIVE_PROMPTS.map((prompt) => ({ prompt }))];
   const textInputs = tokenizer(
     allLabels.map((label) => label.prompt),
     { padding: "max_length", truncation: true }
@@ -168,7 +186,8 @@ async function loadModel(device) {
   return {
     tokenizer, textModel, processor, visionModel,
     textEmbeddings: allTextEmbeddings.slice(0, LABELS.length),
-    motifEmbeddings: allTextEmbeddings.slice(LABELS.length)
+    motifEmbeddings: allTextEmbeddings.slice(LABELS.length, LABELS.length + MOTIF_LABELS.length),
+    negativeEmbeddings: allTextEmbeddings.slice(LABELS.length + MOTIF_LABELS.length)
   };
 }
 
@@ -236,6 +255,11 @@ export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
     similarity: Number(dot(imageVector, model.textEmbeddings[index]))
   })).sort((a, b) => b.similarity - a.similarity).slice(0, 5);
 
+  const tileSims = LABELS.map((label, index) => TILE_LABEL_IDS.has(label.id)
+    ? Number(dot(imageVector, model.textEmbeddings[index])) : null).filter((v) => v !== null);
+  const otherSims = model.negativeEmbeddings.map((vector) => Number(dot(imageVector, vector)));
+  const probability = tileProbability(tileSims, otherSims);
+
   const motifResults = MOTIF_LABELS.map((label, index) => ({
     id: label.id,
     title: label.title,
@@ -251,6 +275,7 @@ export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
     embeddingUploaded: false,
     apiInferenceCalls: 0,
     embedding: imageVector,
+    tileProbability: probability,
     results: results,
     motifResults: motifResults
   };
