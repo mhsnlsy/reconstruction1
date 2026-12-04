@@ -4,11 +4,6 @@ const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
 const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null };
 
-const sourceLabel = (id) => {
-  const item = window.SOURCES?.find((source) => source.id === id);
-  return item ? item.short_title : id;
-};
-
 function applyLanguage(language) {
   state.language = language;
   document.documentElement.lang = language;
@@ -151,17 +146,12 @@ function renderDetail(record) {
   addFact(state.language === "tr" ? "Motifler" : "Motifs", (record.motifs || []).map(textFor).join(", "), true);
   addFact(state.language === "tr" ? "Renkler" : "Colours", (record.colour_palette || []).map(textFor).join(", "), true);
   addFact(state.language === "tr" ? "Durum" : "Condition", textFor(record.condition?.summary), true);
-  const citations = document.createElement("div");
-  citations.className = "source-citations";
-  const heading = document.createElement("b");
-  heading.textContent = state.language === "tr" ? "AKADEMİK KAYNAKLAR" : "ACADEMIC SOURCES";
-  citations.append(heading);
-  for (const cite of record.citations || []) {
-    const p = document.createElement("p");
-    p.textContent = `${sourceLabel(cite.source_id)} · PDF pp. ${cite.pdf_pages.join("–")} · printed pp. ${cite.printed_pages.join("–")} · ${cite.note || ""}`;
-    citations.append(p);
-  }
-  info.append(kicker, title, subtitle, description, facts, citations);
+  const evidenceNote = document.createElement("p");
+  evidenceNote.className = "record-description";
+  evidenceNote.textContent = state.language === "tr"
+    ? "Bu özet, katalogda kayıtlı tarihî ve görsel bilgilerden oluşturulmuştur. Kesinleşmemiş tarihlendirme ve üretim atıfları ayrıca belirtilir."
+    : "This summary is based on documented catalogue information. Unconfirmed dating and production attributions remain clearly qualified.";
+  info.append(kicker, title, subtitle, description, facts, evidenceNote);
   layout.append(photo, info);
   host.append(layout);
 }
@@ -175,8 +165,8 @@ function setPhotoPreview(src, label, dataUrl) {
   $("#aim").hidden = true;
   $("#camera-state").textContent = label;
   $("#upload-feedback").textContent = state.language === "tr"
-    ? "Fotoğraf hazır. Yerel analiz düğmesine bastığınızda MobileCLIP modeli cihazınızda çalışacak; fotoğraf sunucuya gönderilmeyecek."
-    : "Photo ready. MobileCLIP will run on this device when you start analysis; the photograph is not uploaded to a server.";
+    ? "Fotoğraf cihazda kalır. Karşılaştırma için yalnızca sayısal görsel özellikler özel indekse gönderilir."
+    : "The photograph stays on-device. Only numeric visual features are sent to the private index for comparison.";
   $("#match-results").hidden = true;
   $("#identify-photo").disabled = !state.currentPhotoData || state.localAiState === "loading";
   renderApiStatus();
@@ -487,12 +477,11 @@ async function init() {
   window.addEventListener("pagehide", stopCamera);
   renderApiStatus();
   try {
-    const [catalog, sources] = await Promise.all([
-      fetch("./data/catalog.json").then((r) => { if (!r.ok) throw new Error("catalog"); return r.json(); }),
-      fetch("./data/sources.json").then((r) => { if (!r.ok) throw new Error("sources"); return r.json(); })
-    ]);
+    const catalog = await fetch("./data/catalog.json").then((r) => {
+      if (!r.ok) throw new Error("catalog");
+      return r.json();
+    });
     state.records = catalog.records || [];
-    window.SOURCES = sources.sources || [];
     fillRoomFilter();
     renderCatalog();
     if (state.records[0]) renderDetail(state.records[0]);
