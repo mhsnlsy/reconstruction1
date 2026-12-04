@@ -70,7 +70,7 @@ async function handleHealth(request, env) {
     service: "topkapi-tile-api",
     databaseBindingPresent: Boolean(env.DB),
     privateLibraryBindingPresent: Boolean(env.PRIVATE_LIBRARY),
-    aiBindingPresent: Boolean(env.AI),
+    aiBindingPresent: Boolean(env.AI),\n    tileAnalysisReady: Boolean(env.AI),\n    tileAnalysisModel: TILE_ANALYSIS_MODEL,
     vectorIndexBindingPresent: Boolean(env.VECTORIZE),
     databaseConnected: false,
     tileRecordCount: null,
@@ -193,6 +193,165 @@ async function handleIndexReference(request, env) {
     }, 200, env);
   } catch (error) {
     return json(request, { ok: false, error: "indexing_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+
+const TILE_ANALYSIS_MODEL = "@cf/qwen/qwen3.8-27b";
+
+async function collectTileAnalysisContext(env, candidateRecordIds) {
+  const context = { candidates: [], evidence: [] };
+  if (!env.DB) return context;
+
+  const ids = [...new Set((Array.isArray(candidateRecordIds) ? candidateRecordIds : [])
+    .filter((id) => typeof id === "string" && /^[A-Za-z0-9_-]{3,80}$/.test(id))
+    .slice(0, 4))];
+
+  if (ids.length) {
+    try {
+      const rows = await env.DB.prepare(
+        "SELECT r.id, r.title_tr, r.title_en, r.period_label, r.period_status, r.manufacture_date, " +
+        "r.technique_tr, r.technique_en, r.production_place_status, r.production_place_tr, r.production_place_en, " +
+        "r.subjects_json, r.motifs_json, r.palette_json, rm.name_tr AS room_name_tr " +
+        "FROM tile_records r LEFT JOIN rooms rm ON rm.id = r.room_id " +
+        "WHERE r.id IN (" + ids.map(() => "?").join(", ") + ")"
+      ).bind(...ids).all();
+      context.candidates = (rows.results || []).map((row) => {
+        const parse = (value) => { try { return value ? JSON.parse(value) : []; } catch (error) { return []; } };
+        return {
+          id: row.id,
+          title: row.title_tr,
+          room: row.room_name_tr,
+          period: row.period_label,
+          periodStatus: row.period_status,
+          manufactureDate: row.manufacture_date,
+          technique: row.technique_tr,
+          productionPlaceStatus: row.production_place_status,
+          productionPlace: row.production_place_tr,
+          subjects: parse(row.subjects_json),
+          motifs: parse(row.motifs_json),
+          palette: parse(row.palette_json)
+        };
+      });
+    } catch (error) {
+      // Candidate metadata is optional. The image analysis can continue without it.
+    }
+  }
+
+  try {
+    await ensureSourceTextTables(env);
+    const query = '"bitkisel" OR "hatayi" OR "hatayî" OR "rumi" OR "rumî" OR ' +
+      '"ulama" OR "stilize" OR "sıraltı" OR "sır altı" OR "kuvars" OR "hamur" OR ' +
+      '"renklendirme" OR "vazo" OR "kap" OR "çiçek"';
+    const rows = await env.DB.prepare(
+      "SELECT f.source_id, CAST(f.pdf_page AS INTEGER) AS pdf_page, " +
+      "snippet(source_text_fts, 3, '', '', ' … ', 28) AS excerpt " +
+      "FROM source_text_fts f WHERE source_text_fts MATCH ? " +
+      "AND f.source_id IN ('DUM-2015', 'TOR-2019') " +
+      "ORDER BY bm25(source_text_fts) LIMIT 9"
+    ).bind(query).all();
+    context.evidence = (rows.results || []).map((row) => ({
+      source: row.source_id,
+      page: row.pdf_page,
+      excerpt: String(row.excerpt || "").slice(0, 620)
+    }));
+  } catch (error) {
+    // Missing text index must not block a visual reading.
+  }
+
+  return context;
+}
+
+function parseTileAnalysisResult(output) {
+  let raw = output?.response || output?.output_text ||
+    output?.choices?.[0]?.message?.content ||
+    output?.result?.response || "";
+  if (Array.isArray(raw)) raw = raw.map((part) => part?.text || "").join("\n");
+  if (typeof raw !== "string") throw new Error("The vision model returned an unexpected response.");
+
+  const cleaned = raw.replace(/\`\`\`(?:json)?/gi, "").trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("The vision model did not return a valid analysis object.");
+  const parsed = JSON.parse(cleaned.slice(start, end + 1));
+
+  const safeText = (value, fallback, max = 240) =>
+    typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback;
+  const safeList = (value, fallback) =>
+    Array.isArray(value)
+      ? value.filter((item) => typeof item === "string" && item.trim()).slice(0, 5).map((item) => item.trim().slice(0, 90))
+      : fallback;
+
+  return {
+    period: {
+      tr: safeText(parsed.period?.tr, "Kesin dönem belirlenemedi."),
+      en: safeText(parsed.period?.en, "The exact period could not be determined.")
+    },
+    motifs: {
+      tr: safeList(parsed.motifs?.tr, ["Belirgin motif seçilemedi."]),
+      en: safeList(parsed.motifs?.en, ["No distinct motif could be identified."])
+    },
+    material: {
+      tr: safeText(parsed.material?.tr, "Sırlı seramik çini; hamur bileşimi fotoğraftan belirlenemez."),
+      en: safeText(parsed.material?.en, "Glazed ceramic tile; the body composition cannot be determined from the photograph.")
+    }
+  };
+}
+
+async function handleTileAnalysis(request, env) {
+  if (!env.AI) {
+    return json(request, { ok: false, error: "vision_model_unavailable" }, 503, env);
+  }
+
+  try {
+    const body = await request.json();
+    const image = parseImageDataUrl(body && body.imageDataUrl);
+    const context = await collectTileAnalysisContext(env, body?.candidateRecordIds);
+
+    const systemPrompt = [
+      "You are a careful specialist in Ottoman ceramic and Iznik tile art.",
+      "Examine the supplied photograph itself. Use the private candidate records and page-level research extracts only as supporting evidence; a visual-similarity candidate is not proof that the photographed object is the same object.",
+      "Return valid JSON only, with exactly these keys: period, motifs, material.",
+      "The period value must be an object with tr and en strings. The motifs value must be an object with tr and en arrays of up to five short strings. The material value must be an object with tr and en strings.",
+      "PERIOD: Give an exact century only when the photograph can be matched convincingly to a source-dated individual panel. Otherwise give a clearly qualified stylistic estimate, or say the exact period cannot be determined. Never date an object merely because it resembles a general Harem style, and never confuse installation/repair date with manufacture date.",
+      "MOTIFS: Name only forms actually visible. Use specific flower names such as tulip, carnation or hyacinth only when their shapes are distinctive; otherwise use cautious terms such as stylised floral branches, vase composition, hatayi, rumi or cloud motif. Do not mistake every flower for a tulip.",
+      "MATERIAL: You may identify the visible object as glazed ceramic tile. State underglaze technique only if supported by a convincing visual or source match. Do not infer a quartz/frit body, clay recipe, pigment chemistry, workshop or production city from colour or appearance alone. If the exact ceramic body composition is not documented for this specific object, say it cannot be determined from the photograph.",
+      "Keep every field short and visitor-friendly. Do not include citations, source titles, page numbers, confidence scores, explanations, extra keys, Markdown or a bibliography."
+    ].join(" ");
+
+    const userText = "Internal comparison notes (not to be shown to the visitor):\n" +
+      JSON.stringify(context) +
+      "\nAnalyse this tile photograph and return only the requested compact JSON.";
+
+    const modelOutput = await env.AI.run(TILE_ANALYSIS_MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: userText },
+            { type: "image_url", image_url: { url: image.dataUrl } }
+          ]
+        }
+      ],
+      temperature: 0.1,
+      max_completion_tokens: 440,
+      reasoning_effort: "low"
+    });
+
+    const analysis = parseTileAnalysisResult(modelOutput);
+    return json(request, {
+      ok: true,
+      analysis,
+      imageStored: false,
+      model: TILE_ANALYSIS_MODEL
+    }, 200, env);
+  } catch (error) {
+    return json(request, {
+      ok: false,
+      error: "tile_analysis_failed",
+      detail: errorMessage(error)
+    }, 500, env);
   }
 }
 
@@ -2115,7 +2274,7 @@ export default {
       return handleIndexReference(request, env);
     }
 
-    if (url.pathname === "/api/scan" && request.method === "POST") {
+    if (url.pathname === "/api/analyze" && request.method === "POST") {\n      return handleTileAnalysis(request, env);\n    }\n\n    if (url.pathname === "/api/scan" && request.method === "POST") {
       return handleScan(request, env);
     }
 
