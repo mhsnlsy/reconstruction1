@@ -81,6 +81,34 @@
       <button class="secondary" id="archive-next" type="button" disabled>Sonraki</button>
     </div>
   </section>
+  <section class="curator-wrap private-reference-gallery" id="private-reference-gallery">
+    <span class="overline">326 REFERANS · PRIVATE R2</span>
+    <h2>Görsel referans dizini</h2>
+    <p>326 tekil referans görselini küçük önizlemelerle incele. Bu galeri yalnızca curator token ile açılır; görseller private R2'den yetkili tarayıcıya yüklenir. Tam sayfa kaynak levhaları listelenmez. Önizlemeler tarayıcıda küçültülür, siteye veya public depoya kopyalanmaz.</p>
+    <div class="archive-controls reference-gallery-controls">
+      <button class="primary" id="load-reference-gallery" type="button">326 referansı thumbnailli listele</button>
+      <span class="archive-private-tag">ADMIN ONLY · PRIVATE</span>
+    </div>
+    <div class="catalog-toolbar archive-toolbar reference-gallery-toolbar">
+      <input id="reference-gallery-query" type="search" placeholder="Başlık, oda, kayıt veya görsel numarası ara">
+      <select id="reference-gallery-source" aria-label="Kaynağa göre filtrele">
+        <option value="">Tüm kaynaklar</option>
+      </select>
+      <select id="reference-gallery-type" aria-label="Görsel türüne göre filtrele">
+        <option value="">Tüm görsel türleri</option>
+        <option value="tile-panel">Kataloglanmış çini panoları</option>
+        <option value="source-photograph">Kaynak fotoğrafları</option>
+      </select>
+    </div>
+    <div class="reference-gallery-summary" id="reference-gallery-summary" aria-live="polite">Galeriyi açmak için curator token gir ve düğmeye bas.</div>
+    <div class="reference-thumb-grid" id="reference-thumb-grid"></div>
+    <div class="archive-pagination reference-gallery-pagination">
+      <button class="secondary" id="reference-gallery-prev" type="button" disabled>Önceki</button>
+      <span id="reference-gallery-page">—</span>
+      <button class="secondary" id="reference-gallery-next" type="button" disabled>Sonraki</button>
+    </div>
+    <p class="privacy">Görseller sadece bu curator oturumunda, kimlik doğrulamasıyla gösterilir. Thumbnail dosyaları kalıcı olarak üretilmez veya ziyaretçi sayfasına eklenmez.</p>
+  </section>
   <section class="curator-wrap original-pdf-wrap">
     <span class="overline">ORİJİNAL BELGELER · PRIVATE R2</span>
     <h2>Yedi kaynak PDF'yi arşivle</h2>
@@ -113,5 +141,6 @@
 <script src="./curator.js"></script>
 <script type="module" src="./curator-index.js"></script>
 <script type="module" src="./curator-batch.js?v=1"></script>
+<script type="module" src="./curator-gallery.js?v=1"></script>
 </body>
 </html>
