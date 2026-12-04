@@ -271,7 +271,8 @@ function parseTileAnalysisResult(output) {
   if (Array.isArray(raw)) raw = raw.map((part) => part?.text || "").join("\n");
   if (typeof raw !== "string") throw new Error("The vision model returned an unexpected response.");
 
-  const fencePattern = new RegExp(String.fromCharCode(96).repeat(3) + "(?:json)?", "gi");\n  const cleaned = raw.replace(fencePattern, "").trim();
+  const fencePattern = new RegExp(String.fromCharCode(96).repeat(3) + "(?:json)?", "gi");
+  const cleaned = raw.replace(fencePattern, "").trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("The vision model did not return a valid analysis object.");
