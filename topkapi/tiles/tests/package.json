@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node static-checks.mjs && node guide.test.mjs && node gate.test.mjs && node worker-batch.test.mjs"
+    "test": "node static-checks.mjs && node guide.test.mjs && node gate.test.mjs && node zip.test.mjs && node worker-batch.test.mjs"
   },
   "devDependencies": {
     "better-sqlite3": "^11.10.0"

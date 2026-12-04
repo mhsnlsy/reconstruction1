@@ -100,6 +100,10 @@
         <option value="source-photograph">Kaynak fotoğrafları</option>
       </select>
     </div>
+    <div class="archive-controls export-controls">
+      <button class="secondary" id="export-reference-zip" type="button">Tüm referansları ZIP olarak indir</button>
+      <p class="privacy" id="export-reference-status" aria-live="polite">Anahtarınla tüm özel referans görsellerini 50'şerlik ZIP dosyaları olarak indirir; her ZIP'te bilgi.csv, ilkinde ayrıca Gemini istemi bulunur. Dosyalar yalnızca bu cihaza iner.</p>
+    </div>
     <div class="reference-gallery-summary" id="reference-gallery-summary" aria-live="polite">Galeriyi açmak için curator token gir ve düğmeye bas.</div>
     <div class="reference-thumb-grid" id="reference-thumb-grid"></div>
     <div class="archive-pagination reference-gallery-pagination">
@@ -142,5 +146,6 @@
 <script type="module" src="./curator-index.js"></script>
 <script type="module" src="./curator-batch.js?v=1"></script>
 <script type="module" src="./curator-gallery.js?v=1"></script>
+<script type="module" src="./curator-export.js?v=1"></script>
 </body>
 </html>
