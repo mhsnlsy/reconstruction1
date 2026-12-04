@@ -2,7 +2,7 @@ import { analyzeTileLocally } from "./local-ai.js?v=20261204-bilingual-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
 
 const LANGUAGE_KEY = "topkapi-tiles-language";
 
@@ -70,22 +70,25 @@ function textFor(value) {
 
 function fillRoomFilter() {
   const select = $("#room-filter");
+  if (!select) return;
   const previous = select.value;
-  const label = state.language === "tr" ? "Tüm Harem mekânları" : "All Harem locations";
+  const allLabel = state.language === "tr" ? "Tüm kaynaklar" : "All sources";
   select.innerHTML = "";
   const all = document.createElement("option");
   all.value = "";
-  all.textContent = label;
+  all.textContent = allLabel;
   select.append(all);
-  const names = [...new Set([...state.records.map((record) => record.location?.room?.name?.en || record.location?.room?.name?.tr), ...state.roomGuides.map((guide) => guide.id)].filter(Boolean))];
-  for (const name of names) {
-    const room = state.records.find((record) => record.location?.room?.name?.en === name || record.location?.room?.name?.tr === name)?.location?.room?.name || state.roomGuides.find((guide) => guide.id === name)?.name;
+  const order = ["D", "T"];
+  for (const key of order) {
+    const source = state.referenceSources?.[key];
+    if (!source) continue;
     const option = document.createElement("option");
-    option.value = name;
-    option.textContent = textFor(room);
+    option.value = key;
+    option.textContent = source[0] + " · " + source[2];
     select.append(option);
   }
   select.value = previous;
+  if (![...select.options].some((option) => option.value === previous)) select.value = "";
 }
 
 const THUMB_SVG_NS = "http://www.w3.org/2000/svg";
@@ -237,6 +240,11 @@ function createCatalogueThumbnail(id, title, type = "room") {
 }
 
 function renderCatalog() {
+  if (state.referenceIndex?.length) {
+    renderReferenceCatalogue();
+    return;
+  }
+
   const query = ($("#catalog-search")?.value || "").trim().toLocaleLowerCase("tr-TR");
   const room = $("#room-filter")?.value || "";
   const matches = (values) => values.join(" ").toLocaleLowerCase("tr-TR").includes(query);
@@ -357,6 +365,308 @@ function renderCatalog() {
       }
     });
     guideGrid.append(card);
+  }
+}
+
+function referenceType(row) {
+  return row[4] === "panel" ? "panel" : "source";
+}
+
+function referenceSourceKey(row) {
+  return row[0]?.[0] === "P" ? "D" : row[0]?.[0];
+}
+
+function referenceDisplayId(row) {
+  if (row[0] === "P66") return "TPH-KAM-066";
+  if (row[0] === "P67") return "TPH-KAM-067";
+  const source = referenceSourceKey(row);
+  const number = String(row[0].slice(1)).padStart(3, "0");
+  return source === "D" ? "DUM-2015 · " + (state.language === "tr" ? "Fotoğraf " : "Photo ") + number
+    : "TOR-2019 · " + (state.language === "tr" ? "Görsel " : "Image ") + number;
+}
+
+function createReferenceThumbnail(row) {
+  const figure = document.createElement("figure");
+  figure.className = "catalogue-thumb";
+  const svg = document.createElementNS(THUMB_SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 120 96");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", state.language === "tr" ? "Özgün temsili çini motifi" : "Original illustrative tile motif");
+  const seed = String(row[0] || "reference");
+  const hash = Array.from(seed).reduce((n, c) => ((n * 31) + c.charCodeAt(0)) >>> 0, 7);
+  const palettes = [
+    ["#254878", "#64aeb0", "#648768", "#c49a55", "#b85f4d", "#f5efdf"],
+    ["#35516f", "#7bb2a8", "#78936f", "#d0a35f", "#ad6655", "#f3eddf"],
+    ["#263f66", "#82b8b4", "#587d70", "#d3aa68", "#b9654e", "#f7f0e1"],
+    ["#31536c", "#72a9a0", "#728a65", "#c79a58", "#a85c4d", "#f4edde"]
+  ];
+  const p = palettes[hash % palettes.length];
+  const add = (tag, attrs = {}) => {
+    const node = document.createElementNS(THUMB_SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    svg.append(node);
+    return node;
+  };
+  add("rect",{x:0,y:0,width:120,height:96,rx:5,fill:p[5]});
+  add("rect",{x:4,y:4,width:112,height:88,rx:3,fill:"none",stroke:p[0],"stroke-width":1.4});
+  add("rect",{x:8,y:8,width:104,height:5,fill:p[0]});
+  add("rect",{x:8,y:83,width:104,height:5,fill:p[0]});
+  const cx=60, cy=47, petals=6+(hash%4), rotation=hash%45, radius=15+(hash%5);
+  add("circle",{cx,cy,r:radius+7,fill:"none",stroke:p[0],"stroke-width":1.2});
+  for(let i=0;i<petals;i++){
+    add("ellipse",{cx,cy:cy-radius*.55,rx:radius*.25,ry:radius*.62,fill:i%2?p[1]:p[2],stroke:p[0],"stroke-width":.8,transform:"rotate("+(i*360/petals+rotation)+" "+cx+" "+cy+")"});
+  }
+  add("circle",{cx,cy,r:radius*.25,fill:p[3],stroke:p[0],"stroke-width":.9});
+  for(let i=0;i<4;i++){
+    const x=16+i*29;
+    add("path",{d:"M "+x+" 72 q 7 -13 14 0 q -7 9 -14 0",fill:"none",stroke:p[0],"stroke-width":1.2});
+  }
+  const caption=document.createElement("figcaption");
+  caption.textContent=state.language==="tr"?"Temsili motif":"Illustrative motif";
+  figure.append(svg,caption);
+  return figure;
+}
+
+function appendReferenceDetails(card, row) {
+  const details = document.createElement("div");
+  details.className = "catalogue-expanded";
+  details.id = "reference-details-" + row[0];
+
+  const description = document.createElement("p");
+  description.className = "expanded-description";
+  description.textContent = row[3] || (state.language === "tr" ? "Kaynak açıklaması bulunmuyor." : "No source caption is available.");
+  details.append(description);
+
+  const facts = document.createElement("div");
+  facts.className = "facts expanded-facts";
+  const source = state.referenceSources[referenceSourceKey(row)] || [];
+  appendDetailFact(facts, state.language === "tr" ? "Kaynak" : "Source",
+    source.length ? source[1] + " · " + source[3] + " · " + source[2] : referenceSourceKey(row));
+  appendDetailFact(facts, state.language === "tr" ? "PDF sayfası" : "PDF page", String(row[1] ?? ""));
+  appendDetailFact(facts, state.language === "tr" ? "Basılı sayfa" : "Printed page", String(row[2] ?? ""));
+  appendDetailFact(facts, state.language === "tr" ? "Kaynak görsel kodu" : "Source image reference", referenceDisplayId(row));
+  if (referenceType(row) === "panel") {
+    appendDetailFact(facts, state.language === "tr" ? "Mekân" : "Location", [row[5],row[6]].filter(Boolean).join(" · "));
+    appendDetailFact(facts, state.language === "tr" ? "Kaynakta belirtilen dönem" : "Period stated in source", row[7] || "");
+  } else {
+    appendDetailFact(facts, state.language === "tr" ? "Kayıt durumu" : "Record status",
+      state.language === "tr"
+        ? "Kaynak görseli kayıtlı; tekil eser kimliği ve tarihlendirme henüz ayrıca doğrulanmadı."
+        : "Source image indexed; an individual object identity and date have not yet been independently verified.", true);
+  }
+  details.append(facts);
+
+  const note = document.createElement("p");
+  note.className = "room-guide-note";
+  note.textContent = state.language === "tr"
+    ? "Görsel önizleme temsilidir; kaynak fotoğrafı yayın izni incelemesi nedeniyle herkese açık gösterilmez. Açıklama ve sayfa bilgisi kaynak dizininden aktarılmıştır."
+    : "The thumbnail is illustrative. The source photograph is not shown publicly while publication rights are under review. Caption and page details are transcribed from the source index.";
+  details.append(note);
+  card.append(details);
+}
+
+function renderReferenceCatalogue() {
+  const query = ($("#catalog-search")?.value || "").trim().toLocaleLowerCase(state.language === "tr" ? "tr-TR" : "en-US");
+  const sourceFilter = $("#room-filter")?.value || "";
+  const panelGrid = $("#panel-grid");
+  const guideGrid = $("#room-guide-grid");
+  const panelSubhead = document.querySelector(".catalog-section .catalog-subhead:not(.room-guides-subhead)");
+  const guidesSubhead = document.querySelector(".room-guides-subhead");
+
+  const filtered = state.referenceIndex.filter((row) => {
+    if (sourceFilter && referenceSourceKey(row) !== sourceFilter) return false;
+    const source = state.referenceSources[referenceSourceKey(row)] || [];
+    const haystack = [row[0], row[1], row[2], ...row.slice(3), ...source]
+      .filter((value) => value !== null && value !== undefined)
+      .join(" ").toLocaleLowerCase(state.language === "tr" ? "tr-TR" : "en-US");
+    return !query || haystack.includes(query);
+  });
+
+  const documentedPanels = filtered.filter((row) => referenceType(row) === "panel").length;
+  const sourceImages = filtered.length - documentedPanels;
+  $("#catalog-count").innerHTML = "<strong>" + state.referenceIndex.length + "</strong> <small>" +
+    (state.language === "tr" ? "görsel referans · 324 kaynak görseli + 2 belgelenmiş pano" : "visual references · 324 source images + 2 documented panels") +
+    "</small>";
+  $("#panel-count").textContent = filtered.length;
+  if (panelSubhead) {
+    const eyebrow = panelSubhead.querySelector(".overline");
+    const title = panelSubhead.querySelector("h3");
+    if (eyebrow) eyebrow.textContent = state.language === "tr" ? "326 KAYNAK REFERANSI" : "326 SOURCE REFERENCES";
+    if (title) title.textContent = state.language === "tr" ? "Tüm görsel referanslar" : "All visual references";
+  }
+  if (guideGrid) guideGrid.innerHTML = "";
+  if (guidesSubhead) {
+    const title = guidesSubhead.querySelector("h3");
+    const eyebrow = guidesSubhead.querySelector(".overline");
+    if (eyebrow) eyebrow.textContent = state.language === "tr" ? "AYRI MEKÂN REHBERLERİ" : "SEPARATE ROOM GUIDES";
+    if (title) title.textContent = state.language === "tr" ? "Mekânlara göre genel bilgiler" : "Room-level background guides";
+  }
+
+  panelGrid.innerHTML = "";
+  const empty = (message) => {
+    const node = document.createElement("div");
+    node.className = "no-results";
+    node.textContent = message;
+    panelGrid.append(node);
+  };
+  if (!filtered.length) {
+    empty(state.language === "tr" ? "Bu aramayla eşleşen referans bulunamadı." : "No references match this search.");
+  }
+
+  for (const row of filtered) {
+    const card = document.createElement("article");
+    const id = referenceDisplayId(row);
+    const expanded = state.activeReference === row[0];
+    card.className = "tile-record catalogue-row reference-catalogue-row" + (expanded ? " active" : "");
+    card.dataset.referenceId = row[0];
+    card.setAttribute("aria-label", row[3] || id);
+
+    const body = document.createElement("div");
+    body.className = "record-body catalogue-card-layout";
+    const thumb = createReferenceThumbnail(row);
+
+    const content = document.createElement("div");
+    content.className = "catalogue-card-content";
+    const top = document.createElement("div");
+    top.className = "catalogue-row-top";
+    const number = document.createElement("span");
+    number.className = "record-number";
+    number.textContent = id;
+    const tag = document.createElement("span");
+    tag.className = "catalogue-tag" + (referenceType(row) === "panel" ? "" : " room-tag");
+    tag.textContent = referenceType(row) === "panel"
+      ? (state.language === "tr" ? "BELGELENMİŞ ÇİNİ PANOSU" : "DOCUMENTED TILE PANEL")
+      : (state.language === "tr" ? "KAYNAK GÖRSELİ · ARAŞTIRMA REFERANSI" : "SOURCE IMAGE · RESEARCH REFERENCE");
+    top.append(number, tag);
+
+    const title = document.createElement("h3");
+    title.textContent = row[3] || (state.language === "tr" ? "Başlıksız kaynak görseli" : "Untitled source image");
+    const source = state.referenceSources[referenceSourceKey(row)] || [];
+    const meta = document.createElement("p");
+    meta.textContent = [
+      source[0],
+      row[1] ? (state.language === "tr" ? "PDF s. " : "PDF p. ") + row[1] : "",
+      row[2] ? (state.language === "tr" ? "Basılı s. " : "Printed p. ") + row[2] : ""
+    ].filter(Boolean).join(" · ");
+
+    const summary = document.createElement("p");
+    summary.className = "catalogue-summary";
+    summary.textContent = row[3] || "";
+    const action = document.createElement("span");
+    action.className = "catalogue-open";
+    action.dataset.expandLabel = state.language === "tr" ? "Bilgi kartını aç ↓" : "Open information card ↓";
+    action.dataset.collapseLabel = state.language === "tr" ? "Bilgi kartını kapat ↑" : "Close information card ↑";
+    action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
+
+    content.append(top,title,meta,summary,action);
+    body.append(thumb,content);
+    card.append(body);
+    card.setAttribute("aria-expanded",String(expanded));
+    if (expanded) appendReferenceDetails(card,row);
+    card.tabIndex=0;
+    card.setAttribute("role","button");
+    card.addEventListener("click",(event)=>{
+      if(event.target.closest(".catalogue-expanded")) return;
+      const isOpen=card.getAttribute("aria-expanded")==="true";
+      closeOtherCatalogueCards(card);
+      if(isOpen) {
+        setCatalogueCardExpanded(card,false);
+        state.activeReference=null;
+        state.activeRecord=null;
+        state.activeRoomGuide=null;
+      } else {
+        state.activeReference=row[0];
+        state.activeRecord=null;
+        state.activeRoomGuide=null;
+        setCatalogueCardExpanded(card,true);
+        appendReferenceDetails(card,row);
+      }
+    });
+    card.addEventListener("keydown",(event)=>{
+      if(event.target!==card) return;
+      if(event.key==="Enter"||event.key===" ") {
+        event.preventDefault();
+        card.click();
+      }
+    });
+    panelGrid.append(card);
+  }
+
+  if (guideGrid) {
+    const guides = state.roomGuides;
+    $("#guide-count").textContent = guides.length;
+    for (const guide of guides) {
+      const card = document.createElement("article");
+      card.className = "tile-record catalogue-row room-catalogue-row" + (state.activeRoomGuide?.id === guide.id ? " active" : "");
+      card.setAttribute("aria-label", textFor(guide.name));
+      card.dataset.guideId = guide.id;
+      const body = document.createElement("div"); body.className = "record-body catalogue-card-layout";
+      const thumb = createCatalogueThumbnail(guide.id, guide.name, "room");
+      const content = document.createElement("div"); content.className = "catalogue-card-content";
+      const top = document.createElement("div"); top.className = "catalogue-row-top";
+      const tag = document.createElement("span"); tag.className = "catalogue-tag room-tag";
+      tag.textContent = state.language === "tr" ? "MEKÂN ÇİNİ REHBERİ" : "ROOM TILE GUIDE";
+      top.append(tag);
+      const title = document.createElement("h3"); title.textContent = textFor(guide.name);
+      const meta = document.createElement("p"); meta.textContent = textFor(guide.period) + " · " + textFor(guide.technique);
+      const summary = document.createElement("p"); summary.className = "catalogue-summary"; summary.textContent = textFor(guide.summary);
+      const action = document.createElement("span"); action.className = "catalogue-open";
+      const expanded = state.activeRoomGuide?.id === guide.id;
+      action.dataset.expandLabel = state.language === "tr" ? "Mekân bilgilerini aç ↓" : "Open room details ↓";
+      action.dataset.collapseLabel = state.language === "tr" ? "Bilgileri kapat ↑" : "Close room details ↑";
+      action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
+      content.append(top,title,meta,summary,action);
+      body.append(thumb,content); card.append(body);
+      card.setAttribute("aria-expanded",String(expanded));
+      if (expanded) appendRoomDetails(card,guide);
+      card.tabIndex=0; card.setAttribute("role","button");
+      card.addEventListener("click",(event)=>{
+        if(event.target.closest(".catalogue-expanded")) return;
+        const isOpen=card.getAttribute("aria-expanded")==="true";
+        closeOtherCatalogueCards(card);
+        if(isOpen) {
+          setCatalogueCardExpanded(card,false); state.activeRoomGuide=null;
+        } else {
+          state.activeRoomGuide=guide; state.activeReference=null; state.activeRecord=null;
+          setCatalogueCardExpanded(card,true); appendRoomDetails(card,guide);
+        }
+      });
+      card.addEventListener("keydown",(event)=>{
+        if(event.target!==card)return;
+        if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}
+      });
+      guideGrid.append(card);
+    }
+  }
+
+  const status = $("#catalog-count")?.querySelector("small");
+  if (status) status.setAttribute("aria-label", sourceImages + " source images; " + documentedPanels + " documented panels");
+}
+
+async function loadReferenceIndex() {
+  try {
+    const response = await fetch("./data/reference-index.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data.records) || data.records.length !== 326 || Number(data.reference_count) !== 326) {
+      throw new Error("Beklenen 326 referans yerine " + (data.records?.length || 0) + " kayıt geldi.");
+    }
+    state.referenceIndex = data.records;
+    state.referenceSources = data.sources || {};
+    fillRoomFilter();
+    renderCatalog();
+  } catch (error) {
+    state.referenceIndex = [];
+    const count = $("#catalog-count");
+    if (count) count.innerHTML = "<strong>!</strong> <small>" + (state.language === "tr" ? "Referans dizini yüklenemedi" : "Reference index unavailable") + "</small>";
+    const grid = $("#panel-grid");
+    if (grid) {
+      grid.innerHTML = "";
+      const message = document.createElement("div");
+      message.className = "no-results";
+      message.textContent = "Referans dizini yüklenemedi: " + error.message;
+      grid.append(message);
+    }
   }
 }
 
@@ -953,6 +1263,7 @@ async function init() {
   window.addEventListener("pagehide", stopCamera);
   applyLanguage(savedLanguage() || "en");
   refreshVisualIndexStatus();
+  await loadReferenceIndex();
   await loadRoomGuides();
   try {
     const catalog = await fetch("./data/catalog.json").then((r) => {
