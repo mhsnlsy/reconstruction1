@@ -125,6 +125,8 @@ async function handleHealth(request, env) {
     result.privateVisualReferenceCount > 0;
 
   result.candidateSearchReady = result.mobileClipMatchingReady;
+  result.tileBatchImportReady = true;
+  result.tileBatchFormat = TILE_BATCH_FORMAT;
 
   return json(request, result, 200, env);
 }
@@ -1266,6 +1268,8 @@ async function handleSourceTextSearch(request, env) {
 
 
 let mobileClipIndexCache = null;
+let mobileClipIndexEtag = null;
+let mobileClipIndexCheckedAt = 0;
 const MOBILECLIP_MODEL_ID = "Xenova/mobileclip_s0";
 const MOBILECLIP_DIMENSIONS = 512;
 const MOBILECLIP_INDEX_KEY = "derived/visual-embeddings/mobileclip-s0-v1.json";
@@ -1460,6 +1464,11 @@ async function handleMobileClipMatch(request, env) {
       return json(request, { ok: false, error: "unnormalized_image_embedding" }, 400, env);
     }
 
+    if (mobileClipIndexCache && Date.now() - mobileClipIndexCheckedAt > 30000) {
+      mobileClipIndexCheckedAt = Date.now();
+      const head = await env.PRIVATE_LIBRARY.head(MOBILECLIP_INDEX_KEY);
+      if (head && head.etag !== mobileClipIndexEtag) mobileClipIndexCache = null;
+    }
     if (!mobileClipIndexCache) {
       const object = await env.PRIVATE_LIBRARY.get(MOBILECLIP_INDEX_KEY);
       if (!object) {
@@ -1470,6 +1479,8 @@ async function handleMobileClipMatch(request, env) {
         }, 503, env);
       }
       mobileClipIndexCache = await object.json();
+      mobileClipIndexEtag = object.etag;
+      mobileClipIndexCheckedAt = Date.now();
     }
     const index = mobileClipIndexCache;
     if (!index || index.model_id !== MOBILECLIP_MODEL_ID ||
@@ -1609,6 +1620,224 @@ async function handleCreateVectorIndex(request, env) {
   }
 }
 
+
+// ---- Curated tile batches ----------------------------------------------------
+// A batch ZIP is prepared outside the Worker (records + images), approved by the
+// curator, and uploaded from curator.html. The browser computes MobileCLIP
+// vectors on-device; this endpoint stores images privately in R2, upserts the
+// D1 rows and appends only the new vectors to the private visual index.
+
+const TILE_BATCH_FORMAT = "topkapi-tile-batch/1";
+const TILE_RECORD_COLUMNS = [
+  "id", "title_tr", "title_en", "object_type", "room_id",
+  "location_detail_tr", "location_detail_en", "period_label", "period_status",
+  "manufacture_date", "inspection_date", "installation_date", "restoration_date",
+  "technique_tr", "technique_en", "production_place_status", "production_place_tr",
+  "production_place_en", "production_candidates_json", "dimensions_width_cm",
+  "dimensions_height_cm", "subjects_json", "motifs_json", "palette_json",
+  "condition_tr", "condition_en", "recognition_status", "publication_status"
+];
+const SAFE_ID = /^[A-Za-z0-9_-]{3,100}$/;
+// NOT NULL columns with schema defaults; an explicit NULL would bypass the default.
+const TILE_RECORD_DEFAULTS = {
+  object_type: "tile-panel",
+  period_status: "unverified",
+  production_place_status: "unverified",
+  recognition_status: "curated_reference_indexed",
+  publication_status: "approved"
+};
+
+function validUnitVector(vector) {
+  if (!Array.isArray(vector) || vector.length !== MOBILECLIP_DIMENSIONS) return false;
+  if (vector.some((value) => !Number.isFinite(value) || Math.abs(value) > 1.01)) return false;
+  const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+  return norm >= 0.95 && norm <= 1.05;
+}
+
+async function handleAddTileBatch(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing", message: "D1 and the private R2 bucket must be configured." }, 503, env);
+  }
+
+  try {
+    const form = await request.formData();
+    const batchText = form.get("batch");
+    if (typeof batchText !== "string" || !batchText) {
+      return json(request, { ok: false, error: "batch_missing" }, 400, env);
+    }
+    const batch = JSON.parse(batchText);
+    if (batch.format !== TILE_BATCH_FORMAT) {
+      return json(request, { ok: false, error: "unsupported_batch_format", expected: TILE_BATCH_FORMAT }, 400, env);
+    }
+    const sources = Array.isArray(batch.sources) ? batch.sources : [];
+    const rooms = Array.isArray(batch.rooms) ? batch.rooms : [];
+    const records = Array.isArray(batch.records) ? batch.records : [];
+    const assets = records.flatMap((entry) => (Array.isArray(entry.assets) ? entry.assets : [])
+      .map((asset) => ({ ...asset, recordId: entry.record && entry.record.id })));
+    if (!records.length || !assets.length || assets.length > 8) {
+      return json(request, { ok: false, error: "invalid_batch_size", message: "Each request must carry 1–8 images." }, 400, env);
+    }
+
+    // Validate everything before writing anything.
+    const files = new Map();
+    let totalBytes = 0;
+    for (const file of form.getAll("files")) {
+      if (!file || typeof file.arrayBuffer !== "function") continue;
+      if (!/^[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(file.name) || files.has(file.name)) {
+        return json(request, { ok: false, error: "invalid_filename", filename: file.name }, 400, env);
+      }
+      if (file.size <= 0 || file.size > MAX_REFERENCE_BYTES) {
+        return json(request, { ok: false, error: "invalid_image_size", filename: file.name }, 413, env);
+      }
+      totalBytes += file.size;
+      files.set(file.name, file);
+    }
+    if (totalBytes > 30 * 1024 * 1024) {
+      return json(request, { ok: false, error: "batch_too_large" }, 413, env);
+    }
+    for (const source of sources) {
+      if (!SAFE_ID.test(source.id || "") || !source.author || !source.title || !source.document_type) {
+        return json(request, { ok: false, error: "invalid_source", source: source.id || null }, 400, env);
+      }
+    }
+    for (const room of rooms) {
+      if (!SAFE_ID.test(room.id || "") || !room.name_tr || !room.name_en) {
+        return json(request, { ok: false, error: "invalid_room", room: room.id || null }, 400, env);
+      }
+    }
+    for (const entry of records) {
+      const record = entry.record || {};
+      if (!SAFE_ID.test(record.id || "") || !record.title_tr || !record.title_en) {
+        return json(request, { ok: false, error: "invalid_record", record: record.id || null }, 400, env);
+      }
+    }
+    for (const asset of assets) {
+      if (!SAFE_ID.test(asset.id || "") || !SAFE_ID.test(asset.source_id || "")) {
+        return json(request, { ok: false, error: "invalid_asset", asset: asset.id || null }, 400, env);
+      }
+      if (typeof asset.r2_key !== "string" || !asset.r2_key.startsWith("reference-images/") || asset.r2_key.includes("..")) {
+        return json(request, { ok: false, error: "invalid_r2_key", asset: asset.id }, 400, env);
+      }
+      if (!files.has(asset.filename)) {
+        return json(request, { ok: false, error: "image_missing", asset: asset.id, filename: asset.filename }, 400, env);
+      }
+      if (!validUnitVector(asset.vector)) {
+        return json(request, { ok: false, error: "invalid_vector", asset: asset.id }, 400, env);
+      }
+    }
+
+    // Sources and rooms are only added, never overwritten.
+    for (const source of sources) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO sources (id, author, title, year, document_type, institution, access_level, rights_status) " +
+        "VALUES (?, ?, ?, ?, ?, ?, 'private', ?)"
+      ).bind(source.id, source.author, source.title, source.year || null, source.document_type,
+        source.institution || null, source.rights_status || "review-required").run();
+    }
+    for (const room of rooms) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO rooms (id, zone, name_tr, name_en, location_status, notes) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(room.id, room.zone || "Harem", room.name_tr, room.name_en,
+        room.location_status || "curator-stated", room.notes || null).run();
+    }
+
+    const placeholders = TILE_RECORD_COLUMNS.map(() => "?").join(", ");
+    const updateClause = TILE_RECORD_COLUMNS.slice(1).map((column) => column + " = excluded." + column).join(", ");
+    const upsertRecord = env.DB.prepare(
+      "INSERT INTO tile_records (" + TILE_RECORD_COLUMNS.join(", ") + ") VALUES (" + placeholders + ") " +
+      "ON CONFLICT(id) DO UPDATE SET " + updateClause + ", updated_at = CURRENT_TIMESTAMP"
+    );
+    for (const entry of records) {
+      const record = entry.record;
+      await upsertRecord.bind(...TILE_RECORD_COLUMNS.map((column) => {
+        const value = record[column];
+        if (value === undefined || value === null || value === "") {
+          return TILE_RECORD_DEFAULTS[column] !== undefined ? TILE_RECORD_DEFAULTS[column] : null;
+        }
+        return Array.isArray(value) ? JSON.stringify(value) : value;
+      })).run();
+      for (const citation of (Array.isArray(entry.citations) ? entry.citations : [])) {
+        const known = await env.DB.prepare("SELECT id FROM sources WHERE id = ?").bind(citation.source_id).first();
+        if (!known) throw new Error("Unknown source ID for " + record.id + ": " + citation.source_id);
+        const existing = await env.DB.prepare(
+          "SELECT id FROM tile_citations WHERE record_id = ? AND source_id = ? AND pdf_pages_json = ? AND COALESCE(photo_number, '') = COALESCE(?, '') LIMIT 1"
+        ).bind(record.id, citation.source_id, citation.pdf_pages_json || "[]", citation.photo_number || "").first();
+        if (!existing) {
+          await env.DB.prepare(
+            "INSERT INTO tile_citations (record_id, source_id, pdf_pages_json, printed_pages_json, photo_number, note) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(record.id, citation.source_id, citation.pdf_pages_json || "[]", citation.printed_pages_json || null,
+            citation.photo_number || null, citation.note || null).run();
+        }
+      }
+    }
+
+    const stored = [];
+    for (const asset of assets) {
+      const known = await env.DB.prepare("SELECT id FROM sources WHERE id = ?").bind(asset.source_id).first();
+      if (!known) throw new Error("Unknown source ID for asset " + asset.id + ": " + asset.source_id);
+      const file = files.get(asset.filename);
+      const contentType = /\.png$/i.test(file.name) ? "image/png" : (/\.webp$/i.test(file.name) ? "image/webp" : "image/jpeg");
+      await env.PRIVATE_LIBRARY.put(asset.r2_key, new Uint8Array(await file.arrayBuffer()), {
+        httpMetadata: { contentType: contentType },
+        customMetadata: { visibility: "private", recordId: asset.recordId, assetId: asset.id }
+      });
+      await env.DB.prepare(
+        "INSERT INTO tile_assets (id, record_id, source_id, r2_key, asset_role, source_pdf_page, source_printed_page, rights_status, visibility) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'private') " +
+        "ON CONFLICT(id) DO UPDATE SET record_id=excluded.record_id, source_id=excluded.source_id, r2_key=excluded.r2_key, " +
+        "asset_role=excluded.asset_role, source_pdf_page=excluded.source_pdf_page, source_printed_page=excluded.source_printed_page, " +
+        "rights_status=excluded.rights_status, visibility='private'"
+      ).bind(asset.id, asset.recordId, asset.source_id, asset.r2_key, asset.asset_role || "curated-photograph",
+        asset.source_pdf_page || null, asset.source_printed_page || null, asset.rights_status || "review-required").run();
+      stored.push({ assetId: asset.id, recordId: asset.recordId, bytes: file.size });
+    }
+
+    // Append (or replace) only this batch's vectors in the private index.
+    const object = await env.PRIVATE_LIBRARY.get(MOBILECLIP_INDEX_KEY);
+    if (!object) throw new Error("The private visual index does not exist yet. Build it once from the curator page first.");
+    const index = await object.json();
+    if (index.model_id !== MOBILECLIP_MODEL_ID || index.dimensions !== MOBILECLIP_DIMENSIONS || !Array.isArray(index.vectors)) {
+      throw new Error("The private visual index has an unexpected model or format.");
+    }
+    const byAsset = new Map(index.vectors.map((entry) => [entry.asset_id, entry]));
+    for (const asset of assets) {
+      byAsset.set(asset.id, { asset_id: asset.id, record_id: asset.recordId, source_id: asset.source_id, vector: asset.vector });
+    }
+    index.vectors = [...byAsset.values()];
+    index.count = index.vectors.length;
+    index.updated_at = new Date().toISOString();
+    const text = JSON.stringify(index);
+    const saved = await env.PRIVATE_LIBRARY.put(MOBILECLIP_INDEX_KEY, text, {
+      httpMetadata: { contentType: "application/json" },
+      customMetadata: {
+        modelId: MOBILECLIP_MODEL_ID,
+        dimensions: String(MOBILECLIP_DIMENSIONS),
+        count: String(index.count),
+        visibility: "private"
+      }
+    });
+    if (!saved) throw new Error("R2 did not confirm the visual index update.");
+    mobileClipIndexCache = index;
+    mobileClipIndexEtag = saved.etag;
+    mobileClipIndexCheckedAt = Date.now();
+
+    return json(request, {
+      ok: true,
+      format: TILE_BATCH_FORMAT,
+      records: records.map((entry) => entry.record.id),
+      stored: stored,
+      indexCount: index.count,
+      photoPublic: false
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "tile_batch_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1724,6 +1953,10 @@ export default {
 
     if (url.pathname === "/api/admin/save-mobileclip-index" && request.method === "POST") {
       return handleSaveMobileClipIndex(request, env);
+    }
+
+    if (url.pathname === "/api/admin/add-tile-batch" && request.method === "POST") {
+      return handleAddTileBatch(request, env);
     }
 
     if (url.pathname === "/api/match" && request.method === "POST") {

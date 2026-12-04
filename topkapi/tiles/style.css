@@ -239,3 +239,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .catalogue-card-content .catalogue-row-top{gap:5px}
  .catalogue-card-content .catalogue-tag{font-size:6px;letter-spacing:.05em}
 }
+
+/* Curator: tile batch upload */
+.tile-batch-wrap code{font-size:11px;color:#e3d3b2}
+.tile-batch-preview{margin-top:12px;display:grid;gap:8px}
+.tile-batch-preview[hidden]{display:none}
+.tile-batch-item{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;padding:8px;border:1px solid #46544f;border-radius:8px;background:#1d2a2f}
+.tile-batch-item img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#111b20}
+.tile-batch-item b{display:block;font-size:12px;color:#efe8da}
+.tile-batch-item small{display:block;font-size:10px;color:#aab3ab;margin-top:2px}
+.tile-batch-summary{font-size:11px;color:#d1c3a8}
