@@ -1,0 +1,29 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "io.github.mhsnlsy.topkapiscanner"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.mhsnlsy.topkapiscanner"
+        minSdk 26
+        targetSdk 34
+        // The app is a thin shell around the live web scanner; content updates
+        // come from GitHub Pages, so these only change when the shell changes.
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
