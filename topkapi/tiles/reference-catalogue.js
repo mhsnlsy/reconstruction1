@@ -37,7 +37,7 @@ function shortCode(code) {
   return source + code.slice(1).padStart(3, "0");
 }
 function sourceDetails(row) {
-  const sourceKey = row[0][0];
+  const sourceKey = row[0][0] === "P" ? "D" : row[0][0];
   const source = sourceFor(sourceKey);
   return source || [];
 }
