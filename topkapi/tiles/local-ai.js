@@ -97,11 +97,57 @@ const MOTIF_LABELS = [
   { id:"arabesque", prompt:"Ottoman tile panel with dense interlacing arabesque vines and scrolling floral ornament", title:{en:"Interlacing floral arabesques",tr:"Geçmeli bitkisel arabeskler"} }
 ];
 
+// ---- Download progress and stall detection ----
+const progress = { files: new Map(), last: Date.now(), listeners: new Set() };
+const STALL_MS = 60000;
+
+function trackProgress(event) {
+  if (!event) return;
+  progress.last = Date.now();
+  if (event.status === "progress" && event.file) {
+    progress.files.set(event.file, { loaded: Number(event.loaded) || 0, total: Number(event.total) || 0 });
+  } else if (event.status === "done" && event.file && progress.files.has(event.file)) {
+    const f = progress.files.get(event.file);
+    progress.files.set(event.file, { loaded: f.total || f.loaded, total: f.total || f.loaded });
+  }
+  const snap = progressSnapshot();
+  progress.listeners.forEach((fn) => { try { fn(snap); } catch (_) {} });
+}
+
+function progressSnapshot() {
+  let loaded = 0, total = 0;
+  progress.files.forEach((f) => { loaded += f.loaded; total += f.total; });
+  return { loaded, total, percent: total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0 };
+}
+
+export function onModelProgress(fn) {
+  progress.listeners.add(fn);
+  return () => progress.listeners.delete(fn);
+}
+
+function withStallWatchdog(promise) {
+  progress.last = Date.now();
+  return new Promise((resolve, reject) => {
+    const timer = setInterval(() => {
+      if (Date.now() - progress.last > STALL_MS) {
+        clearInterval(timer);
+        reject(new Error("model_stalled"));
+      }
+    }, 3000);
+    promise.then(
+      (value) => { clearInterval(timer); resolve(value); },
+      (error) => { clearInterval(timer); reject(error); }
+    );
+  });
+}
+
 async function loadModel(device) {
-  const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
-  const textModel = await CLIPTextModelWithProjection.from_pretrained(MODEL_ID);
-  const processor = await AutoProcessor.from_pretrained(MODEL_ID);
+  const opts = { progress_callback: trackProgress };
+  const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, opts);
+  const textModel = await CLIPTextModelWithProjection.from_pretrained(MODEL_ID, opts);
+  const processor = await AutoProcessor.from_pretrained(MODEL_ID, opts);
   const visionModel = await CLIPVisionModelWithProjection.from_pretrained(MODEL_ID, {
+    ...opts,
     quantized: false,
     device: device
   });
@@ -128,20 +174,22 @@ async function loadModel(device) {
 
 async function getModel(onProgress = () => {}) {
   if (!modelPromise) {
-    const preferredDevice = navigator.gpu ? "webgpu" : "wasm";
+    // WebGPU can hang without throwing inside Android WebView and on some phones.
+    // MobileCLIP-S0 is small, so phones use WASM; desktops may try WebGPU first.
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
+    const preferredDevice = navigator.gpu && !mobile ? "webgpu" : "wasm";
     activeDevice = preferredDevice;
-    modelPromise = loadModel(preferredDevice).catch(async (error) => {
+    modelPromise = withStallWatchdog(loadModel(preferredDevice)).catch(async (error) => {
       if (preferredDevice === "wasm") {
         modelPromise = null;
         throw error;
       }
       activeDevice = "wasm";
       try {
-        return await loadModel("wasm");
+        return await withStallWatchdog(loadModel("wasm"));
       } catch (fallbackError) {
         modelPromise = null;
-        throw new Error("MobileCLIP WebGPU ve WASM üzerinde başlatılamadı: " +
-          (fallbackError?.message || error?.message || "bilinmeyen model hatası"));
+        throw fallbackError;
       }
     });
   }

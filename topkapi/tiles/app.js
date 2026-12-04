@@ -1,4 +1,4 @@
-import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
+import { analyzeTileLocally, onModelProgress } from "./local-ai.js?v=20261204-progress-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
@@ -1084,8 +1084,24 @@ function startScanProgress() {
   setText(hint,
     "The first scan downloads a small on-device model, which can take a moment. After that it is much faster. Your photograph is not stored.",
     "İlk taramada cihaza küçük bir model indirilir; bu biraz sürebilir. Sonraki taramalar çok daha hızlıdır. Fotoğrafınız saklanmaz.");
-  host.append(title, list, hint);
+  const bar = document.createElement("div");
+  bar.className = "progress-bar";
+  bar.hidden = true;
+  bar.innerHTML = "<i></i>";
+  host.append(title, list, bar, hint);
   advanceScanStage(0);
+}
+
+function showModelDownload(snap) {
+  const bar = document.querySelector("#match-results .progress-bar");
+  const label = document.querySelector('#match-results .progress-list li[data-index="0"] span');
+  if (!bar || !label || !snap.total) return;
+  const mb = (n) => (n / 1048576).toFixed(0);
+  bar.hidden = false;
+  bar.firstElementChild.style.width = snap.percent + "%";
+  setText(label,
+    "Downloading the on-device model · " + snap.percent + "% (" + mb(snap.loaded) + " of " + mb(snap.total) + " MB)",
+    "Cihaz modeli indiriliyor · %" + snap.percent + " (" + mb(snap.loaded) + " / " + mb(snap.total) + " MB)");
 }
 
 function advanceScanStage(active) {
@@ -1284,6 +1300,7 @@ async function identifyPhoto() {
   state.localAiState = "loading";
   renderApiStatus();
 
+  const stopProgress = onModelProgress(showModelDownload);
   try {
     const localPayload = await analyzeTileLocally(state.currentPhotoData);
     state.localAiState = "ready";
@@ -1353,13 +1370,19 @@ async function identifyPhoto() {
     state.lastScan = null;
     setScanPhase("capture");
     $("#match-results").classList.remove("is-working");
+    const stalled = error.message === "model_stalled";
     setText(
       $("#match-results"),
-      "Tile analysis failed: " + error.message,
-      "Çini analizi tamamlanamadı: " + error.message
+      stalled
+        ? "The on-device model could not be downloaded. Check your connection and tap Identify this tile to try again."
+        : "Tile analysis failed: " + error.message,
+      stalled
+        ? "Cihaz modeli indirilemedi. Bağlantınızı kontrol edip \"Çiniyi tanı\"ya yeniden dokunun."
+        : "Çini analizi tamamlanamadı: " + error.message
     );
     $("#match-results").hidden = false;
   } finally {
+    stopProgress();
     setText(button, "Identify this tile", "Çiniyi tanı");
     renderApiStatus();
   }

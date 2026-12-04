@@ -390,3 +390,5 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .scanner-layout[data-phase="analyse"] .upload-feedback,.scanner-layout[data-phase="result"] .upload-feedback{display:none}
 .scanner-layout:not([data-phase="capture"]) .recognition-status{margin-top:12px}
 .scanner-layout:not([data-phase="capture"]) .match-results{margin-top:14px;width:100%}
+.progress-bar{height:5px;margin-top:14px;border-radius:99px;background:#33423f;overflow:hidden}
+.progress-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b99a67,#e6cf9f);transition:width .25s}
