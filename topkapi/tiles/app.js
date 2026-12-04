@@ -1161,6 +1161,10 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
     .map((item) => textValue(item.title))
     .filter(Boolean);
 
+  const roomPick = !analysisPayload?.ok && !documentedPanel
+    ? pickRoomGuide(matchPayload?.candidates)
+    : null;
+
   if (!result) {
     let periodValue;
     if (documentedPanel && sourceDatedPeriod) {
@@ -1199,6 +1203,29 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
       motifs: { tr: [motifValue], en: [motifValue] },
       material: { tr: materialValue, en: materialValue }
     };
+
+    // Visually similar archive photographs name the space they were taken in.
+    // When they agree, describe that space's tile decoration instead of a
+    // generic statement. This points to a room, never to one verified panel.
+    if (!documentedPanel && roomPick) {
+      const g = roomPick.guide;
+      const qualifier = roomPick.status === "likely"
+        ? (isTr ? "en olası mekân" : "most likely space")
+        : (isTr ? "olası mekân" : "possible space");
+      const periodText = guideText(g.period);
+      const techniqueText = guideText(g.technique);
+      const roomMotifs = (g.motifs?.[state.language] || g.motifs?.en || []).filter(Boolean);
+      if (periodText) {
+        const p = periodText + " · " + qualifier;
+        result.period = { tr: p, en: p };
+      }
+      if (roomMotifs.length) {
+        const m = roomMotifs.join(" · ") +
+          (localMotifs.length ? "\n" + (isTr ? "Cihazdaki görsel okuma: " : "On-device reading: ") + localMotifs.join(" · ") : "");
+        result.motifs = { tr: [m], en: [m] };
+      }
+      if (techniqueText) result.material = { tr: techniqueText, en: techniqueText };
+    }
   }
 
   const period = textValue(result.period) ||
@@ -1213,6 +1240,12 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
       : "Glazed ceramic tile. The exact body composition cannot be established from the photograph.");
 
   const fields = [
+    ...(roomPick ? [{
+      label: isTr ? "MEKÂN" : "LOCATION",
+      value: guideText(roomPick.guide.name) + " · " +
+        (roomPick.status === "likely" ? (isTr ? "en olası" : "most likely") : (isTr ? "olası" : "possible")) +
+        (roomPick.alternative ? (isTr ? " (alternatif: " : " (alternative: ") + guideText(roomPick.alternative.name) + ")" : "")
+    }] : []),
     { label: isTr ? "DÖNEM" : "PERIOD", value: period },
     { label: isTr ? "MOTİFLER" : "MOTIFS", value: motifs },
     { label: isTr ? "MATERYAL" : "MATERIAL", value: material }
@@ -1256,6 +1289,16 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
     reading.append(row);
   });
   host.append(reading);
+
+  if (roomPick) {
+    const about = document.createElement("p");
+    about.className = "match-description";
+    about.textContent = guideText(roomPick.guide.summary) + " " +
+      (isTr
+        ? "Bu bilgi, arşivdeki görsel olarak benzer fotoğrafların bulunduğu mekâna dayanır; fotoğrafınızdaki tek bir panoyu doğrulamaz."
+        : "This is based on visually similar archive photographs from that space; it does not verify the individual panel in your photograph.");
+    host.append(about);
+  }
 
   if (!analysisPayload?.ok && !candidate) {
     const note = document.createElement("p");
