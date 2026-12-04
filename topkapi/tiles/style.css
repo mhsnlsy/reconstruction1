@@ -102,3 +102,5 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .match-no-reference{padding:12px;border:1px dashed #68736a;border-radius:8px;color:#d1c9b8;font-size:11px}
 .match-note{font-size:10px;color:#b9b8a9;margin:12px 0 0;padding-top:9px;border-top:1px solid #46544f;line-height:1.6}
 @media(max-width:580px){.match-facts{grid-template-columns:1fr 1fr}.local-observation,.match-candidate.match-primary{padding:11px}}
+
+.match-record-type{display:inline-block;margin:0 0 7px;padding:3px 7px;border:1px solid #66716a;border-radius:5px;color:#c6c8b9;font-size:8px;letter-spacing:.08em}
