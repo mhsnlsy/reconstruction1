@@ -67,7 +67,7 @@ function renderCatalog() {
     card.className = "tile-record catalogue-row" + (state.activeRecord?.id === record.id ? " active" : "");
     card.setAttribute("aria-label", textFor(record.title));
     card.dataset.recordId = record.id;
-    const body = document.createElement("button"); body.type = "button"; body.className = "record-body catalogue-card-toggle";
+    const body = document.createElement("div"); body.className = "record-body";
     const top = document.createElement("div"); top.className = "catalogue-row-top";
     const id = document.createElement("span"); id.className = "record-number"; id.textContent = record.id;
     const tag = document.createElement("span"); tag.className = "catalogue-tag"; tag.textContent = state.language === "tr" ? "TEKİL ÇİNİ PANOSU" : "INDIVIDUAL TILE PANEL";
@@ -84,9 +84,31 @@ function renderCatalog() {
     action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
     body.append(top, title, meta, summary, action); card.append(body);
     card.setAttribute("aria-expanded", String(expanded));
-    body.setAttribute("aria-expanded", String(expanded));
     if (expanded) appendPanelDetails(card, record);
-    body.addEventListener("click", () => renderDetail(record));
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.addEventListener("click", (event) => {
+      if (event.target.closest(".catalogue-expanded")) return;
+      const isOpen = card.getAttribute("aria-expanded") === "true";
+      closeOtherCatalogueCards(card);
+      if (isOpen) {
+        setCatalogueCardExpanded(card, false);
+        state.activeRecord = null;
+        state.activeRoomGuide = null;
+      } else {
+        state.activeRecord = record;
+        state.activeRoomGuide = null;
+        setCatalogueCardExpanded(card, true);
+        appendPanelDetails(card, record);
+      }
+    });
+    card.addEventListener("keydown", (event) => {
+      if (event.target !== card) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        card.click();
+      }
+    });
     panelGrid.append(card);
   }
   for (const guide of guides) {
@@ -111,9 +133,31 @@ function renderCatalog() {
     action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
     body.append(top, title, meta, summary, motifs, action); card.append(body);
     card.setAttribute("aria-expanded", String(expanded));
-    body.setAttribute("aria-expanded", String(expanded));
     if (expanded) appendRoomDetails(card, guide);
-    body.addEventListener("click", () => renderRoomDetail(guide));
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.addEventListener("click", (event) => {
+      if (event.target.closest(".catalogue-expanded")) return;
+      const isOpen = card.getAttribute("aria-expanded") === "true";
+      closeOtherCatalogueCards(card);
+      if (isOpen) {
+        setCatalogueCardExpanded(card, false);
+        state.activeRoomGuide = null;
+        state.activeRecord = null;
+      } else {
+        state.activeRoomGuide = guide;
+        state.activeRecord = null;
+        setCatalogueCardExpanded(card, true);
+        appendRoomDetails(card, guide);
+      }
+    });
+    card.addEventListener("keydown", (event) => {
+      if (event.target !== card) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        card.click();
+      }
+    });
     guideGrid.append(card);
   }
 }
@@ -200,12 +244,8 @@ function appendRoomDetails(card, guide) {
 
 function setCatalogueCardExpanded(card, expanded) {
   card.setAttribute("aria-expanded", String(expanded));
-  const button = card.querySelector(".catalogue-card-toggle");
-  if (button) {
-    button.setAttribute("aria-expanded", String(expanded));
-    const action = button.querySelector(".catalogue-open");
-    if (action) action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
-  }
+  const action = card.querySelector(".catalogue-open");
+  if (action) action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
   if (!expanded) card.querySelector(".catalogue-expanded")?.remove();
 }
 
@@ -213,42 +253,6 @@ function closeOtherCatalogueCards(exceptCard) {
   document.querySelectorAll(".catalogue-row[aria-expanded='true']").forEach((card) => {
     if (card !== exceptCard) setCatalogueCardExpanded(card, false);
   });
-}
-
-function renderDetail(record) {
-  const card = [...document.querySelectorAll("#panel-grid .catalogue-row")].find((node) => node.dataset.recordId === record.id);
-  if (!card) return;
-  const expanded = card.getAttribute("aria-expanded") === "true";
-  closeOtherCatalogueCards(card);
-  if (expanded) {
-    setCatalogueCardExpanded(card, false);
-    state.activeRecord = null;
-    state.activeRoomGuide = null;
-    return;
-  }
-  state.activeRecord = record;
-  state.activeRoomGuide = null;
-  setCatalogueCardExpanded(card, true);
-  appendPanelDetails(card, record);
-}
-
-function renderRoomDetail(guide) {
-  const card = [...document.querySelectorAll("#room-guide-grid .catalogue-row")].find((node) =>
-    node.dataset.guideId === guide.id
-  );
-  if (!card) return;
-  const expanded = card.getAttribute("aria-expanded") === "true";
-  closeOtherCatalogueCards(card);
-  if (expanded) {
-    setCatalogueCardExpanded(card, false);
-    state.activeRoomGuide = null;
-    state.activeRecord = null;
-    return;
-  }
-  state.activeRoomGuide = guide;
-  state.activeRecord = null;
-  setCatalogueCardExpanded(card, true);
-  appendRoomDetails(card, guide);
 }
 
 function setPhotoPreview(src, label, dataUrl) {
