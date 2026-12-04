@@ -68,6 +68,20 @@
       <button class="secondary" id="archive-next" type="button" disabled>Sonraki</button>
     </div>
   </section>
+  <section class="curator-wrap original-pdf-wrap">
+    <span class="overline">ORİJİNAL BELGELER · PRIVATE R2</span>
+    <h2>Yedi kaynak PDF'yi arşivle</h2>
+    <p>Kaynak listemizdeki yedi özgün PDF, kendi kaynak kimliği altında R2'ye aktarılır. Paketler büyük dosyalar nedeniyle üç parçadır. Üç ZIP dosyasını birlikte seç; aktarım her PDF'yi ayrı nesne olarak yükler ve D1 kaynak kaydıyla eşleştirir.</p>
+    <p><b>Gizlilik:</b> PDF dosyaları tarayıcıdan doğrudan Worker'a aktarılır ve private R2'ye yazılır. Dosyalar ziyaretçi kataloğunda veya herkese açık URL ile sunulmaz.</p>
+    <label for="original-pdf-zip">Üç parçalı orijinal PDF arşivi (.zip · toplam yaklaşık 260 MB)</label>
+    <input id="original-pdf-zip" type="file" accept=".zip,application/zip" multiple>
+    <button class="primary" id="upload-original-pdfs" type="button">7 orijinal PDF'yi private R2'ye aktar</button>
+    <div class="curator-result" id="original-pdf-upload-result" aria-live="polite" hidden></div>
+    <div class="archive-controls">
+      <button class="secondary" id="verify-original-pdfs" type="button">Orijinal PDF arşivini doğrula</button>
+      <div class="curator-result" id="original-pdf-status-result" aria-live="polite" hidden></div>
+    </div>
+  </section>
   <section class="method">
     <div><span class="overline">ARCHIVE POLICY</span><h2>Private sources · evidence before publication</h2></div>
     <p>The entire import is kept private in R2. D1 stores source captions, figure numbers and PDF/printed page references. Rights status remains review-required. The curator token is used only for the transfer request and is never written to the archive.</p>
