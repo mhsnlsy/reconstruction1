@@ -788,7 +788,7 @@ function setPhotoPreview(src, label, dataUrl) {
   $("#camera").hidden = true;
   $("#aim").hidden = true;
   setText($("#camera-state"), label.en, label.tr);
-  setText($("#upload-feedback"), "The photograph stays on-device. Only numeric visual features are sent to the private index for comparison.", "Fotoğraf cihazda kalır. Karşılaştırma için yalnızca sayısal görsel özellikler özel indekse gönderilir.");
+  setText($("#upload-feedback"), "The photograph is sent securely for visual analysis and is not added to the reference archive.", "Fotoğraf güvenli görsel analiz için gönderilir ve referans arşivine eklenmez.");
   $("#match-results").hidden = true;
   $("#identify-photo").disabled = !state.currentPhotoData || state.localAiState === "loading";
   renderApiStatus();
@@ -876,11 +876,11 @@ function renderApiStatus() {
   } else if (state.localAiState === "ready") {
     label = state.visualIndexReady
       ? (isTr
-        ? "MobileCLIP hazır · özel arşivde " + state.visualReferenceCount + " referans · fotoğraf cihazda kalır"
-        : "MobileCLIP ready · " + state.visualReferenceCount + " private references · photo stays on-device")
+        ? "Görsel analiz hazır · özel arşivde " + state.visualReferenceCount + " referans · fotoğraf arşivlenmez"
+        : "Vision analysis ready · " + state.visualReferenceCount + " private references · photo is not archived")
       : (isTr
-        ? "MobileCLIP hazır · özel görsel eşleştirme dizini henüz kurulmadı"
-        : "MobileCLIP ready · private visual matching index is not built yet");
+        ? "Görsel analiz hazır · özel görsel karşılaştırma arşivi beklemede"
+        : "Vision analysis ready · private visual comparison archive is pending");
   } else if (state.localAiState === "error") {
     label = isTr ? "Yerel model yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin" : "Local model could not be loaded · check connectivity and browser support";
   } else {
@@ -889,8 +889,8 @@ function renderApiStatus() {
         ? "Tarama hazır · " + state.visualReferenceCount + " özel referans fotoğrafı"
         : "Scanner ready · " + state.visualReferenceCount + " private reference photos")
       : (isTr
-        ? "Çiniyi tanıma hazır · ilk kullanımda model indirilecek; görsel dizini kurulumu bekleniyor"
-        : "Tile recognition ready · model downloads on first use; visual index setup is pending");
+        ? "Dönem, motif ve materyal analizi hazır · ilk kullanımda yerel eşleştirme modeli indirilir"
+        : "Period, motif and material analysis ready · the local matching model downloads on first use");
   }
   const service = $("#service-status");
   const api = $("#api-status");
