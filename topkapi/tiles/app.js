@@ -2,7 +2,7 @@ import { analyzeTileLocally } from "./local-ai.js";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
 
 function applyLanguage(language) {
   state.language = language;
@@ -301,6 +301,122 @@ function appendMatchFact(host, label, value) {
   host.append(item);
 }
 
+// ---- Room-level guide information -------------------------------------------
+// Source photographs in the private archive are not individually catalogued
+// panels, but their titles name the Harem space they were taken in. The guide
+// card describes that space's tiles; it never claims to identify one panel.
+
+function normalizeForMatch(text) {
+  return String(text || "")
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/ı/g, "i")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function guideForCandidate(candidate) {
+  if (!state.roomGuides.length || candidate?.objectType === "tile-panel") return null;
+  const haystack = normalizeForMatch([
+    candidate?.title?.tr, candidate?.title?.en,
+    candidate?.location?.room?.tr, candidate?.location?.room?.en
+  ].filter(Boolean).join(" | "));
+  if (!haystack) return null;
+  return state.roomGuides.find((guide) => guide.patterns.some((pattern) => pattern.test(haystack))) || null;
+}
+
+// Similarity-weighted vote across all returned candidates, so that several
+// photographs of the same room outweigh one stray top match.
+function pickRoomGuide(candidates) {
+  const list = (candidates || []).slice(0, 8);
+  if (!list.length) return null;
+  const hasScores = list.every((candidate) => Number.isFinite(candidate.similarity));
+  const top = hasScores ? Math.max(...list.map((candidate) => candidate.similarity)) : 0;
+  const totals = new Map();
+  let totalWeight = 0;
+  list.forEach((candidate, index) => {
+    const weight = hasScores ? Math.exp((candidate.similarity - top) / 0.04) : 1 / (index + 1);
+    totalWeight += weight;
+    const guide = guideForCandidate(candidate);
+    if (!guide) return;
+    const entry = totals.get(guide.id) || { guide, weight: 0, count: 0 };
+    entry.weight += weight;
+    entry.count += 1;
+    totals.set(guide.id, entry);
+  });
+  const ranked = [...totals.values()].sort((a, b) => b.weight - a.weight);
+  if (!ranked.length) return null;
+  const [best, second] = ranked;
+  const share = best.weight / totalWeight;
+  const close = second && second.weight >= best.weight * 0.75;
+  return {
+    guide: best.guide,
+    status: !close && share >= 0.45 ? "likely" : "possible",
+    alternative: close ? second.guide : null
+  };
+}
+
+function guideText(value) {
+  if (!value) return "";
+  return value[state.language] || value.en || value.tr || "";
+}
+
+function renderRoomGuide(host, pick) {
+  const isTr = state.language === "tr";
+  const { guide } = pick;
+  const section = document.createElement("section");
+  section.className = "room-guide";
+
+  const label = document.createElement("strong");
+  label.textContent = pick.status === "likely"
+    ? (isTr ? "BU ÇİNİNİN EN OLASI MEKÂNI" : "MOST LIKELY LOCATION OF THIS TILE")
+    : (isTr ? "OLASI MEKÂN" : "POSSIBLE LOCATION");
+  const name = document.createElement("h3");
+  name.textContent = guideText(guide.name);
+  const summary = document.createElement("p");
+  summary.className = "room-guide-summary";
+  summary.textContent = guideText(guide.summary);
+  section.append(label, name, summary);
+
+  const facts = document.createElement("div");
+  facts.className = "match-facts";
+  appendMatchFact(facts, isTr ? "DÖNEM" : "PERIOD", guideText(guide.period));
+  appendMatchFact(facts, isTr ? "TEKNİK" : "TECHNIQUE", guideText(guide.technique));
+  if (facts.childElementCount) section.append(facts);
+
+  const addLine = (lineLabel, values) => {
+    if (!values?.length) return;
+    const p = document.createElement("p");
+    p.className = "match-description";
+    const b = document.createElement("b");
+    b.textContent = lineLabel + ": ";
+    p.append(b, document.createTextNode(values.join(", ")));
+    section.append(p);
+  };
+  addLine(isTr ? "Renkler" : "Colours", guide.palette?.[state.language] || guide.palette?.en);
+  addLine(isTr ? "Motifler" : "Motifs", guide.motifs?.[state.language] || guide.motifs?.en);
+
+  const significance = document.createElement("p");
+  significance.className = "room-guide-significance";
+  significance.textContent = guideText(guide.significance);
+  if (significance.textContent) section.append(significance);
+
+  if (pick.alternative) {
+    const alt = document.createElement("p");
+    alt.className = "room-guide-alt";
+    alt.textContent = (isTr ? "Diğer olasılık: " : "Also possible: ") + guideText(pick.alternative.name);
+    section.append(alt);
+  }
+
+  const note = document.createElement("small");
+  note.className = "room-guide-note";
+  note.textContent = isTr
+    ? "Bu bilgiler mekânın çinilerini genel olarak anlatır. Fotoğraftaki pano henüz tek tek kataloglanmadı."
+    : "This describes the tiles of this space as a whole. The individual panel in your photo has not yet been catalogued on its own.";
+  section.append(note);
+  host.append(section);
+}
+
 function renderMatchResults(localPayload, matchPayload) {
   const host = $("#match-results");
   host.innerHTML = "";
@@ -342,11 +458,16 @@ function renderMatchResults(localPayload, matchPayload) {
     return;
   }
 
+  const roomPick = pickRoomGuide(matchPayload.candidates);
+  if (roomPick) renderRoomGuide(host, roomPick);
+
   const heading = document.createElement("strong");
   heading.className = "match-results-heading";
-  heading.textContent = state.language === "tr"
-    ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
-    : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE";
+  heading.textContent = roomPick
+    ? (state.language === "tr" ? "ARŞİVDEKİ BENZER FOTOĞRAFLAR" : "SIMILAR PHOTOGRAPHS IN THE ARCHIVE")
+    : (state.language === "tr"
+      ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
+      : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE");
   host.append(heading);
 
   matchPayload.candidates.slice(0, 4).forEach((candidate, index) => {
@@ -513,6 +634,20 @@ async function refreshVisualIndexStatus() {
   renderApiStatus();
 }
 
+async function loadRoomGuides() {
+  try {
+    const response = await fetch("./data/room-guides.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    state.roomGuides = (data.rooms || []).map((room) => ({
+      ...room,
+      patterns: (room.match || []).map((source) => new RegExp(source, "i"))
+    }));
+  } catch (error) {
+    state.roomGuides = [];
+  }
+}
+
 async function init() {
   document.querySelectorAll(".lang").forEach((button) => button.addEventListener("click", () => applyLanguage(button.dataset.lang)));
   $("#start-camera").addEventListener("click", startCamera);
@@ -524,6 +659,7 @@ async function init() {
   window.addEventListener("pagehide", stopCamera);
   renderApiStatus();
   refreshVisualIndexStatus();
+  loadRoomGuides();
   try {
     const catalog = await fetch("./data/catalog.json").then((r) => {
       if (!r.ok) throw new Error("catalog");

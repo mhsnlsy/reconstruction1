@@ -104,3 +104,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:580px){.match-facts{grid-template-columns:1fr 1fr}.local-observation,.match-candidate.match-primary{padding:11px}}
 
 .match-record-type{display:inline-block;margin:0 0 7px;padding:3px 7px;border:1px solid #66716a;border-radius:5px;color:#c6c8b9;font-size:8px;letter-spacing:.08em}
+
+/* Room-level guide card shown above the archive matches */
+.room-guide{padding:15px;border:1px solid var(--gold);border-radius:11px;background:linear-gradient(135deg,#31403f,#1f2c31);margin:0 0 14px}
+.room-guide>strong{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em;margin-bottom:6px}
+.room-guide h3{font:500 22px/1.2 Georgia,serif;margin:0 0 7px;color:var(--ink)}
+.room-guide-summary{font-size:12px;line-height:1.55;color:#d8dccf;margin:0 0 10px}
+.room-guide-significance{font-size:12px;line-height:1.6;color:#c9cfc3;margin:10px 0 0}
+.room-guide-alt{font-size:11px;color:#d1c3a8;margin:10px 0 0}
+.room-guide-note{display:block;font-size:10px;line-height:1.5;color:#a9ae9f;margin-top:11px;padding-top:9px;border-top:1px solid #46544f}
+@media(max-width:580px){.room-guide{padding:12px}.room-guide h3{font-size:20px}}

@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "Visitor-facing, room-level tile information for the Harem spaces used in the private reference archive. Used when a scan matches source photographs that are not yet linked to an individually catalogued tile panel.",
+  "editorial_rules": "Common-consensus wording only; no researcher or source names in visitor text. Uncertain dates are marked approximate. Room-level text must never be presented as the identification of a single panel.",
+  "updated_at": "2026-12-04",
+  "rooms": [
+    {
+      "id": "ahmed-i-has-odasi",
+      "match": ["(^|\\s)(i|1)\\.?\\s*ahmed\\s+has\\s+odasi", "ahmed i'?s? privy chamber", "privy chamber of (sultan )?ahmed i\\b"],
+      "name": { "en": "Privy Chamber of Ahmed I", "tr": "I. Ahmed Has Odası" },
+      "summary": {
+        "en": "A small domed room added in 1608 beside the Privy Chamber of Murad III. Sultan Ahmed I used it as a private sitting and reading room.",
+        "tr": "1608'de III. Murad Has Odası'nın önüne eklenen küçük, kubbeli bir oda. Sultan I. Ahmed burayı özel oturma ve okuma odası olarak kullandı."
+      },
+      "period": { "en": "1608 (early 17th century)", "tr": "1608 (17. yüzyıl başı)", "status": "consensus" },
+      "technique": { "en": "Underglaze-painted İznik tiles on a white ground", "tr": "Beyaz zemin üzerine sıraltı tekniğinde İznik çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral scrolls", "Stylised blossoms and leaves", "Tiled pendentives under the dome"], "tr": ["Kıvrım dallı çiçek desenleri", "Üsluplaştırılmış çiçek ve yapraklar", "Kubbe altındaki çinili pandantifler"] },
+      "significance": {
+        "en": "The room was decorated in the same years as the Sultan Ahmed (Blue) Mosque, when the court was ordering vast numbers of İznik tiles. Its mother-of-pearl and ivory inlaid cupboard doors and shutters are attributed to Sedefkâr Mehmed Ağa, the architect of that mosque. The room reopened to visitors in 2025 after restoration.",
+        "tr": "Oda, Sultanahmet (Mavi) Camii ile aynı yıllarda bezendi; saray o dönemde İznik'ten çok büyük miktarda çini sipariş ediyordu. Sedef ve fildişi kakmalı dolap kapakları ve pencere kanatları, caminin mimarı Sedefkâr Mehmed Ağa'ya atfedilir. Oda, restorasyonun ardından 2025'te yeniden ziyarete açıldı."
+      }
+    },
+    {
+      "id": "murad-iii-has-odasi",
+      "match": ["(^|\\s)(iii|3)\\.?\\s*murad\\s+has\\s+odasi", "privy chamber of (sultan )?murad iii"],
+      "name": { "en": "Privy Chamber of Murad III", "tr": "III. Murad Has Odası" },
+      "summary": {
+        "en": "The sultan's domed private chamber, built in 1578–79 by the architect Sinan for Sultan Murad III. It is the oldest and finest surviving room of the Harem and keeps much of its original interior.",
+        "tr": "Mimar Sinan'ın 1578–79'da Sultan III. Murad için inşa ettiği kubbeli özel oda. Harem'in ayakta kalan en eski ve en görkemli odasıdır; özgün iç düzeninin büyük bölümünü korur."
+      },
+      "period": { "en": "1578–1579 (late 16th century)", "tr": "1578–1579 (16. yüzyıl sonu)", "status": "consensus" },
+      "technique": { "en": "Underglaze-painted İznik tiles from the workshops' classical peak", "tr": "İznik atölyelerinin klasik döneminden sıraltı tekniğinde çiniler" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "Raised tomato red", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Kabarık domates kırmızısı", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral and cloud-band designs", "Repeating floral wall tiles", "Calligraphic inscription band", "Tiled two-tier fountain"], "tr": ["Çiçek ve bulut motifli desenler", "Tekrarlanan çiçekli duvar çinileri", "Yazı kuşağı", "Çinili iki katlı çeşme"] },
+      "significance": {
+        "en": "The great Harem renovations of around 1578 brought large tile orders to İznik, and this room shows the result at its best: walls covered from floor to dome springing with polychrome tiles. Some panels under the pendentives may have been reinstalled here later, after fire or earthquake repairs.",
+        "tr": "1578 civarındaki büyük Harem onarımları İznik'e büyük çini siparişleri getirdi; bu oda o dönemin en seçkin örneğidir. Duvarlar zeminden kubbe başlangıcına kadar çok renkli çinilerle kaplıdır. Pandantiflerin altındaki bazı panoların daha sonra, yangın ya da deprem onarımlarından sonra buraya yerleştirilmiş olması muhtemeldir."
+      }
+    },
+    {
+      "id": "saltanat-kapisi",
+      "match": ["saltanat\\s+kapisi", "cumle\\s+kapisi"],
+      "name": { "en": "Main Gate of the Harem (Cümle Kapısı)", "tr": "Saltanat Kapısı (Cümle Kapısı)" },
+      "summary": {
+        "en": "The main gate between the eunuchs' quarters and the inner Harem. Everyone entering the family's living area passed through here, under close watch.",
+        "tr": "Harem ağalarının bölümü ile iç Harem arasındaki ana kapı. Ailenin yaşam alanına girecek herkes sıkı denetim altında buradan geçerdi."
+      },
+      "period": { "en": "Mostly 17th century, after the Harem fire of 1665 (approximate)", "tr": "Büyük ölçüde 17. yüzyıl, 1665 Harem yangınından sonra (yaklaşık)", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted tiles; İznik and Kütahya workshops both supplied the Harem in this period", "tr": "Sıraltı tekniğinde çiniler; bu dönemde Harem'e hem İznik hem Kütahya atölyeleri çini sağladı" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral scrolls", "Repeating tile fields"], "tr": ["Kıvrım dallı çiçek desenleri", "Tekrarlanan çini yüzeyleri"] },
+      "significance": {
+        "en": "After the 1665 fire the Harem was rebuilt in masonry and its walls were largely clad in tiles. The gate area shows how tiles marked the threshold between the service quarters and the private world of the dynasty.",
+        "tr": "1665 yangınından sonra Harem kâgir olarak yeniden yapıldı ve duvarları büyük ölçüde çiniyle kaplandı. Kapı çevresi, çininin hizmet bölümleri ile hanedanın özel dünyası arasındaki eşiği nasıl vurguladığını gösterir."
+      }
+    },
+    {
+      "id": "sadirvanli-sofa",
+      "match": ["sadirvanli\\s+sofa"],
+      "name": { "en": "Hall with the Ablutions Fountain (Şadırvanlı Sofa)", "tr": "Şadırvanlı Sofa" },
+      "summary": {
+        "en": "The first hall a visitor enters in the Black Eunuchs' quarters; it served as the entrance to the Harem.",
+        "tr": "Harem ağaları bölümünde girilen ilk sofa; Harem'in girişi işlevini görürdü."
+      },
+      "period": { "en": "17th century (approximate)", "tr": "17. yüzyıl (yaklaşık)", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted tiles, largely from Kütahya", "tr": "Büyük ölçüde Kütahya üretimi sıraltı çiniler" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Botanical motifs", "Inscriptions"], "tr": ["Bitkisel motifler", "Yazılar"] },
+      "significance": {
+        "en": "Its tiles and inscriptions set the tone at the Harem's threshold. The adjoining Mosque of the Black Eunuchs holds tile panels depicting Mecca and Medina.",
+        "tr": "Çinileri ve yazıları Harem'in eşiğinde mekânın havasını belirler. Hemen yanındaki Karaağalar Mescidi'nde Mekke ve Medine tasvirli çini panolar bulunur."
+      }
+    },
+    {
+      "id": "kadin-efendiler",
+      "match": ["kadin\\s+efendiler"],
+      "name": { "en": "Courtyard and Apartments of the Consorts", "tr": "Kadın Efendiler Taşlığı ve Daireleri" },
+      "summary": {
+        "en": "The courtyard and rooms where the sultan's consorts (kadınefendis) lived.",
+        "tr": "Padişahın kadınefendilerinin yaşadığı taşlık ve odalar."
+      },
+      "period": { "en": "Mostly 17th century, after the 1665 fire (approximate)", "tr": "Büyük ölçüde 17. yüzyıl, 1665 yangınından sonra (yaklaşık)", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted İznik and Kütahya tiles", "tr": "Sıraltı tekniğinde İznik ve Kütahya çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral designs", "Repeating tile fields"], "tr": ["Çiçekli desenler", "Tekrarlanan çini yüzeyleri"] },
+      "significance": {
+        "en": "Like most of the Harem, these spaces were re-tiled during the rebuilding after 1665, when walls were covered with tiles in the colours and designs typical of the 17th century.",
+        "tr": "Harem'in büyük bölümü gibi bu mekânlar da 1665 sonrasındaki yeniden yapımda, 17. yüzyıla özgü renk ve desenlerdeki çinilerle kaplandı."
+      }
+    },
+    {
+      "id": "valide-sultan-dairesi",
+      "match": ["valide\\s+sultan\\s+dairesi", "apartment of the valide"],
+      "name": { "en": "Apartment of the Valide Sultan (mother of the sultan)", "tr": "Valide Sultan Dairesi" },
+      "summary": {
+        "en": "The private rooms of the sultan's mother, the most powerful woman of the Harem. Her bedchamber keeps 17th-century tile panels.",
+        "tr": "Harem'in en güçlü kadını olan padişah annesinin özel odaları. Yatak odasında 17. yüzyıl çini panoları korunur."
+      },
+      "period": { "en": "Tiles mostly 17th century, after the 1665 fire; later painted decoration in the 18th century", "tr": "Çiniler büyük ölçüde 17. yüzyıl, 1665 yangını sonrası; boyalı bezemeler 18. yüzyıl", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted İznik and Kütahya tiles", "tr": "Sıraltı tekniğinde İznik ve Kütahya çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral tile panels"], "tr": ["Çiçekli çini panolar"] },
+      "significance": {
+        "en": "The apartment shows two eras side by side: 17th-century tile panels from the post-1665 rebuilding, and 18th-century Western-style painted landscapes added in later redecorations.",
+        "tr": "Daire iki dönemi yan yana gösterir: 1665 sonrası yeniden yapımdan kalan 17. yüzyıl çini panoları ve sonraki yenilemelerde eklenen 18. yüzyıl Batı üslubunda boyalı manzaralar."
+      }
+    },
+    {
+      "id": "valide-tasligi",
+      "match": ["valide\\s+(sultan\\s+)?tasligi"],
+      "name": { "en": "Courtyard of the Valide Sultan", "tr": "Valide Taşlığı" },
+      "summary": {
+        "en": "The central courtyard of the Harem, around which the apartments of the sultan's mother and the women of the Harem were arranged.",
+        "tr": "Padişah annesinin dairesi ve Harem kadınlarının bölümlerinin çevresinde sıralandığı, Harem'in merkezi taşlığı."
+      },
+      "period": { "en": "Mostly 17th century, after the 1665 fire (approximate)", "tr": "Büyük ölçüde 17. yüzyıl, 1665 yangınından sonra (yaklaşık)", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted İznik and Kütahya tiles", "tr": "Sıraltı tekniğinde İznik ve Kütahya çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral designs", "Repeating tile fields"], "tr": ["Çiçekli desenler", "Tekrarlanan çini yüzeyleri"] },
+      "significance": {
+        "en": "The courtyard and the halls around it have been repaired many times over the centuries; restoration work completed in recent years has made these layers easier to read.",
+        "tr": "Taşlık ve çevresindeki sofalar yüzyıllar boyunca defalarca onarıldı; son yıllarda tamamlanan restorasyon bu katmanları daha okunur hâle getirdi."
+      }
+    },
+    {
+      "id": "cesmeli-sofa",
+      "match": ["cesmeli\\s+sofa"],
+      "name": { "en": "Hall with a Fountain (Çeşmeli Sofa)", "tr": "Çeşmeli Sofa" },
+      "summary": {
+        "en": "A tiled hall of the Harem named after its wall fountain, linking the Harem's living spaces to the sultan's apartments.",
+        "tr": "Adını duvar çeşmesinden alan, Harem'in yaşam alanlarını padişah dairesine bağlayan çinili sofa."
+      },
+      "period": { "en": "17th century (approximate)", "tr": "17. yüzyıl (yaklaşık)", "status": "approximate" },
+      "technique": { "en": "Underglaze-painted İznik and Kütahya tiles", "tr": "Sıraltı tekniğinde İznik ve Kütahya çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral designs", "Repeating tile fields"], "tr": ["Çiçekli desenler", "Tekrarlanan çini yüzeyleri"] },
+      "significance": {
+        "en": "The hall was restored together with the Courtyard of the Valide Sultan and the Hall with a Fireplace, and shows the dense tile cladding of the rebuilt 17th-century Harem.",
+        "tr": "Sofa, Valide Taşlığı ve Ocaklı Sofa ile birlikte restore edildi; 1665 sonrası yeniden yapılan Harem'in yoğun çini kaplamasını gösterir."
+      }
+    },
+    {
+      "id": "veliaht-dairesi",
+      "match": ["veliah[dt]\\s+dairesi", "cifte\\s+kasir", "twin kiosk", "crown prince"],
+      "name": { "en": "Apartment of the Crown Prince (Twin Kiosk)", "tr": "Veliaht Dairesi (Çifte Kasırlar)" },
+      "summary": {
+        "en": "Two domed privy chambers built at different times in the 17th century. From the 18th century onward they housed the crown princes.",
+        "tr": "17. yüzyılda farklı zamanlarda yapılmış iki kubbeli has oda. 18. yüzyıldan itibaren veliahtlar burada kaldı."
+      },
+      "period": { "en": "17th century", "tr": "17. yüzyıl", "status": "consensus" },
+      "technique": { "en": "Underglaze-painted İznik tiles", "tr": "Sıraltı tekniğinde İznik çinileri" },
+      "palette": { "en": ["Cobalt blue", "Turquoise", "Green", "White ground"], "tr": ["Kobalt mavi", "Firuze", "Yeşil", "Beyaz zemin"] },
+      "motifs": { "en": ["Floral tile panels between windows", "Blue-and-white inscription frieze"], "tr": ["Pencere aralarında çiçekli çini panolar", "Mavi-beyaz yazı kuşağı"] },
+      "significance": {
+        "en": "The rooms show the high quality of 17th-century İznik tilework together with stained-glass windows and an original painted wooden dome. Some of the tiles seen today are modern copies that replaced damaged originals during restoration.",
+        "tr": "Odalar, 17. yüzyıl İznik çiniciliğinin yüksek kalitesini renkli camlı pencereler ve özgün boyalı ahşap kubbe ile birlikte gösterir. Bugün görülen çinilerin bir kısmı, restorasyonda hasarlı özgünlerin yerine konan modern kopyalardır."
+      }
+    }
+  ]
+}
