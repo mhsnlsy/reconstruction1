@@ -2,7 +2,7 @@ import { analyzeTileLocally } from "./local-ai.js";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null };
+const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null, visualIndexReady: false, visualReferenceCount: 0 };
 
 function applyLanguage(language) {
   state.language = language;
@@ -258,15 +258,23 @@ function renderApiStatus() {
   if (state.localAiState === "loading") {
     label = isTr ? "Yerel görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the local vision model · first use downloads about 55–60 MB";
   } else if (state.localAiState === "ready") {
-    label = isTr
-      ? "MobileCLIP hazır · fotoğraf cihazda kalır · özel arşivle vektör karşılaştırması"
-      : "MobileCLIP ready · photo stays on-device · local private-index comparison";
+    label = state.visualIndexReady
+      ? (isTr
+        ? "MobileCLIP hazır · özel arşivde " + state.visualReferenceCount + " referans · fotoğraf cihazda kalır"
+        : "MobileCLIP ready · " + state.visualReferenceCount + " private references · photo stays on-device")
+      : (isTr
+        ? "MobileCLIP hazır · özel görsel eşleştirme dizini henüz kurulmadı"
+        : "MobileCLIP ready · private visual matching index is not built yet");
   } else if (state.localAiState === "error") {
     label = isTr ? "Yerel model yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin" : "Local model could not be loaded · check connectivity and browser support";
   } else {
-    label = isTr
-      ? "Çiniyi tanıma hazır · MobileCLIP ilk kullanımda indirilecek"
-      : "Tile recognition ready · MobileCLIP downloads on first use";
+    label = state.visualIndexReady
+      ? (isTr
+        ? "Tarama hazır · " + state.visualReferenceCount + " özel referans fotoğrafı"
+        : "Scanner ready · " + state.visualReferenceCount + " private reference photos")
+      : (isTr
+        ? "Çiniyi tanıma hazır · ilk kullanımda model indirilecek; görsel dizini kurulumu bekleniyor"
+        : "Tile recognition ready · model downloads on first use; visual index setup is pending");
   }
   const service = $("#service-status");
   const api = $("#api-status");
@@ -464,6 +472,20 @@ async function identifyPhoto() {
   }
 }
 
+async function refreshVisualIndexStatus() {
+  try {
+    const response = await fetch(API_BASE + "/api/health", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const health = await response.json();
+    state.visualIndexReady = Boolean(health.mobileClipMatchingReady);
+    state.visualReferenceCount = Number(health.privateVisualReferenceCount || 0);
+  } catch (error) {
+    state.visualIndexReady = false;
+    state.visualReferenceCount = 0;
+  }
+  renderApiStatus();
+}
+
 async function init() {
   document.querySelectorAll(".lang").forEach((button) => button.addEventListener("click", () => applyLanguage(button.dataset.lang)));
   $("#start-camera").addEventListener("click", startCamera);
@@ -474,6 +496,7 @@ async function init() {
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
   renderApiStatus();
+  refreshVisualIndexStatus();
   try {
     const catalog = await fetch("./data/catalog.json").then((r) => {
       if (!r.ok) throw new Error("catalog");
