@@ -448,6 +448,23 @@ function appendReferenceDetails(card, row) {
   if (referenceType(row) === "panel") {
     appendDetailFact(facts, state.language === "tr" ? "Mekân" : "Location", [row[5],row[6]].filter(Boolean).join(" · "));
     appendDetailFact(facts, state.language === "tr" ? "Kaynakta belirtilen dönem" : "Period stated in source", row[7] || "");
+    const recordId = row[0] === "P66" ? "TPH-KAM-066" : "TPH-KAM-067";
+    const documented = state.records.find((record) => record.id === recordId);
+    if (documented) {
+      appendDetailFact(facts, state.language === "tr" ? "Teknik" : "Technique", textFor(documented.technique?.label));
+      appendDetailFact(facts, state.language === "tr" ? "Ölçüler" : "Dimensions",
+        documented.dimensions_cm ? documented.dimensions_cm.width + " × " + documented.dimensions_cm.height + " cm" : "");
+      appendDetailFact(facts, state.language === "tr" ? "Üretim yeri atfı" : "Production attribution",
+        valueOrPending(documented.production_place), true);
+      appendDetailFact(facts, state.language === "tr" ? "Renkler" : "Colours",
+        (documented.colour_palette || []).map(textFor).join(", "), true);
+      appendDetailFact(facts, state.language === "tr" ? "Korunma durumu" : "Condition",
+        textFor(documented.condition?.summary), true);
+      const description = document.createElement("p");
+      description.className = "expanded-description";
+      description.textContent = textFor(documented.description);
+      details.append(description);
+    }
   } else {
     appendDetailFact(facts, state.language === "tr" ? "Kayıt durumu" : "Record status",
       state.language === "tr"
