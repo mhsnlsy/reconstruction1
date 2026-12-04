@@ -15,7 +15,7 @@ function json(request, payload, status, env) {
   if (origin === allowed) {
     headers["Access-Control-Allow-Origin"] = allowed;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Cloudflare-Account-ID, X-Upload-Size, X-Content-SHA256, X-Source-ID, X-PDF-SHA256, X-Text-SHA256, X-Page-Count, X-Text-Pages, X-Low-Text-Pages, X-Text-Chars";
   }
   return new Response(JSON.stringify(payload), { status: status || 200, headers: headers });
 }
