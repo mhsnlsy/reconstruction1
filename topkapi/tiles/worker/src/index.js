@@ -76,6 +76,9 @@ async function handleHealth(request, env) {
     tileRecordCount: null,
     referenceVectorsIndexed: 0,
     firstReferenceAssetPresent: false,
+    privateVisualIndexPresent: false,
+    privateVisualReferenceCount: 0,
+    mobileClipMatchingReady: false,
     candidateSearchReady: false,
     automaticRecognitionReady: false,
     note: "Candidate search is not the same as verified identification. Recognition remains uncalibrated."
@@ -103,12 +106,25 @@ async function handleHealth(request, env) {
     }
   }
 
-  result.candidateSearchReady =
+  if (env.PRIVATE_LIBRARY) {
+    try {
+      const visualIndex = await env.PRIVATE_LIBRARY.head(MOBILECLIP_INDEX_KEY);
+      result.privateVisualIndexPresent = Boolean(visualIndex);
+      if (visualIndex && visualIndex.customMetadata) {
+        result.privateVisualReferenceCount = Number(visualIndex.customMetadata.count || 0);
+      }
+    } catch (error) {
+      result.privateVisualIndexError = errorMessage(error);
+    }
+  }
+
+  result.mobileClipMatchingReady =
     result.databaseConnected &&
     result.privateLibraryBindingPresent &&
-    result.aiBindingPresent &&
-    result.vectorIndexBindingPresent &&
-    result.referenceVectorsIndexed > 0;
+    result.privateVisualIndexPresent &&
+    result.privateVisualReferenceCount > 0;
+
+  result.candidateSearchReady = result.mobileClipMatchingReady;
 
   return json(request, result, 200, env);
 }
