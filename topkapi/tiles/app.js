@@ -358,6 +358,12 @@ function renderMatchResults(localPayload, matchPayload) {
       ? (state.language === "tr" ? "EN YAKIN GÖRSEL KAYIT" : "CLOSEST VISUAL RECORD")
       : (state.language === "tr" ? "ALTERNATİF " + (index + 1) : "ALTERNATIVE " + (index + 1));
 
+    const recordType = document.createElement("small");
+    recordType.className = "match-record-type";
+    recordType.textContent = candidate.objectType === "tile-panel"
+      ? (state.language === "tr" ? "KATALOGLANMIŞ ÇİNİ PANO" : "CATALOGUED TILE PANEL")
+      : (state.language === "tr" ? "KAYNAK FOTOĞRAFI · GÖRSEL REFERANS" : "SOURCE PHOTOGRAPH · VISUAL REFERENCE");
+
     const title = document.createElement("h3");
     title.textContent = textValue(candidate.title) ||
       (state.language === "tr" ? "Başlıksız kaynak fotoğrafı" : "Untitled source photograph");
@@ -411,7 +417,7 @@ function renderMatchResults(localPayload, matchPayload) {
       ? "Bu kayıt, fotoğrafla görsel olarak karşılaştırıldı; tarih ve atıflar katalog verilerinden gelir."
       : "This record was compared visually; its dating and attributions come from catalogue metadata.";
 
-    card.append(order, title);
+    card.append(order, recordType, title);
     if (place.textContent) card.append(place);
     if (facts.childElementCount) card.append(facts);
     card.append(note);
