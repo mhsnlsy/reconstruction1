@@ -1,50 +1,54 @@
-# Tile Scanner API worker
+# Tile Scanner API Worker
 
-This Worker scaffold is separate from the static GitHub Pages frontend. It does not yet perform image recognition or store visitor photos.
+Cloudflare Worker API for the Topkapı Palace tile scanner.
 
-## Create resources
+## Production resources
 
-Run these from a local terminal after installing Node.js:
+The checked-in `wrangler.toml` connects the Worker to the existing resources:
 
-```bash
-npm install --global wrangler
-wrangler login
-wrangler r2 bucket create topkapi-heritage-library
-wrangler d1 create topkapi-tile-catalog
+- Workers AI binding: `AI`
+- Private R2 bucket: `topkapi-heritage-library`
+- D1 database: `topkapi-tile-catalog`
+- Vectorize index: `topkapi-tile-visual-index`
+
+Do not put API tokens or the curator `ADMIN_TOKEN` in this repository. Existing Worker secrets remain managed in Cloudflare.
+
+## Visitor analysis
+
+`POST /api/analyze` accepts:
+
+```json
+{
+  "imageDataUrl": "data:image/jpeg;base64,...",
+  "candidateRecordIds": ["TPH-KAM-066"]
+}
 ```
 
-Cloudflare returns a D1 database ID. Copy `wrangler.toml.example` to `wrangler.toml`, replace `REPLACE_WITH_D1_DATABASE_ID`, and keep the R2 bucket name unchanged.
+The endpoint sends the photograph to the Cloudflare Workers AI vision model `@cf/qwen/qwen3.8-27b`. It can also retrieve matching candidate metadata and relevant private page-text extracts from D1. These are internal context only.
 
-## Initialise the database and deploy
+The visitor receives exactly three fields:
 
-From this `worker/` directory:
+- `period`
+- `motifs`
+- `material`
 
-```bash
-wrangler d1 execute topkapi-tile-catalog --remote --file=./schema.sql
-wrangler d1 execute topkapi-tile-catalog --remote --file=./seed.sql
-wrangler deploy
-```
+The endpoint does not write the visitor photograph to R2 or D1. The browser must tell the visitor that the photograph is transmitted to the analysis service. A material/body recipe must never be inferred from colour alone; when the exact body composition is not documented for a convincingly matched object, the response must say that it cannot be determined from the photograph.
 
-After deployment, check:
+## Other endpoints
 
-```
-https://<your-worker-subdomain>/api/health
-```
-
-Expected health output reports whether D1 and R2 bindings are present. `automaticRecognitionReady` intentionally remains false.
-
-## Endpoints
-
-- `GET /api/health` — binding and service status.
-- `GET /api/catalogue` — approved records only.
+- `GET /api/health` — bindings and service readiness.
+- `GET /api/catalogue` — approved catalogue metadata.
 - `GET /api/records/:id` — an approved record and its citations.
-- `POST /api/scan` — returns HTTP 501 until the image index and validated matching model are ready.
+- `POST /api/match` — local MobileCLIP embedding comparison against the private visual index.
+- `POST /api/analyze` — period, motif and material interpretation.
 
-The seeded panel remains `draft`, so it is not exposed through the public catalogue endpoint until a curator approves it. Do not change its status merely to make it appear; review image rights, record accuracy and reference-photo linkage first.
+Private PDFs and page text remain in R2/D1. Public visitor responses must not expose source titles, PDF page numbers, internal excerpts, similarity values or confidence percentages.
 
-## Security
+## Deployment
 
-- The R2 bucket is private and is not served directly to the browser.
-- No R2 credentials, API tokens or private source URLs belong in the frontend or Git repository.
-- The Worker currently accepts the GitHub Pages origin only.
-- Visitor images are not uploaded or retained by this prototype.
+GitHub Actions deploys this Worker when files under this directory change. The repository must contain these GitHub Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+The workflow checks JavaScript syntax before calling Wrangler. To deploy manually from this directory, run `npx wrangler deploy`.
