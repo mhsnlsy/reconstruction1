@@ -17,6 +17,7 @@ function applyLanguage(language) {
   });
   renderCatalog();
   if (state.activeRecord) renderDetail(state.activeRecord);
+  else if (state.activeRoomGuide) renderRoomDetail(state.activeRoomGuide);
   renderApiStatus();
 }
 
@@ -681,7 +682,6 @@ async function init() {
     state.records = catalog.records || [];
     fillRoomFilter();
     renderCatalog();
-    if (state.records[0]) renderDetail(state.records[0]);
   } catch (error) {
     $("#catalog-grid").innerHTML = '<div class="no-results">Catalogue data could not be loaded. Check the data files in this deployment.</div>';
   }
