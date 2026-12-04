@@ -4,8 +4,7 @@ import {
   AutoProcessor,
   CLIPVisionModelWithProjection,
   RawImage,
-  dot,
-  softmax
+  dot
 } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
 const MODEL_ID = "Xenova/mobileclip_s0";
@@ -153,15 +152,14 @@ export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
   }
   const model = await getModel(onProgress);
   const imageVector = await imageEmbedding(imageDataUrl);
-  const probabilities = softmax(
-    model.textEmbeddings.map((textVector) => 100 * dot(imageVector, textVector))
-  );
+  // Preserve raw cosine similarity. Softmax forced every photo into
+  // one broad class even when every class was a poor match.
   const results = LABELS.map((label, index) => ({
     id: label.id,
     title: label.title,
     detail: label.detail,
-    score: Number(probabilities[index])
-  })).sort((a, b) => b.score - a.score).slice(0, 5);
+    similarity: Number(dot(imageVector, model.textEmbeddings[index]))
+  })).sort((a, b) => b.similarity - a.similarity).slice(0, 5);
 
   return {
     model: MODEL_ID,
