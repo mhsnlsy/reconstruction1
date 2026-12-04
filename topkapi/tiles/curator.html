@@ -37,6 +37,37 @@
     <div class="curator-result" id="bulk-result" aria-live="polite" hidden></div>
     <p><b>Gizlilik:</b> Görseller yalnızca private R2 bucket'ına yüklenir. Kaynak kullanım hakları inceleme gerektirdiğinden hiçbir görsel herkese açık yapılmaz.</p>
   </section>
+  <section class="curator-wrap archive-browser">
+    <span class="overline">ARŞİV DENETİMİ · PRIVATE</span>
+    <h2>Aktarımı doğrula ve kaynakları tara</h2>
+    <p>Bu bölüm D1 kayıtlarını, R2 nesnelerini ve ana manifesti karşılaştırır. Kaynak fotoğrafı, tam sayfa levhası ve çini pano kaydı ayrı türlerde gösterilir. Görseller private kalır.</p>
+    <div class="archive-controls">
+      <button class="primary" id="archive-verify" type="button">Arşiv bütünlüğünü doğrula</button>
+      <div class="curator-result" id="archive-status-result" aria-live="polite" hidden></div>
+    </div>
+    <div class="archive-browser-head">
+      <div>
+        <span class="overline">KÜRATÖR KAYNAK DİZİNİ</span>
+        <h3>384 kaynak kaydı</h3>
+      </div>
+      <span class="archive-private-tag">PRIVATE · DRAFT</span>
+    </div>
+    <div class="catalog-toolbar archive-toolbar">
+      <input id="archive-query" type="search" placeholder="Başlık, mekân veya kayıt numarası ara">
+      <select id="archive-source" aria-label="Kaynağa göre filtrele">
+        <option value="">Tüm kaynaklar</option>
+        <option value="DUM-2015">Dumlupınar 2015</option>
+        <option value="TOR-2019">Torlaklı 2019</option>
+      </select>
+      <button class="secondary" id="archive-search" type="button">Ara</button>
+    </div>
+    <div id="archive-records" class="archive-records" aria-live="polite"></div>
+    <div class="archive-pagination">
+      <button class="secondary" id="archive-prev" type="button" disabled>Önceki</button>
+      <span id="archive-page-label">Token girip arşiv kaydını yükle</span>
+      <button class="secondary" id="archive-next" type="button" disabled>Sonraki</button>
+    </div>
+  </section>
   <section class="method">
     <div><span class="overline">ARCHIVE POLICY</span><h2>Private sources · evidence before publication</h2></div>
     <p>The entire import is kept private in R2. D1 stores source captions, figure numbers and PDF/printed page references. Rights status remains review-required. The curator token is used only for the transfer request and is never written to the archive.</p>
