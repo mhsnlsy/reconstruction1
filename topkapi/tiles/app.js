@@ -324,13 +324,19 @@ function renderMatchResults(localPayload, matchPayload) {
     const empty = document.createElement("div");
     empty.className = "match-no-reference";
     const message = document.createElement("p");
-    message.textContent = matchPayload?.error === "visual_index_not_ready"
+    const unavailable = matchPayload?.error === "visual_index_not_ready";
+    const failed = matchPayload?.error === "match_request_failed";
+    message.textContent = unavailable
       ? (state.language === "tr"
         ? "Özel çini referans dizini henüz oluşturulmadı. İlk eşleştirme dizini hazır olduğunda bu bölüm otomatik çalışacak."
         : "The private tile reference index has not been built yet. Matching will work once the initial index is ready.")
-      : (state.language === "tr"
-        ? "Arşivde karşılaştırılabilecek bir görsel bulunamadı. Daha yakından, mümkün olduğunca dik açıdan yeni fotoğraf deneyin."
-        : "No comparable archive image was found. Try a closer photograph, taken as straight-on as possible.");
+      : failed
+        ? (state.language === "tr"
+          ? "Görsel karşılaştırma servisine ulaşılamadı: " + (matchPayload.detail || "Bağlantıyı kontrol edin.")
+          : "The visual matching service is unavailable: " + (matchPayload.detail || "Check the connection."))
+        : (state.language === "tr"
+          ? "Arşivde karşılaştırılabilecek bir görsel bulunamadı. Daha yakından, mümkün olduğunca dik açıdan yeni fotoğraf deneyin."
+          : "No comparable archive image was found. Try a closer photograph, taken as straight-on as possible.");
     empty.append(message);
     host.append(empty);
     return;
@@ -453,7 +459,7 @@ async function identifyPhoto() {
     } catch (error) {
       matchPayload = {
         ok: false,
-        error: "visual_index_not_ready",
+        error: "match_request_failed",
         detail: error.message
       };
     }
