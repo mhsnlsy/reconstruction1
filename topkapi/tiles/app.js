@@ -42,6 +42,154 @@ function fillRoomFilter() {
   }
 }
 
+const THUMB_SVG_NS = "http://www.w3.org/2000/svg";
+
+function createCatalogueThumbnail(id, title, type = "room") {
+  const figure = document.createElement("figure");
+  figure.className = "catalogue-thumb";
+  figure.setAttribute("aria-label", "Özgün temsili çini çizimi");
+  const svg = document.createElementNS(THUMB_SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 120 96");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", textFor(title) + " için temsili motif çizimi; tarihî eser fotoğrafı değildir.");
+  svg.setAttribute("focusable", "false");
+
+  const add = (tag, attrs = {}, parent = svg) => {
+    const node = document.createElementNS(THUMB_SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    parent.append(node);
+    return node;
+  };
+  const blue = "#254878";
+  const turquoise = "#64aeb0";
+  const green = "#648768";
+  const ochre = "#c49a55";
+  const red = "#b85f4d";
+  const ivory = "#f5efdf";
+  const ink = "#344c63";
+
+  add("rect", { x: 0, y: 0, width: 120, height: 96, rx: 5, fill: ivory });
+  add("rect", { x: 4, y: 4, width: 112, height: 88, rx: 3, fill: "none", stroke: blue, "stroke-width": 1.2 });
+  add("rect", { x: 8, y: 8, width: 104, height: 6, fill: blue });
+  add("rect", { x: 8, y: 82, width: 104, height: 6, fill: blue });
+  for (let x = 13; x < 110; x += 12) {
+    add("circle", { cx: x, cy: 11, r: 1.4, fill: ochre });
+    add("circle", { cx: x, cy: 85, r: 1.4, fill: ochre });
+  }
+  const flower = (cx, cy, radius, color = turquoise) => {
+    for (let n = 0; n < 8; n++) {
+      add("ellipse", {
+        cx, cy: cy - radius * 0.58, rx: radius * 0.27, ry: radius * 0.62,
+        fill: color, stroke: blue, "stroke-width": 0.8,
+        transform: "rotate(" + (n * 45) + " " + cx + " " + cy + ")"
+      });
+    }
+    add("circle", { cx, cy, r: radius * 0.24, fill: ochre, stroke: blue, "stroke-width": 0.8 });
+  };
+  const leaf = (x, y, angle, color = green) => add("path", {
+    d: "M " + x + " " + y + " q 10 -12 16 -2 q -8 9 -16 2",
+    fill: color, stroke: blue, "stroke-width": 0.8,
+    transform: "rotate(" + angle + " " + x + " " + y + ")"
+  });
+  const arch = (x, y, w, h, fill = "#d7e5df") => {
+    add("path", {
+      d: "M " + x + " " + (y + h) + " V " + (y + h * 0.42) +
+        " Q " + (x + w / 2) + " " + (y - h * 0.25) + " " + (x + w) + " " + (y + h * 0.42) +
+        " V " + (y + h) + " Z",
+      fill, stroke: blue, "stroke-width": 1.6
+    });
+  };
+  const fountain = (cx, y) => {
+    add("path", { d: "M " + (cx - 18) + " " + (y + 24) + " Q " + cx + " " + (y + 30) + " " + (cx + 18) + " " + (y + 24) + " L " + (cx + 14) + " " + (y + 31) + " H " + (cx - 14) + " Z", fill: turquoise, stroke: blue, "stroke-width": 1.5 });
+    add("path", { d: "M " + (cx - 12) + " " + (y + 14) + " Q " + cx + " " + (y + 18) + " " + (cx + 12) + " " + (y + 14) + " L " + (cx + 9) + " " + (y + 22) + " H " + (cx - 9) + " Z", fill: "#e6d5ae", stroke: blue, "stroke-width": 1.3 });
+    add("path", { d: "M " + cx + " " + (y + 14) + " V " + (y + 4) + " M " + (cx - 4) + " " + (y + 5) + " Q " + cx + " " + (y - 1) + " " + (cx + 4) + " " + (y + 5), fill: "none", stroke: turquoise, "stroke-width": 1.8, "stroke-linecap": "round" });
+  };
+
+  if (id === "TPH-KAM-066") {
+    // Original schematic interpretation of the recorded mosque, minarets and palm.
+    add("path", { d: "M 15 72 Q 60 64 105 72 L 105 79 H 15 Z", fill: "#d5dfd2", stroke: green, "stroke-width": 1 });
+    add("rect", { x: 43, y: 48, width: 43, height: 25, fill: "#d6e5df", stroke: blue, "stroke-width": 1.5 });
+    add("path", { d: "M 42 49 Q 64 20 87 49 Z", fill: turquoise, stroke: blue, "stroke-width": 1.7 });
+    add("path", { d: "M 57 49 Q 64 39 71 49", fill: "none", stroke: ivory, "stroke-width": 1.2 });
+    for (const x of [34, 91]) {
+      add("rect", { x, y: 36, width: 5, height: 37, fill: ivory, stroke: blue, "stroke-width": 1.2 });
+      add("path", { d: "M " + (x - 2) + " 37 L " + (x + 2.5) + " 23 L " + (x + 7) + " 37 Z", fill: ochre, stroke: blue, "stroke-width": 1 });
+      add("path", { d: "M " + (x - 1) + " 45 H " + (x + 6), stroke: blue, "stroke-width": 1 });
+    }
+    add("path", { d: "M 21 73 Q 21 57 24 43 M 24 49 Q 12 39 12 31 Q 24 34 26 45 M 24 46 Q 35 34 38 29 Q 36 42 26 50", fill: "none", stroke: green, "stroke-width": 2, "stroke-linecap": "round" });
+    add("path", { d: "M 48 61 Q 54 54 60 61 M 69 61 Q 75 54 81 61", fill: "none", stroke: blue, "stroke-width": 1 });
+    flower(64, 72, 4, red);
+  } else if (id === "TPH-KAM-067") {
+    // Original schematic interpretation of Arafat, the mosque and tents.
+    add("path", { d: "M 12 62 L 32 39 L 45 48 L 67 25 L 88 49 L 107 37 L 110 76 H 12 Z", fill: "#c9dcd5", stroke: green, "stroke-width": 1.5 });
+    add("path", { d: "M 12 67 Q 62 61 108 68 V 78 H 12 Z", fill: "#eadfbe", stroke: ochre, "stroke-width": 1 });
+    add("path", { d: "M 44 63 L 54 46 L 64 63 Z M 63 64 L 74 45 L 85 64 Z M 22 67 L 31 52 L 40 67 Z", fill: ivory, stroke: blue, "stroke-width": 1.2 });
+    add("path", { d: "M 49 48 Q 56 36 63 48 Z", fill: turquoise, stroke: blue, "stroke-width": 1.2 });
+    add("rect", { x: 52, y: 48, width: 14, height: 14, fill: "#dce6dc", stroke: blue, "stroke-width": 1 });
+    add("path", { d: "M 52 49 Q 59 40 66 49", fill: "none", stroke: blue, "stroke-width": 1.4 });
+    flower(94, 66, 5, red);
+  } else if (id === "ahmed-i-has-odasi") {
+    arch(29, 22, 62, 49, "#d9e8e0");
+    add("path", { d: "M 29 43 Q 60 4 91 43", fill: "none", stroke: ochre, "stroke-width": 2 });
+    flower(60, 52, 12, turquoise);
+    flower(38, 66, 5, red); flower(82, 66, 5, red);
+    leaf(33, 40, -20); leaf(87, 40, 200);
+  } else if (id === "murad-iii-has-odasi") {
+    arch(25, 22, 70, 50, "#d5e4df");
+    fountain(60, 42);
+    flower(29, 52, 6, red); flower(91, 52, 6, red);
+    add("path", { d: "M 20 33 Q 33 18 45 33 M 75 33 Q 87 18 100 33", fill: "none", stroke: green, "stroke-width": 1.8 });
+  } else if (id === "saltanat-kapisi") {
+    arch(34, 18, 52, 58, "#c9dedb");
+    add("path", { d: "M 42 76 V 53 Q 60 22 78 53 V 76", fill: "none", stroke: ochre, "stroke-width": 2.2 });
+    flower(60, 47, 7, red);
+    for (const x of [23, 97]) { leaf(x, 50, x < 60 ? -20 : 200); flower(x, 68, 4, turquoise); }
+  } else if (id === "sadirvanli-sofa") {
+    arch(30, 23, 60, 48, "#dce7dc");
+    fountain(60, 43);
+    flower(34, 63, 5, red); flower(86, 63, 5, red);
+  } else if (id === "kadin-efendiler") {
+    for (const x of [31, 60, 89]) {
+      add("path", { d: "M " + x + " 25 Q " + (x + 11) + " 41 " + x + " 68 Q " + (x - 11) + " 41 " + x + " 25 Z", fill: "#dbe8dd", stroke: blue, "stroke-width": 1 });
+      flower(x, 46, 8, x === 60 ? red : turquoise);
+    }
+    leaf(25, 68, 10); leaf(95, 68, 190);
+  } else if (id === "valide-sultan-dairesi") {
+    for (const x of [32, 61, 90]) {
+      arch(x - 10, 25, 20, 47, "#d8e5df");
+      flower(x, 53, 5, x === 61 ? red : turquoise);
+    }
+    add("path", { d: "M 22 75 H 98 M 18 20 H 102", stroke: ochre, "stroke-width": 1.5 });
+  } else if (id === "valide-tasligi") {
+    for (const x of [20, 48, 76]) {
+      arch(x, 31, 24, 42, "#d5e4df");
+      add("rect", { x: x + 2, y: 50, width: 20, height: 22, fill: "none", stroke: blue, "stroke-width": 1 });
+    }
+    add("path", { d: "M 17 74 H 103", stroke: ochre, "stroke-width": 2 });
+    flower(60, 50, 5, red);
+  } else if (id === "cesmeli-sofa") {
+    arch(27, 21, 66, 52, "#d6e6df");
+    fountain(60, 40);
+    add("path", { d: "M 17 35 Q 28 22 38 35 M 82 35 Q 92 22 103 35", fill: "none", stroke: green, "stroke-width": 1.8 });
+    flower(26, 63, 4, red); flower(94, 63, 4, red);
+  } else if (id === "veliaht-dairesi") {
+    arch(19, 29, 38, 43, "#d9e7df");
+    arch(63, 29, 38, 43, "#d9e7df");
+    flower(38, 55, 6, red); flower(82, 55, 6, turquoise);
+    add("path", { d: "M 18 27 Q 38 7 58 27 M 62 27 Q 82 7 102 27", fill: "none", stroke: ochre, "stroke-width": 2 });
+  } else {
+    // Fallback: an original floral medallion.
+    arch(28, 22, 64, 50, "#dce8df");
+    flower(60, 50, 13, turquoise);
+    flower(34, 66, 5, red); flower(86, 66, 5, red);
+  }
+
+  const caption = document.createElement("figcaption");
+  caption.textContent = state.language === "tr" ? "Temsili çizim" : "Illustrative motif";
+  figure.append(svg, caption);
+  return figure;
+}
+
 function renderCatalog() {
   const query = ($("#catalog-search")?.value || "").trim().toLocaleLowerCase("tr-TR");
   const room = $("#room-filter")?.value || "";
@@ -67,7 +215,9 @@ function renderCatalog() {
     card.className = "tile-record catalogue-row" + (state.activeRecord?.id === record.id ? " active" : "");
     card.setAttribute("aria-label", textFor(record.title));
     card.dataset.recordId = record.id;
-    const body = document.createElement("div"); body.className = "record-body";
+    const body = document.createElement("div"); body.className = "record-body catalogue-card-layout";
+    const thumb = createCatalogueThumbnail(record.id, record.title, "panel");
+    const content = document.createElement("div"); content.className = "catalogue-card-content";
     const top = document.createElement("div"); top.className = "catalogue-row-top";
     const id = document.createElement("span"); id.className = "record-number"; id.textContent = record.id;
     const tag = document.createElement("span"); tag.className = "catalogue-tag"; tag.textContent = state.language === "tr" ? "TEKİL ÇİNİ PANOSU" : "INDIVIDUAL TILE PANEL";
@@ -82,7 +232,7 @@ function renderCatalog() {
     action.dataset.expandLabel = state.language === "tr" ? "Ayrıntıları gör ↓" : "View details ↓";
     action.dataset.collapseLabel = state.language === "tr" ? "Ayrıntıları giz ↑" : "Hide details ↑";
     action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
-    body.append(top, title, meta, summary, action); card.append(body);
+    content.append(top, title, meta, summary, action); body.append(thumb, content); card.append(body);
     card.setAttribute("aria-expanded", String(expanded));
     if (expanded) appendPanelDetails(card, record);
     card.tabIndex = 0;
@@ -116,7 +266,9 @@ function renderCatalog() {
     card.className = "tile-record catalogue-row room-catalogue-row" + (state.activeRoomGuide?.id === guide.id ? " active" : "");
     card.setAttribute("aria-label", textFor(guide.name));
     card.dataset.guideId = guide.id;
-    const body = document.createElement("div"); body.className = "record-body";
+    const body = document.createElement("div"); body.className = "record-body catalogue-card-layout";
+    const thumb = createCatalogueThumbnail(guide.id, guide.name, "room");
+    const content = document.createElement("div"); content.className = "catalogue-card-content";
     const top = document.createElement("div"); top.className = "catalogue-row-top";
     const tag = document.createElement("span"); tag.className = "catalogue-tag room-tag";
     tag.textContent = state.language === "tr" ? "MEKÂN ÇİNİ REHBERİ · TEKİL PANO TEŞHİSİ DEĞİL" : "ROOM TILE GUIDE · NOT AN INDIVIDUAL PANEL ID";
@@ -131,7 +283,7 @@ function renderCatalog() {
     action.dataset.expandLabel = state.language === "tr" ? "Mekân ayrıntılarını gör ↓" : "View room details ↓";
     action.dataset.collapseLabel = state.language === "tr" ? "Ayrıntıları giz ↑" : "Hide details ↑";
     action.textContent = expanded ? action.dataset.collapseLabel : action.dataset.expandLabel;
-    body.append(top, title, meta, summary, motifs, action); card.append(body);
+    content.append(top, title, meta, summary, motifs, action); body.append(thumb, content); card.append(body);
     card.setAttribute("aria-expanded", String(expanded));
     if (expanded) appendRoomDetails(card, guide);
     card.tabIndex = 0;
