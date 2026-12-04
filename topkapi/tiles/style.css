@@ -156,3 +156,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .record-info-full{padding:13px}
  .record-info-full h2{font-size:24px}
 }
+
+/* Inline expanding catalogue cards */
+.catalogue-row{cursor:pointer}
+.catalogue-row[aria-expanded="true"]{border-color:var(--gold);background:#202f33}
+.catalogue-expanded{margin:0 15px 14px;padding:14px 0 2px;border-top:1px solid #59645b;animation:catalogueReveal .18s ease-out}
+.expanded-description{font-size:12px;line-height:1.7;color:#d5d6cc;margin:0 0 13px;max-width:980px}
+.expanded-facts{margin:0}
+.catalogue-row[aria-expanded="true"] .catalogue-open{color:#e8d1a8}
+@keyframes catalogueReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:580px){
+ .catalogue-expanded{margin:0 12px 12px;padding-top:11px}
+ .expanded-description{font-size:11px}
+ .expanded-facts{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.catalogue-expanded{animation:none}}
