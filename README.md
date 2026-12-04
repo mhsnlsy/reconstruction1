@@ -21,6 +21,17 @@ Canlı sayfa: https://mhsnlsy.github.io/reconstruction1/topkapi/
 
 **Doğruluk ilkesi:** Bu sürüm ölçülü bir tarihî plan veya tamamlanmış 3B rekonstrüksiyon değildir. Oda koordinatları, yapı tarihleri, çini tarihlendirmeleri ve güncel müze erişimi birincil plan ve PDF sayfaları üzerinden doğrulandıkça eklenecektir.
 
+## Topkapı atlası — v0.7 araştırma durumu
+
+Son güncelleme: 4 Aralık 2026.
+
+- Harem ana planı ve beş taşlık için kaynak temelli çalışma alanları.
+- Karaağalar Taşlığı zemin katı için seçilebilir oda incelemesi.
+- Cariyeler Taşlığı zemin ve üst katı için ayrı oda planı görünümleri.
+- Torlaklı (2019) “Kadın Efendiler Taşlığı ve Daireler” çini kataloğunun dokuz numaralı kapı grubu ayrı katalog kaydı olarak eklendi.
+- Torlaklı kapı numaraları ile Uluköylü’nün üç Kadınefendi dairesi arasında doğrudan eşleştirme kaynaklarda açıkça gösterilmediği için yapılmadı.
+- Çini karo / bordür / altıgen sayıları katalog plakası bazında tutulur; taşlığın toplam adedi olarak birleştirilmez.
+
 ## Yayınlama
 
 GitHub Actions, `main` dalına yapılan her push sonrasında GitHub Pages'e dağıtım yapar. Topkapı pilotu `https://mhsnlsy.github.io/reconstruction1/topkapi/` adresinde yayınlanır.
