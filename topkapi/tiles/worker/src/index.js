@@ -464,6 +464,188 @@ async function handleSaveArchiveManifest(request, env) {
 }
 
 
+
+async function handleArchiveStatus(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing", message: "D1 and private R2 bindings are required." }, 503, env);
+  }
+
+  try {
+    const manifestKey = "manifests/topkapi-harem-source-photo-archive-2026-12-04.json";
+    const [recordRows, assetRows, citationCount, sourceRows, manifestObject] = await Promise.all([
+      env.DB.prepare("SELECT id, publication_status, object_type FROM tile_records").all(),
+      env.DB.prepare("SELECT id, r2_key, source_id, embedding_key FROM tile_assets").all(),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM tile_citations").first(),
+      env.DB.prepare(
+        "SELECT s.id, s.title, COUNT(DISTINCT r.id) AS record_count, COUNT(DISTINCT a.id) AS asset_count " +
+        "FROM sources s LEFT JOIN tile_records r ON r.id IN (SELECT c.record_id FROM tile_citations c WHERE c.source_id = s.id) " +
+        "LEFT JOIN tile_assets a ON a.source_id = s.id GROUP BY s.id, s.title ORDER BY s.id"
+      ).all(),
+      env.PRIVATE_LIBRARY.get(manifestKey)
+    ]);
+
+    let manifest = null;
+    if (manifestObject) {
+      try {
+        manifest = JSON.parse(await manifestObject.text());
+      } catch (error) {
+        manifest = null;
+      }
+    }
+
+    const r2Keys = new Set();
+    let r2ObjectCount = 0;
+    let r2Bytes = 0;
+    let cursor;
+    let r2ListComplete = true;
+    for (let page = 0; page < 20; page++) {
+      const listing = await env.PRIVATE_LIBRARY.list({
+        prefix: "reference-images/",
+        limit: 1000,
+        cursor: cursor
+      });
+      for (const object of (listing.objects || [])) {
+        r2Keys.add(object.key);
+        r2ObjectCount++;
+        r2Bytes += Number(object.size || 0);
+      }
+      if (!listing.truncated) break;
+      if (!listing.cursor || listing.cursor === cursor) {
+        r2ListComplete = false;
+        break;
+      }
+      cursor = listing.cursor;
+      if (page === 19) r2ListComplete = false;
+    }
+
+    const dbRecordIds = new Set((recordRows.results || []).map((row) => row.id));
+    const dbAssetIds = new Set((assetRows.results || []).map((row) => row.id));
+    const manifestRecords = Array.isArray(manifest && manifest.records) ? manifest.records : [];
+    const manifestAssets = manifestRecords.flatMap((entry) => Array.isArray(entry.assets) ? entry.assets : []);
+    const missingRecordIds = manifestRecords
+      .map((entry) => entry.record && entry.record.id)
+      .filter((id) => id && !dbRecordIds.has(id));
+    const missingAssetIds = manifestAssets
+      .map((asset) => asset.id)
+      .filter((id) => id && !dbAssetIds.has(id));
+    const missingR2Keys = manifestAssets
+      .map((asset) => asset.r2_key)
+      .filter((key) => key && !r2Keys.has(key));
+    const assetsWithoutR2Object = (assetRows.results || [])
+      .filter((asset) => !r2Keys.has(asset.r2_key)).length;
+
+    const objectTypes = {};
+    for (const row of (recordRows.results || [])) {
+      const type = row.object_type || "unspecified";
+      objectTypes[type] = (objectTypes[type] || 0) + 1;
+    }
+    const totalVectors = (assetRows.results || []).filter((asset) => asset.embedding_key).length;
+    const integrityOk = Boolean(
+      manifest &&
+      manifest.visibility === "private" &&
+      manifest.total_records === manifestRecords.length &&
+      manifest.total_assets === manifestAssets.length &&
+      missingRecordIds.length === 0 &&
+      missingAssetIds.length === 0 &&
+      missingR2Keys.length === 0 &&
+      assetsWithoutR2Object === 0 &&
+      r2ListComplete
+    );
+
+    return json(request, {
+      ok: true,
+      integrityOk: integrityOk,
+      database: {
+        connected: true,
+        totalRecords: recordRows.results.length,
+        totalAssets: assetRows.results.length,
+        totalCitations: Number(citationCount && citationCount.count || 0),
+        indexedAssets: totalVectors,
+        objectTypes: objectTypes
+      },
+      archive: {
+        manifestPresent: Boolean(manifestObject),
+        manifestKey: manifestKey,
+        expectedRecords: Number(manifest && manifest.total_records || 0),
+        expectedAssets: Number(manifest && manifest.total_assets || 0),
+        matchedRecords: manifestRecords.length - missingRecordIds.length,
+        matchedAssets: manifestAssets.length - missingAssetIds.length,
+        missingRecords: missingRecordIds.length,
+        missingAssets: missingAssetIds.length,
+        private: Boolean(manifest && manifest.visibility === "private")
+      },
+      r2: {
+        listingComplete: r2ListComplete,
+        referenceObjects: r2ObjectCount,
+        referenceBytes: r2Bytes,
+        missingAssetObjects: missingR2Keys.length,
+        databaseAssetsWithoutObject: assetsWithoutR2Object
+      },
+      sources: sourceRows.results || [],
+      note: "Source assets remain private and rights status remains review-required. Archive photographs and page plates are not automatically verified tile-panel records."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "archive_status_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleArchiveRecords(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB) return json(request, { ok: false, error: "database_not_configured" }, 503, env);
+
+  try {
+    const url = new URL(request.url);
+    const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+    const sourceId = (url.searchParams.get("source") || "").trim().slice(0, 40);
+    const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 30));
+    const offset = Math.max(0, Math.min(10000, Number(url.searchParams.get("offset")) || 0));
+    const where = ["r.publication_status = 'draft'"];
+    const bindings = [];
+
+    if (query) {
+      where.push("(r.id LIKE ? OR r.title_tr LIKE ? OR r.title_en LIKE ? OR r.location_detail_tr LIKE ?)");
+      const pattern = "%" + query + "%";
+      bindings.push(pattern, pattern, pattern, pattern);
+    }
+    if (sourceId) {
+      where.push("EXISTS (SELECT 1 FROM tile_citations filter_c WHERE filter_c.record_id = r.id AND filter_c.source_id = ?)");
+      bindings.push(sourceId);
+    }
+    const clause = where.join(" AND ");
+    const total = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM tile_records r WHERE " + clause
+    ).bind(...bindings).first();
+    const rows = await env.DB.prepare(
+      "SELECT r.id, r.title_tr, r.title_en, r.object_type, r.location_detail_tr, r.period_label, " +
+      "r.period_status, r.recognition_status, r.publication_status, " +
+      "(SELECT GROUP_CONCAT(DISTINCT c.source_id) FROM tile_citations c WHERE c.record_id = r.id) AS source_ids, " +
+      "(SELECT GROUP_CONCAT(DISTINCT c.photo_number) FROM tile_citations c WHERE c.record_id = r.id AND c.photo_number IS NOT NULL) AS photo_numbers, " +
+      "(SELECT GROUP_CONCAT(DISTINCT c.pdf_pages_json) FROM tile_citations c WHERE c.record_id = r.id) AS pdf_page_refs, " +
+      "(SELECT GROUP_CONCAT(DISTINCT c.printed_pages_json) FROM tile_citations c WHERE c.record_id = r.id AND c.printed_pages_json IS NOT NULL) AS printed_page_refs, " +
+      "(SELECT COUNT(*) FROM tile_assets a WHERE a.record_id = r.id) AS asset_count " +
+      "FROM tile_records r WHERE " + clause + " ORDER BY r.id LIMIT ? OFFSET ?"
+    ).bind(...bindings, limit, offset).all();
+
+    return json(request, {
+      ok: true,
+      total: Number(total && total.count || 0),
+      limit: limit,
+      offset: offset,
+      records: rows.results || [],
+      note: "Curator-only draft archive metadata. No R2 image URLs are exposed."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "archive_records_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -590,6 +772,14 @@ export default {
 
     if (url.pathname === "/api/admin/save-archive-manifest" && request.method === "POST") {
       return handleSaveArchiveManifest(request, env);
+    }
+
+    if (url.pathname === "/api/admin/archive-status" && request.method === "GET") {
+      return handleArchiveStatus(request, env);
+    }
+
+    if (url.pathname === "/api/admin/archive-records" && request.method === "GET") {
+      return handleArchiveRecords(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
