@@ -70,7 +70,9 @@ async function handleHealth(request, env) {
     service: "topkapi-tile-api",
     databaseBindingPresent: Boolean(env.DB),
     privateLibraryBindingPresent: Boolean(env.PRIVATE_LIBRARY),
-    aiBindingPresent: Boolean(env.AI),\n    tileAnalysisReady: Boolean(env.AI),\n    tileAnalysisModel: TILE_ANALYSIS_MODEL,
+    aiBindingPresent: Boolean(env.AI),
+    tileAnalysisReady: Boolean(env.AI),
+    tileAnalysisModel: TILE_ANALYSIS_MODEL,
     vectorIndexBindingPresent: Boolean(env.VECTORIZE),
     databaseConnected: false,
     tileRecordCount: null,
@@ -2274,7 +2276,11 @@ export default {
       return handleIndexReference(request, env);
     }
 
-    if (url.pathname === "/api/analyze" && request.method === "POST") {\n      return handleTileAnalysis(request, env);\n    }\n\n    if (url.pathname === "/api/scan" && request.method === "POST") {
+    if (url.pathname === "/api/analyze" && request.method === "POST") {
+      return handleTileAnalysis(request, env);
+    }
+
+    if (url.pathname === "/api/scan" && request.method === "POST") {
       return handleScan(request, env);
     }
 
