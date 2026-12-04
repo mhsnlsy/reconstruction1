@@ -1248,6 +1248,291 @@ async function handleSourceTextSearch(request, env) {
   }
 }
 
+
+let mobileClipIndexCache = null;
+const MOBILECLIP_MODEL_ID = "Xenova/mobileclip_s0";
+const MOBILECLIP_DIMENSIONS = 512;
+const MOBILECLIP_INDEX_KEY = "derived/visual-embeddings/mobileclip-s0-v1.json";
+
+function corsHeaders(request, env, contentType) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = env.ALLOWED_ORIGIN || DEFAULT_ORIGIN;
+  const headers = {
+    "Content-Type": contentType || "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Vary": "Origin"
+  };
+  if (origin === allowed) {
+    headers["Access-Control-Allow-Origin"] = allowed;
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+  }
+  return headers;
+}
+
+async function handleListPrivateReferenceAssets(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB) return json(request, { ok: false, error: "database_not_configured" }, 503, env);
+  try {
+    const rows = await env.DB.prepare(
+      "SELECT a.id AS asset_id, a.record_id, a.source_id, a.r2_key, a.asset_role, " +
+      "r.title_tr, r.title_en, r.object_type, r.room_id, r.location_detail_tr, r.location_detail_en " +
+      "FROM tile_assets a LEFT JOIN tile_records r ON r.id = a.record_id " +
+      "WHERE a.visibility = 'private' AND a.asset_role <> 'source-page-plate' " +
+      "ORDER BY a.source_id, a.record_id, a.id"
+    ).all();
+    return json(request, {
+      ok: true,
+      model_id: MOBILECLIP_MODEL_ID,
+      dimensions: MOBILECLIP_DIMENSIONS,
+      count: (rows.results || []).length,
+      assets: rows.results || [],
+      note: "Only individual source photographs and record reference images are included. Full-page source plates are excluded."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "reference_assets_query_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handlePrivateReferenceImage(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+  try {
+    const url = new URL(request.url);
+    const assetId = (url.searchParams.get("asset_id") || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,100}$/.test(assetId)) {
+      return json(request, { ok: false, error: "invalid_asset_id" }, 400, env);
+    }
+    const asset = await env.DB.prepare(
+      "SELECT r2_key, visibility, asset_role FROM tile_assets WHERE id = ?"
+    ).bind(assetId).first();
+    if (!asset || asset.visibility !== "private" || asset.asset_role === "source-page-plate") {
+      return json(request, { ok: false, error: "reference_asset_not_available" }, 404, env);
+    }
+    const object = await env.PRIVATE_LIBRARY.get(asset.r2_key);
+    if (!object) return json(request, { ok: false, error: "reference_image_missing" }, 404, env);
+
+    const headers = corsHeaders(request, env, object.httpMetadata && object.httpMetadata.contentType || mimeFromKey(asset.r2_key));
+    headers["Content-Length"] = String(object.size);
+    headers["Content-Disposition"] = "inline";
+    return new Response(object.body, { status: 200, headers: headers });
+  } catch (error) {
+    return json(request, { ok: false, error: "reference_image_read_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleSaveMobileClipIndex(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+  try {
+    const raw = await request.text();
+    if (!raw || new TextEncoder().encode(raw).byteLength > 12 * 1024 * 1024) {
+      return json(request, { ok: false, error: "index_payload_too_large" }, 413, env);
+    }
+    const payload = JSON.parse(raw);
+    const records = Array.isArray(payload.records) ? payload.records : [];
+    if (payload.model_id !== MOBILECLIP_MODEL_ID ||
+        Number(payload.dimensions) !== MOBILECLIP_DIMENSIONS ||
+        records.length < 200 || records.length > 500) {
+      return json(request, {
+        ok: false, error: "invalid_visual_index",
+        message: "Expected a complete MobileCLIP-S0 index with 200–500 reference vectors."
+      }, 400, env);
+    }
+
+    const expectedRows = await env.DB.prepare(
+      "SELECT id, record_id, source_id FROM tile_assets " +
+      "WHERE visibility = 'private' AND asset_role <> 'source-page-plate'"
+    ).all();
+    const expected = new Map((expectedRows.results || []).map((row) => [row.id, row]));
+    if (records.length !== expected.size) {
+      return json(request, {
+        ok: false, error: "reference_index_count_mismatch",
+        expected: expected.size, received: records.length
+      }, 409, env);
+    }
+
+    const seen = new Set();
+    const cleanRecords = [];
+    for (const entry of records) {
+      const assetId = String(entry.asset_id || "");
+      const reference = expected.get(assetId);
+      const vector = entry.vector;
+      if (!reference || seen.has(assetId) ||
+          entry.record_id !== reference.record_id ||
+          entry.source_id !== reference.source_id ||
+          !Array.isArray(vector) || vector.length !== MOBILECLIP_DIMENSIONS ||
+          vector.some((value) => !Number.isFinite(value) || Math.abs(value) > 1.01)) {
+        return json(request, { ok: false, error: "invalid_reference_vector", assetId: assetId }, 400, env);
+      }
+      const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+      if (norm < 0.95 || norm > 1.05) {
+        return json(request, { ok: false, error: "unnormalized_reference_vector", assetId: assetId }, 400, env);
+      }
+      seen.add(assetId);
+      cleanRecords.push({
+        asset_id: assetId,
+        record_id: reference.record_id,
+        source_id: reference.source_id,
+        vector: vector
+      });
+    }
+
+    const archive = {
+      schema_version: "1.0.0",
+      model_id: MOBILECLIP_MODEL_ID,
+      dimensions: MOBILECLIP_DIMENSIONS,
+      count: cleanRecords.length,
+      created_at: payload.created_at || new Date().toISOString(),
+      vectors: cleanRecords
+    };
+    const text = JSON.stringify(archive);
+    if (new TextEncoder().encode(text).byteLength > 12 * 1024 * 1024) {
+      return json(request, { ok: false, error: "normalized_index_too_large" }, 413, env);
+    }
+    const stored = await env.PRIVATE_LIBRARY.put(MOBILECLIP_INDEX_KEY, text, {
+      httpMetadata: { contentType: "application/json" },
+      customMetadata: {
+        modelId: MOBILECLIP_MODEL_ID,
+        dimensions: String(MOBILECLIP_DIMENSIONS),
+        count: String(cleanRecords.length),
+        visibility: "private"
+      }
+    });
+    if (!stored) throw new Error("R2 did not confirm visual index storage.");
+    mobileClipIndexCache = archive;
+    return json(request, {
+      ok: true,
+      model_id: MOBILECLIP_MODEL_ID,
+      dimensions: MOBILECLIP_DIMENSIONS,
+      indexed_assets: cleanRecords.length,
+      r2_key: MOBILECLIP_INDEX_KEY,
+      bytes: new TextEncoder().encode(text).byteLength,
+      visibility: "private",
+      photo_upload_required_for_scans: false
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "save_visual_index_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleMobileClipMatch(request, env) {
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "matching_bindings_missing" }, 503, env);
+  }
+  try {
+    const body = await request.json();
+    const vector = body && body.embedding;
+    if (!Array.isArray(vector) || vector.length !== MOBILECLIP_DIMENSIONS ||
+        vector.some((value) => !Number.isFinite(value) || Math.abs(value) > 1.01)) {
+      return json(request, { ok: false, error: "invalid_image_embedding" }, 400, env);
+    }
+    const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+    if (norm < 0.95 || norm > 1.05) {
+      return json(request, { ok: false, error: "unnormalized_image_embedding" }, 400, env);
+    }
+
+    if (!mobileClipIndexCache) {
+      const object = await env.PRIVATE_LIBRARY.get(MOBILECLIP_INDEX_KEY);
+      if (!object) {
+        return json(request, {
+          ok: false,
+          error: "visual_index_not_ready",
+          message: "The private reference-image index has not been built yet."
+        }, 503, env);
+      }
+      mobileClipIndexCache = await object.json();
+    }
+    const index = mobileClipIndexCache;
+    if (!index || index.model_id !== MOBILECLIP_MODEL_ID ||
+        index.dimensions !== MOBILECLIP_DIMENSIONS || !Array.isArray(index.vectors)) {
+      mobileClipIndexCache = null;
+      return json(request, { ok: false, error: "invalid_private_visual_index" }, 500, env);
+    }
+
+    const matches = index.vectors.map((entry) => ({
+      assetId: entry.asset_id,
+      recordId: entry.record_id,
+      sourceId: entry.source_id,
+      score: entry.vector.reduce((sum, value, i) => sum + value * vector[i], 0)
+    })).sort((a, b) => b.score - a.score).slice(0, 8);
+
+    const recordIds = [...new Set(matches.map((match) => match.recordId))];
+    const placeholders = recordIds.map(() => "?").join(", ");
+    const rows = await env.DB.prepare(
+      "SELECT r.id, r.title_tr, r.title_en, r.object_type, r.room_id, " +
+      "r.location_detail_tr, r.location_detail_en, r.period_label, r.period_status, " +
+      "r.manufacture_date, r.technique_tr, r.technique_en, r.production_place_status, " +
+      "r.production_place_tr, r.production_place_en, r.dimensions_width_cm, r.dimensions_height_cm, " +
+      "r.subjects_json, r.motifs_json, r.palette_json, r.condition_tr, " +
+      "rm.name_tr AS room_name_tr, rm.name_en AS room_name_en " +
+      "FROM tile_records r LEFT JOIN rooms rm ON rm.id = r.room_id " +
+      "WHERE r.id IN (" + placeholders + ")"
+    ).bind(...recordIds).all();
+    const recordsById = new Map((rows.results || []).map((row) => [row.id, row]));
+    const candidates = matches.map((match) => {
+      const record = recordsById.get(match.recordId);
+      if (!record) return null;
+      const parseJson = (value) => {
+        try { return value ? JSON.parse(value) : []; } catch (error) { return []; }
+      };
+      return {
+        recordId: record.id,
+        title: { tr: record.title_tr, en: record.title_en },
+        objectType: record.object_type,
+        location: {
+          room: { tr: record.room_name_tr, en: record.room_name_en },
+          detail: { tr: record.location_detail_tr, en: record.location_detail_en }
+        },
+        period: { label: record.period_label, status: record.period_status, manufactureDate: record.manufacture_date },
+        technique: { tr: record.technique_tr, en: record.technique_en },
+        productionPlace: {
+          status: record.production_place_status,
+          tr: record.production_place_tr,
+          en: record.production_place_en
+        },
+        dimensionsCm: record.dimensions_width_cm && record.dimensions_height_cm
+          ? { width: record.dimensions_width_cm, height: record.dimensions_height_cm }
+          : null,
+        subjects: parseJson(record.subjects_json),
+        motifs: parseJson(record.motifs_json),
+        palette: parseJson(record.palette_json),
+        condition: record.condition_tr,
+        similarity: match.score,
+        assetId: match.assetId,
+        sourceId: match.sourceId
+      };
+    }).filter(Boolean);
+
+    return json(request, {
+      ok: true,
+      matchStatus: candidates.length ? "candidate_only" : "no_catalogue_candidate",
+      candidateCount: candidates.length,
+      candidates: candidates,
+      imageUploaded: false,
+      embeddingUploaded: true,
+      embeddingModel: MOBILECLIP_MODEL_ID,
+      calibrationStatus: "not-calibrated",
+      note: "The visitor photo stays on-device. Only its normalized image embedding is sent. Similarity ranks are not confidence percentages or verified identifications."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "visual_match_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -1414,6 +1699,22 @@ export default {
 
     if (url.pathname === "/api/admin/source-text-search" && request.method === "GET") {
       return handleSourceTextSearch(request, env);
+    }
+
+    if (url.pathname === "/api/admin/reference-assets" && request.method === "GET") {
+      return handleListPrivateReferenceAssets(request, env);
+    }
+
+    if (url.pathname === "/api/admin/reference-image" && request.method === "GET") {
+      return handlePrivateReferenceImage(request, env);
+    }
+
+    if (url.pathname === "/api/admin/save-mobileclip-index" && request.method === "POST") {
+      return handleSaveMobileClipIndex(request, env);
+    }
+
+    if (url.pathname === "/api/match" && request.method === "POST") {
+      return handleMobileClipMatch(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
