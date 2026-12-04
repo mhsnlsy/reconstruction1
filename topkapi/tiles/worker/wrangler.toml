@@ -22,3 +22,11 @@ binding = "VECTORIZE"
 index_name = "topkapi-tile-visual-index"
 
 # ADMIN_TOKEN remains a Cloudflare Worker secret and is not stored in this file.
+
+[[ratelimits]]
+name = "TILE_SCAN_LIMITER"
+namespace_id = "202612041"
+
+  [ratelimits.simple]
+  limit = 12
+  period = 60
