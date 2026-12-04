@@ -281,3 +281,167 @@ if (bulkButton) {
     }
   });
 }
+
+
+// Private archive verification and curator-only source browser.
+(() => {
+  const verifyButton = document.querySelector("#archive-verify");
+  if (!verifyButton) return;
+
+  const tokenField = document.querySelector("#bulk-admin-token");
+  const statusOutput = document.querySelector("#archive-status-result");
+  const recordsHost = document.querySelector("#archive-records");
+  const pageLabel = document.querySelector("#archive-page-label");
+  const prevButton = document.querySelector("#archive-prev");
+  const nextButton = document.querySelector("#archive-next");
+  const searchButton = document.querySelector("#archive-search");
+  const queryField = document.querySelector("#archive-query");
+  const sourceField = document.querySelector("#archive-source");
+  const pageSize = 30;
+  let offset = 0;
+  let total = 0;
+
+  const getToken = () => tokenField.value.trim();
+  const showError = (node, message) => {
+    node.hidden = false;
+    node.textContent = message;
+  };
+
+  verifyButton.addEventListener("click", async () => {
+    const token = getToken();
+    if (!token) {
+      showError(statusOutput, "Önce yukarıdaki ADMIN_TOKEN alanına mevcut curator token değerini gir.");
+      return;
+    }
+    verifyButton.disabled = true;
+    verifyButton.textContent = "Denetleniyor…";
+    showError(statusOutput, "D1, R2 nesne listesi ve özel ana manifest karşılaştırılıyor.");
+    try {
+      const response = await fetch(API_BASE + "/api/admin/archive-status", {
+        headers: { "Authorization": "Bearer " + token },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || data.message || data.error || ("HTTP " + response.status));
+      const lines = [
+        data.integrityOk ? "ARŞİV BÜTÜNLÜĞÜ DOĞRULANDI" : "ARŞİVDE EKSİK / EŞLEŞMEYEN ÖĞE VAR",
+        "D1 toplam kayıt: " + data.database.totalRecords,
+        "Ana manifestteki kayıt: " + data.archive.expectedRecords + " · D1'de eşleşen: " + data.archive.matchedRecords,
+        "Ana manifestteki görsel: " + data.archive.expectedAssets + " · D1'de eşleşen: " + data.archive.matchedAssets,
+        "R2 private görsel nesnesi: " + data.r2.referenceObjects + " · " + (data.r2.referenceBytes / 1048576).toFixed(1) + " MB",
+        "D1 kaynak atfı: " + data.database.totalCitations,
+        "R2'de eksik görsel: " + data.r2.missingAssetObjects,
+        "R2 nesnesi bulunmayan D1 kaydı: " + data.r2.databaseAssetsWithoutObject,
+        "Vectorize embedding: " + data.database.indexedAssets,
+        "Öğe türleri: " + Object.entries(data.database.objectTypes).map(([key, value]) => key + " " + value).join(" · "),
+        data.archive.manifestPresent ? "Ana manifest: bulundu · private" : "Ana manifest: bulunamadı",
+        "Hak durumu: inceleme gerekli · yayın kapalı"
+      ];
+      for (const source of data.sources || []) {
+        lines.push(source.id + ": " + source.record_count + " kayıt · " + source.asset_count + " görsel");
+      }
+      showError(statusOutput, lines.join("\n"));
+      statusOutput.dataset.integrity = data.integrityOk ? "ok" : "warning";
+      await loadRecords();
+    } catch (error) {
+      showError(statusOutput, "Doğrulama başarısız: " + error.message);
+      statusOutput.dataset.integrity = "error";
+    } finally {
+      verifyButton.disabled = false;
+      verifyButton.textContent = "Arşiv bütünlüğünü doğrula";
+    }
+  });
+
+  async function loadRecords() {
+    const token = getToken();
+    if (!token) {
+      showError(recordsHost, "Kaynak dizinini açmak için ADMIN_TOKEN gir.");
+      return;
+    }
+    recordsHost.textContent = "Kaynak kayıtları yükleniyor…";
+    const params = new URLSearchParams({
+      limit: String(pageSize),
+      offset: String(offset)
+    });
+    const q = queryField.value.trim();
+    const source = sourceField.value;
+    if (q) params.set("q", q);
+    if (source) params.set("source", source);
+    try {
+      const response = await fetch(API_BASE + "/api/admin/archive-records?" + params.toString(), {
+        headers: { "Authorization": "Bearer " + token },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || data.message || data.error || ("HTTP " + response.status));
+      total = data.total;
+      recordsHost.innerHTML = "";
+      if (!data.records.length) {
+        recordsHost.textContent = "Bu aramayla eşleşen özel kaynak kaydı yok.";
+      } else {
+        for (const record of data.records) {
+          const item = document.createElement("article");
+          item.className = "archive-record";
+          const head = document.createElement("div");
+          head.className = "archive-record-head";
+          const id = document.createElement("span");
+          id.className = "record-number";
+          id.textContent = record.id;
+          const type = document.createElement("span");
+          type.className = "archive-type";
+          type.textContent = record.object_type === "tile-panel" ? "ÇİNİ PANO" :
+            record.object_type === "source-page-plate" ? "KAYNAK LEVHASI" : "KAYNAK FOTOĞRAFI";
+          head.append(id, type);
+          const title = document.createElement("h4");
+          title.textContent = record.title_tr || record.title_en || "Başlıksız kaynak";
+          const meta = document.createElement("p");
+          const sourceNames = (record.source_ids || "").split(",").filter(Boolean);
+          const pageRefs = (record.pdf_page_refs || "").replace(/\[/g, "").replace(/\]/g, "").replace(/,/g, " · ");
+          const printedRefs = (record.printed_page_refs || "").replace(/\[/g, "").replace(/\]/g, "").replace(/,/g, " · ");
+          meta.textContent = [
+            sourceNames.join(" · "),
+            record.photo_numbers ? "Fotoğraf " + record.photo_numbers : "",
+            pageRefs ? "PDF s. " + pageRefs : "",
+            printedRefs ? "Basılı s. " + printedRefs : "",
+            (record.asset_count || 0) + " özel görsel"
+          ].filter(Boolean).join("  |  ");
+          const note = document.createElement("small");
+          note.textContent = "Taslak · hak incelemesi bekliyor · kamuya açık değil";
+          item.append(head, title, meta, note);
+          recordsHost.append(item);
+        }
+      }
+      pageLabel.textContent = total ? (offset + 1) + "–" + Math.min(offset + data.records.length, total) + " / " + total : "0 kayıt";
+      prevButton.disabled = offset === 0;
+      nextButton.disabled = offset + pageSize >= total;
+    } catch (error) {
+      showError(recordsHost, "Kaynak dizini yüklenemedi: " + error.message);
+      pageLabel.textContent = "Yükleme hatası";
+      prevButton.disabled = true;
+      nextButton.disabled = true;
+    }
+  }
+
+  searchButton.addEventListener("click", () => {
+    offset = 0;
+    loadRecords();
+  });
+  queryField.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      offset = 0;
+      loadRecords();
+    }
+  });
+  sourceField.addEventListener("change", () => {
+    offset = 0;
+    loadRecords();
+  });
+  prevButton.addEventListener("click", () => {
+    offset = Math.max(0, offset - pageSize);
+    loadRecords();
+  });
+  nextButton.addEventListener("click", () => {
+    offset += pageSize;
+    loadRecords();
+  });
+})();
