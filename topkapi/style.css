@@ -94,3 +94,12 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;display:flex;justify
 .model-room-ramp{margin-top:8px}
 #cariye-plan-panel .model-room-list{grid-template-columns:1fr 1fr}
 @media(max-width:600px){#cariye-plan-panel .model-room-list{grid-template-columns:1fr}}
+
+/* Phase 07 · room-linked tile catalogue, kept separate until plan alignment is verified */
+.model-cariye-tile-register{border-color:#75664a;background:#2b302a}
+.tile-door-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+.tile-door-grid>div{display:flex;flex-direction:column;gap:3px;padding:7px;border:1px solid #4d5955;border-radius:6px;background:#26332f}
+.tile-door-grid strong{font-size:9px;line-height:1.3;color:#e8d4ad}
+.tile-door-grid span{font-size:9px;line-height:1.35;color:#c7ccc1}
+.model-cariye-tile-register small{display:block;margin-top:8px;color:#b8bdb2;font-size:9px;line-height:1.4}
+@media(max-width:600px){.tile-door-grid{grid-template-columns:1fr}}

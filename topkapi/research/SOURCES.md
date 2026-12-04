@@ -121,3 +121,25 @@ The first room-level view is derived from the labelled ground-floor plan in Uluk
 - The 52 tread markers on Kırk Merdiven reproduce the documented tread count only; rise, going and exact stair geometry are not specified in the cited pages.
 - The four-compartment bath, kitchen hearth, ablution taps and marble columns are illustrative representations of textual descriptions; precise internal positions or dimensions are not stated in the cited pages.
 - Later portico enclosure, 1665 fire repairs and the 18th-century coffee-house connection are recorded as historical changes; they are not all shown simultaneously in the 3D geometry.
+
+
+## Phase 07 — Kadın Efendiler tile catalogue (Torlaklı, 2019)
+
+Torlaklı’s thesis has a separate section titled “Kadın Efendiler Taşlığı ve Daireler” (PDF pp. 48–59; printed pp. 32–43). The text associates it with Murad III at the end of the 16th century and describes 17th-century tilework: floral compositions on a white ground with blue, dark blue and green; rosettes, flowers, leaves, rumî and hatayî motifs; and rumî decoration around the hearth. The author states that fallen tiles around the hearth were replaced with painted decoration using the same motifs (PDF p. 48; printed p. 32).
+
+### Door-group records as printed in the catalogue
+- Doors 1–2, record A (PDF p. 49; printed p. 33): 80 damaged square tiles.
+- Doors 1–2, record B (PDF p. 50; printed p. 34): 152 square tiles, 28 border tiles and 171 hexagonal tiles; damaged areas are marked.
+- Door 3 (PDF p. 51; printed p. 35): 22 hexagonal tiles and 16 border tiles.
+- Door 4 (PDF pp. 52–53; printed pp. 36–37): 467 hexagonal tiles and 50 border tiles; damaged areas are marked.
+- Door 5 (PDF p. 54; printed p. 38): 84 hexagonal tiles; damaged areas are marked.
+- Door 6 (PDF pp. 55–56; printed pp. 39–40): 379 square tiles and 36 border tiles; the plates mark damaged and missing areas.
+- Door 7 (PDF p. 57; printed p. 41): 224 square tiles and 87 border tiles; damaged areas are marked.
+- Door 8 (PDF p. 58; printed p. 42): 191 square tiles and 34 border tiles; damaged and missing areas are marked.
+- Door 9 (PDF p. 59; printed p. 43): 241 square tiles and 45 border tiles; damaged areas are marked.
+
+### Mapping caution
+The Torlaklı heading is preserved exactly as “Kadın Efendiler Taşlığı ve Daireler”. Tokmak uses “Cariyeler Taşlığı” and also notes “Kadınefendiler Taşlığı” as an alternative name; Uluköylü’s Cariye plan separately labels three numbered Kadınefendi apartments. The pages examined do not explicitly equate Torlaklı’s door-numbered diagram with those three individual apartments. Therefore:
+- the door-numbered tile records are stored under a separate catalogue entry;
+- the room-level Cariye model does not attach any numbered door panel to an individual Kadınefendi apartment;
+- counts are retained per catalogue plate and must not be summed into a courtyard total.
