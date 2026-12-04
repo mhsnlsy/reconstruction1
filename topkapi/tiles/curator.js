@@ -718,3 +718,327 @@ async function unpackStoredOriginalPdfZip(file) {
 
   verifyButton.addEventListener("click", verifyOriginalPdfs);
 })();
+
+
+// Private PDF page-text archive: R2 text snapshot + D1 FTS5 page index.
+async function unpackStoredSourceTextZip(file) {
+  const MAX_BYTES = 20 * 1024 * 1024;
+  if (!file || file.size <= 0 || file.size > MAX_BYTES) {
+    throw new Error("Metin indeksi ZIP dosyası 20 MB altında olmalı.");
+  }
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder("utf-8");
+  const entries = new Map();
+  let offset = 0;
+
+  while (offset + 30 <= view.byteLength) {
+    const signature = view.getUint32(offset, true);
+    if (signature === 0x02014b50 || signature === 0x06054b50) break;
+    if (signature !== 0x04034b50) throw new Error("Metin indeksi ZIP yapısı desteklenmiyor.");
+    const flags = view.getUint16(offset + 6, true);
+    const method = view.getUint16(offset + 8, true);
+    const compressedSize = view.getUint32(offset + 18, true);
+    const uncompressedSize = view.getUint32(offset + 22, true);
+    const nameLength = view.getUint16(offset + 26, true);
+    const extraLength = view.getUint16(offset + 28, true);
+    if ((flags & 0x08) !== 0 || method !== 0) throw new Error("ZIP_STORED biçimindeki paket gerekli.");
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > view.byteLength || compressedSize !== uncompressedSize) {
+      throw new Error("Metin indeksi ZIP girdisi eksik veya bozuk.");
+    }
+    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
+    if (!name.endsWith("/")) entries.set(name, { start: dataStart, end: dataEnd });
+    offset = dataEnd;
+  }
+
+  const manifestEntry = entries.get("manifest.json");
+  if (!manifestEntry) throw new Error("manifest.json bulunamadı.");
+  const manifestText = await new Blob([bytes.subarray(manifestEntry.start, manifestEntry.end)]).text();
+  const manifest = JSON.parse(manifestText);
+  if (manifest.archive_id !== "TOPKAPI-SOURCE-TEXT-INDEX-2026-12-04" ||
+      manifest.visibility !== "private" || manifest.total_documents !== 7 ||
+      !Array.isArray(manifest.documents) || manifest.documents.length !== 7) {
+    throw new Error("Bu ZIP, doğrulanmış Topkapı PDF metin indeksi değil.");
+  }
+  const expectedPages = Number(manifest.total_pages);
+  const actualPages = manifest.documents.reduce((sum, doc) => sum + Number(doc.pdf_pages || 0), 0);
+  if (!Number.isInteger(expectedPages) || expectedPages !== actualPages) {
+    throw new Error("Manifest sayfa toplamı tutarsız.");
+  }
+  return { manifest, entries, bytes };
+}
+
+async function sha256Hex(data) {
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest)).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+(() => {
+  const importButton = document.querySelector("#import-source-text");
+  const verifyButton = document.querySelector("#verify-source-text");
+  const searchButton = document.querySelector("#source-text-search");
+  if (!importButton || !verifyButton || !searchButton) return;
+
+  const fileInput = document.querySelector("#source-text-zip");
+  const tokenField = document.querySelector("#bulk-admin-token");
+  const importOutput = document.querySelector("#source-text-import-result");
+  const statusOutput = document.querySelector("#source-text-status-result");
+  const queryInput = document.querySelector("#source-text-query");
+  const sourceSelect = document.querySelector("#source-text-source");
+  const resultsHost = document.querySelector("#source-text-results");
+  const BATCH_SIZE = 25;
+
+  const token = () => tokenField.value.trim();
+  const show = (node, message) => {
+    node.hidden = false;
+    node.textContent = message;
+  };
+
+  importButton.addEventListener("click", async () => {
+    const curatorToken = token();
+    const file = fileInput.files?.[0];
+    if (!curatorToken || !file) {
+      show(importOutput, "Metin indeksi ZIP dosyasını seç ve mevcut ADMIN_TOKEN değerini gir.");
+      return;
+    }
+
+    importButton.disabled = true;
+    verifyButton.disabled = true;
+    searchButton.disabled = true;
+    importButton.textContent = "Metin indeksi aktarılıyor…";
+    show(importOutput, "ZIP ve kaynak hash'leri denetleniyor.");
+    let uploadedDocuments = 0;
+    let indexedPages = 0;
+
+    try {
+      const archive = await unpackStoredSourceTextZip(file);
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+
+      for (let docIndex = 0; docIndex < archive.manifest.documents.length; docIndex++) {
+        const doc = archive.manifest.documents[docIndex];
+        const entry = archive.entries.get(doc.text_file);
+        if (!entry) throw new Error(doc.source_id + ": metin dosyası ZIP içinde bulunamadı.");
+        const raw = archive.bytes.subarray(entry.start, entry.end);
+        if (raw.byteLength !== Number(doc.text_bytes)) {
+          throw new Error(doc.source_id + ": metin dosyası boyutu manifest ile eşleşmiyor.");
+        }
+        if (await sha256Hex(raw) !== doc.text_sha256) {
+          throw new Error(doc.source_id + ": metin dosyası SHA-256 doğrulaması başarısız.");
+        }
+
+        const rawBlob = new Blob([raw], { type: "application/x-ndjson" });
+        show(importOutput,
+          "Kaynak metni R2'ye kaydediliyor\nBelge " + (docIndex + 1) + " / 7 · " + doc.source_id +
+          "\nPDF sayfası: " + doc.pdf_pages +
+          "\nMetin katmanı: " + doc.text_available_pages + " sayfa · düşük metin: " + doc.low_text_pages);
+
+        const params = {
+          "X-Source-ID": doc.source_id,
+          "X-PDF-SHA256": doc.pdf_sha256,
+          "X-Text-SHA256": doc.text_sha256,
+          "X-Upload-Size": String(raw.byteLength),
+          "X-Page-Count": String(doc.pdf_pages),
+          "X-Text-Pages": String(doc.text_available_pages),
+          "X-Low-Text-Pages": String(doc.low_text_pages),
+          "X-Text-Chars": String(doc.total_text_chars)
+        };
+
+        let storeError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await fetch(API_BASE + "/api/admin/store-source-text", {
+              method: "POST",
+              headers: { ...params, "Authorization": "Bearer " + curatorToken, "Content-Type": "application/x-ndjson" },
+              body: rawBlob
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.ok) {
+              throw new Error(payload.detail || payload.message || payload.error || ("HTTP " + response.status));
+            }
+            storeError = null;
+            break;
+          } catch (error) {
+            storeError = error;
+          }
+        }
+        if (storeError) throw new Error(doc.source_id + " metni R2'ye yazılamadı: " + storeError.message);
+
+        const lines = decoder.decode(raw).split("\n").filter(Boolean);
+        const pages = lines.map((line) => JSON.parse(line));
+        if (pages.length !== Number(doc.pdf_pages)) {
+          throw new Error(doc.source_id + ": sayfa sayısı doğrulanamadı.");
+        }
+
+        const batchCount = Math.ceil(pages.length / BATCH_SIZE);
+        for (let batch = 0; batch < batchCount; batch++) {
+          const part = pages.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE);
+          const response = await fetch(API_BASE + "/api/admin/index-source-text", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + curatorToken,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ source_id: doc.source_id, pages: part })
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.ok) {
+            throw new Error(doc.source_id + " · sayfa grubu " + (batch + 1) + "/" + batchCount +
+              ": " + (payload.detail || payload.message || payload.error || ("HTTP " + response.status)));
+          }
+          indexedPages += Number(payload.receivedPages || 0);
+          show(importOutput,
+            "PDF METİN İNDEKSİ OLUŞTURULUYOR\n" +
+            "Belge: " + doc.source_id + " · " + (docIndex + 1) + " / 7\n" +
+            "Bu PDF: " + payload.indexedPages + " / " + payload.expectedPages + " sayfa\n" +
+            "Toplam indekslenen sayfa: " + indexedPages + " / " + archive.manifest.total_pages +
+            "\nMetin arşivi: private R2 · arama indeksi: D1 / FTS5");
+        }
+        uploadedDocuments++;
+      }
+
+      const response = await fetch(API_BASE + "/api/admin/save-source-text-manifest", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + curatorToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(archive.manifest)
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.detail || payload.message || payload.error || "Ana metin manifesti kaydedilemedi.");
+      }
+
+      show(importOutput, [
+        "PDF METİN İNDEKSİ AKTARILDI",
+        "Kaynak belge: " + uploadedDocuments + " / 7",
+        "Sayfa indeksi: " + indexedPages + " / " + archive.manifest.total_pages,
+        "Metin bulunan sayfa: " + archive.manifest.text_available_pages,
+        "Düşük metin / görsel inceleme bekleyen: " + archive.manifest.low_text_pages,
+        "Metin karakteri: " + Number(archive.manifest.total_text_chars).toLocaleString("tr-TR"),
+        "R2 metin yedeği: private",
+        "D1 sayfa arama: FTS5",
+        "Ana manifest: " + payload.key,
+        "OCR: çalıştırılmadı · düşük metinli sayfalar ayrıca incelenecek"
+      ].join("\n"));
+      importOutput.dataset.integrity = "ok";
+      await verifySourceText();
+    } catch (error) {
+      show(importOutput, "Metin indeksi aktarım hatası: " + error.message +
+        "\nAynı ZIP ile yeniden çalıştırabilirsin; sayfa grupları tekrar aktarılabilir.");
+      importOutput.dataset.integrity = "error";
+    } finally {
+      importButton.disabled = false;
+      verifyButton.disabled = false;
+      searchButton.disabled = false;
+      importButton.textContent = "Sayfa metin indeksini private R2 ve D1'e aktar";
+    }
+  });
+
+  async function verifySourceText() {
+    const curatorToken = token();
+    if (!curatorToken) {
+      show(statusOutput, "Önce ADMIN_TOKEN gir.");
+      return;
+    }
+    verifyButton.disabled = true;
+    verifyButton.textContent = "Doğrulanıyor…";
+    show(statusOutput, "D1 sayfa indeksleri ile R2 metin yedekleri karşılaştırılıyor.");
+    try {
+      const response = await fetch(API_BASE + "/api/admin/source-text-status", {
+        headers: { "Authorization": "Bearer " + curatorToken },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || data.error || ("HTTP " + response.status));
+      const lines = [
+        data.allVerified ? "PDF METİN İNDEKSİ DOĞRULANDI" : "METİN İNDEKSİ TAMAMLANMADI",
+        "Kaynak PDF: " + data.totalDocuments + " / 7",
+        "Sayfa indeksi: " + data.indexedPages + " / " + data.totalPages,
+        "Metin bulunan sayfa: " + data.textAvailablePages,
+        "Düşük metinli sayfa: " + data.lowTextPages + " · OCR/görsel inceleme kuyruğu",
+        "Toplam metin: " + Number(data.totalTextChars).toLocaleString("tr-TR") + " karakter",
+        "Ana manifest: " + (data.manifestMatches ? "eşleşiyor" : "eksik / eşleşmiyor")
+      ];
+      for (const doc of data.documents || []) {
+        lines.push((doc.indexed ? "✓ " : "✕ ") + doc.sourceId + " · " +
+          doc.indexedPages + " / " + doc.pages + " sayfa · düşük metin " + doc.lowTextPages);
+      }
+      show(statusOutput, lines.join("\n"));
+      statusOutput.dataset.integrity = data.allVerified ? "ok" : "warning";
+    } catch (error) {
+      show(statusOutput, "Metin indeksi doğrulanamadı: " + error.message);
+      statusOutput.dataset.integrity = "error";
+    } finally {
+      verifyButton.disabled = false;
+      verifyButton.textContent = "Metin indeksini doğrula";
+    }
+  }
+
+  verifyButton.addEventListener("click", verifySourceText);
+
+  async function searchSourceText() {
+    const curatorToken = token();
+    const q = queryInput.value.trim();
+    if (!curatorToken || !q) {
+      show(resultsHost, "Arama için ADMIN_TOKEN ve en az bir kelime gerekli.");
+      return;
+    }
+    searchButton.disabled = true;
+    searchButton.textContent = "Aranıyor…";
+    show(resultsHost, "Yedi kaynakta sayfa bazlı arama yapılıyor.");
+    try {
+      const params = new URLSearchParams({ q: q, limit: "16" });
+      if (sourceSelect.value) params.set("source", sourceSelect.value);
+      const response = await fetch(API_BASE + "/api/admin/source-text-search?" + params.toString(), {
+        headers: { "Authorization": "Bearer " + curatorToken },
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || data.error || ("HTTP " + response.status));
+      resultsHost.innerHTML = "";
+      if (!data.results.length) {
+        show(resultsHost, "Eşleşme bulunamadı. Farklı bir kelime veya daha kısa arama dene.");
+        return;
+      }
+      for (const result of data.results) {
+        const card = document.createElement("article");
+        card.className = "archive-record source-text-hit";
+        const header = document.createElement("div");
+        header.className = "archive-record-head";
+        const source = document.createElement("span");
+        source.className = "record-number";
+        source.textContent = result.source_id + " · " + result.year;
+        const page = document.createElement("span");
+        page.className = "archive-type";
+        page.textContent = "PDF s. " + result.pdf_page;
+        const title = document.createElement("h4");
+        title.textContent = result.source_title + " · " + result.author;
+        const excerpt = document.createElement("p");
+        excerpt.className = "source-text-excerpt";
+        excerpt.textContent = result.excerpt || "Metin eşleşti; alıntı üretilemedi.";
+        const note = document.createElement("small");
+        note.textContent = result.text_status === "low-text-review-needed"
+          ? "Düşük metinli sayfa · görsel doğrulama gerekli"
+          : "Metin katmanından alındı · sayfa atfı mevcut";
+        header.append(source, page);
+        card.append(header, title, excerpt, note);
+        resultsHost.append(card);
+      }
+    } catch (error) {
+      show(resultsHost, "Kaynak araması başarısız: " + error.message);
+    } finally {
+      searchButton.disabled = false;
+      searchButton.textContent = "Ara";
+    }
+  }
+
+  searchButton.addEventListener("click", searchSourceText);
+  queryInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") searchSourceText();
+  });
+})();
