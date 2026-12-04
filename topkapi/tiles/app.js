@@ -2,9 +2,9 @@ import { analyzeTileLocally } from "./local-ai.js?v=20261204-three-fields-1";
 
 const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
-const state = { language: "tr", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
+const state = { language: "en", records: [], rooms: [], roomGuides: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, activeRoomGuide: null, activeReference: null, referenceIndex: [], referenceSources: {}, localAiState: "idle", localDevice: null, analysisServiceReady: false, visualIndexReady: false, visualReferenceCount: 0 };
 
-const LANGUAGE_KEY = "topkapi-tiles-language-v2";
+const LANGUAGE_KEY = "topkapi-tiles-language-v3";
 
 function savedLanguage() {
   try {
@@ -1063,31 +1063,38 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   // Compatibility path: the older API returns source-linked candidates even
   // when /api/analyze is not yet deployed.
   if (!result) {
-    const documentedPanel = candidate?.objectType === "tile-panel";
-    const periodValue = documentedPanel && candidate.period?.label
+    // Worker API returns the database enum as "tile_panel" (snake_case).
+    // Accept both forms so a valid candidate is never silently discarded.
+    const objectType = String(candidate?.objectType || candidate?.object_type || "")
+      .toLowerCase()
+      .replace(/-/g, "_");
+    const documentedPanel = ["tile_panel", "panel", "tilepanel"].includes(objectType);
+    const periodLabel = textValue(candidate?.period?.label);
+    const periodIsSourceDated = candidate?.period?.status === "source-stated" && Boolean(periodLabel);
+    const periodValue = documentedPanel && periodLabel
       ? (isTr
-        ? "Katalogdaki en yakın pano: " + textValue(candidate.title) + " · " +
-          textValue(candidate.period.label) + " (eşleşme kesin teşhis değildir)"
-        : "Closest catalogue panel: " + textValue(candidate.title) + " · " +
-          textValue(candidate.period.label) + " (not a verified identification)")
+        ? (periodIsSourceDated ? periodLabel + " · katalog kaynağında tarihlendirilmiş" : "En yakın katalog eşleşmesi: " + periodLabel + " · kesin tarihlendirme değil")
+        : (periodIsSourceDated ? periodLabel + " · dated in the catalogue source" : "Closest catalogue match: " + periodLabel + " · not a confirmed date"))
       : (isTr ? "Kesin dönem belirlenemedi." : "The exact period could not be determined.");
     const motifValues = documentedPanel
-      ? (candidate.motifs || []).map(textValue).filter(Boolean).slice(0, 5)
+      ? (Array.isArray(candidate.motifs) ? candidate.motifs : []).map(textValue).filter(Boolean).slice(0, 5)
       : [];
-    const technique = documentedPanel ? textValue(candidate.technique) : "";
-    const materialValue = technique
+    const motifFallback = documentedPanel
+      ? (isTr ? "Bu pano için motif kaydı bulunmuyor." : "No motif details are recorded for this panel.")
+      : (isTr ? "Katalogda doğrulanmış bir görsel eşleşme bulunamadı." : "No verified visual match was found in the catalogue.");
+    const materialValue = documentedPanel
       ? (isTr
-        ? "Katalog kaydındaki teknik: " + technique + ". Hamur bileşimi belgelenmemiş."
-        : "Catalogue-recorded technique: " + technique + ". The body composition is not documented.")
+        ? "Sırlı seramik çini. Hamur bileşimi katalog kaydında belirtilmemiş."
+        : "Glazed ceramic tile. The ceramic body composition is not specified in the catalogue.")
       : (isTr
-        ? "Sırlı seramik çini. Hamur bileşimi fotoğraftan belirlenemez."
-        : "Glazed ceramic tile. The body composition cannot be determined from the photograph.");
+        ? "Fotoğraftan seramik hamurunun bileşimi belirlenemez."
+        : "The ceramic body composition cannot be determined from the photograph.");
 
     result = {
       period: { tr: periodValue, en: periodValue },
       motifs: {
-        tr: motifValues.length ? motifValues : ["Bu fotoğrafta belirgin motif henüz doğrulanamadı."],
-        en: motifValues.length ? motifValues : ["No distinct motif has been verified in this photograph."]
+        tr: motifValues.length ? motifValues : [motifFallback],
+        en: motifValues.length ? motifValues : [motifFallback]
       },
       material: { tr: materialValue, en: materialValue }
     };
@@ -1196,11 +1203,23 @@ async function identifyPhoto() {
     }
 
     renderMatchResults(localPayload, matchPayload, analysisPayload);
-    setText(
-      $("#upload-feedback"),
-      "Analysis complete. The photograph was not added to the reference archive.",
-      "Analiz tamamlandı. Fotoğraf referans arşivine eklenmedi."
-    );
+    const hasAIAnalysis = Boolean(analysisPayload?.ok);
+    const hasCatalogueCandidate = Boolean(matchPayload?.candidates?.length);
+    const feedbackEn = hasAIAnalysis
+      ? "Visual analysis complete. The photograph was not added to the reference archive."
+      : hasCatalogueCandidate
+        ? "Catalogue comparison complete. The closest documented match is shown; it is not a verified identification. The photograph was not archived."
+        : matchPayload?.ok
+          ? "No close catalogue match was found. The photograph was not archived."
+          : "Catalogue comparison is temporarily unavailable. Try another photograph. The photograph was not archived.";
+    const feedbackTr = hasAIAnalysis
+      ? "Görsel analiz tamamlandı. Fotoğraf referans arşivine eklenmedi."
+      : hasCatalogueCandidate
+        ? "Katalog karşılaştırması tamamlandı. En yakın kayıt gösteriliyor; bu kesin teşhis değildir. Fotoğraf arşivlenmedi."
+        : matchPayload?.ok
+          ? "Yakın bir katalog eşleşmesi bulunamadı. Fotoğraf arşivlenmedi."
+          : "Katalog karşılaştırması şu anda yapılamıyor. Başka bir fotoğraf deneyin. Fotoğraf arşivlenmedi.";
+    setText($("#upload-feedback"), feedbackEn, feedbackTr);
   } catch (error) {
     state.localAiState = "error";
     state.lastScan = null;
@@ -1257,7 +1276,7 @@ async function init() {
   $("#catalog-search").addEventListener("input", renderCatalog);
   $("#room-filter").addEventListener("change", renderCatalog);
   window.addEventListener("pagehide", stopCamera);
-  applyLanguage(savedLanguage() || "tr");
+  applyLanguage(savedLanguage() || "en");
   refreshVisualIndexStatus();
 
   // Restore the original visitor catalogue and room-guide data.
