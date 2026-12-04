@@ -1048,12 +1048,29 @@ function renderMatchResults(localPayload, matchPayload) {
     const localSection = document.createElement("section");
     localSection.className = "local-observation";
     const title = document.createElement("strong");
-    title.textContent = state.language === "tr" ? "FOTOĞRAFTAN İLK GÖRSEL OKUMA" : "FIRST VISUAL READING";
-    const category = document.createElement("h3");
-    category.textContent = textValue(localResults[0].title);
-    const description = document.createElement("p");
-    description.textContent = textValue(localResults[0].detail);
-    localSection.append(title, category, description);
+    title.textContent = state.language === "tr"
+      ? "GENEL GÖRSEL İPUÇLARI · TEKİL ÇİNİ TEŞHİSİ DEĞİL"
+      : "GENERAL VISUAL CUES · NOT A TILE IDENTIFICATION";
+    const note = document.createElement("p");
+    note.className = "match-description";
+    note.textContent = state.language === "tr"
+      ? "Model fotoğrafı yalnızca geniş görsel kategorilerle karşılaştırır. En üst sırayı kesin sonuç olarak yorumlamayın."
+      : "The model compares the photo with broad visual categories. The top-ranked cue is not a verified result.";
+    localSection.append(title, note);
+    localResults.slice(0, 3).forEach((item) => {
+      const row = document.createElement("p");
+      row.className = "local-cue";
+      const name = document.createElement("b");
+      name.textContent = textValue(item.title);
+      const detail = document.createElement("span");
+      detail.textContent = " · " + textValue(item.detail);
+      const score = document.createElement("small");
+      score.textContent = Number.isFinite(item.similarity)
+        ? " · " + (state.language === "tr" ? "benzerlik " : "similarity ") + item.similarity.toFixed(3)
+        : "";
+      row.append(name, detail, score);
+      localSection.append(row);
+    });
     host.append(localSection);
   }
 
@@ -1079,16 +1096,14 @@ function renderMatchResults(localPayload, matchPayload) {
     return;
   }
 
-  const roomPick = pickRoomGuide(matchPayload.candidates);
-  if (roomPick) renderRoomGuide(host, roomPick);
+  // Room-level predictions are withheld until matching thresholds are calibrated.
+  const roomPick = null;
 
   const heading = document.createElement("strong");
   heading.className = "match-results-heading";
-  heading.textContent = roomPick
-    ? (state.language === "tr" ? "ARŞİVDEKİ BENZER FOTOĞRAFLAR" : "SIMILAR PHOTOGRAPHS IN THE ARCHIVE")
-    : (state.language === "tr"
-      ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
-      : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE");
+  heading.textContent = state.language === "tr"
+    ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
+    : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE";
   host.append(heading);
 
   matchPayload.candidates.slice(0, 4).forEach((candidate, index) => {
@@ -1096,9 +1111,12 @@ function renderMatchResults(localPayload, matchPayload) {
     card.className = "match-candidate" + (index === 0 ? " match-primary" : "");
     const order = document.createElement("small");
     order.className = "match-order";
-    order.textContent = index === 0
+    order.textContent = (index === 0
       ? (state.language === "tr" ? "EN YAKIN GÖRSEL KAYIT" : "CLOSEST VISUAL RECORD")
-      : (state.language === "tr" ? "ALTERNATİF " + (index + 1) : "ALTERNATIVE " + (index + 1));
+      : (state.language === "tr" ? "ALTERNATİF " + (index + 1) : "ALTERNATIVE " + (index + 1))) +
+      (Number.isFinite(candidate.similarity) ? " · " +
+        (state.language === "tr" ? "kozinüs benzerliği " : "cosine similarity ") +
+        candidate.similarity.toFixed(3) : "");
 
     const recordType = document.createElement("small");
     recordType.className = "match-record-type";
@@ -1176,6 +1194,17 @@ function renderMatchResults(localPayload, matchPayload) {
 
     card.append(order, recordType, title);
     if (place.textContent) card.append(place);
+    const provenance = document.createElement("p");
+    provenance.className = "match-description match-provenance";
+    const provenanceParts = [
+      candidate.source?.id,
+      candidate.source?.title,
+      candidate.source?.pdfPage ? (state.language === "tr" ? "PDF s. " : "PDF p. ") + candidate.source.pdfPage : "",
+      candidate.source?.printedPage ? (state.language === "tr" ? "Basılı s. " : "Printed p. ") + candidate.source.printedPage : "",
+      candidate.assetId
+    ].filter(Boolean);
+    provenance.textContent = provenanceParts.join(" · ");
+    if (provenanceParts.length) card.append(provenance);
     if (facts.childElementCount) card.append(facts);
     card.append(note);
     host.append(card);
@@ -1184,8 +1213,8 @@ function renderMatchResults(localPayload, matchPayload) {
   const caution = document.createElement("p");
   caution.className = "match-note";
   caution.textContent = state.language === "tr"
-    ? "Bunlar görsel benzerliğe göre sıralanmış aday kayıtlardır; kesin eser teşhisi veya güven yüzdesi değildir. Yakın plan ayrıntı fotoğrafı daha doğru eşleşme sağlayabilir."
-    : "These are candidate records ranked by visual similarity, not verified identifications or confidence percentages. A close-up detail photograph may improve matching.";
+    ? "Kozinüs benzerliği fotoğrafın arşiv vektörlerine göre sırasını gösterir; doğruluk veya güven yüzdesi değildir. Eşikler gerçek test fotoğraflarıyla henüz kalibre edilmediği için sistem mekânı ya da eseri kesin olarak tahmin etmez."
+    : "Cosine similarity ranks the photo against archive vectors; it is not accuracy or confidence. Thresholds are not yet calibrated on real test photos, so the system does not claim a verified object or room.";
   host.append(caution);
 }
 
