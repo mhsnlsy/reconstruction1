@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#182329">
 <title>Tile Scanner · Topkapı Palace Digital Heritage Atlas</title>
 <link rel="stylesheet" href="./style.css?v=20261204-bilingual-1">
+<link rel="stylesheet" href="./reference-catalogue.css?v=20261204-1">
 </head>
 <body>
 <header class="site-head">
@@ -89,12 +90,43 @@
     <div class="catalog-grid catalogue-list" id="room-guide-grid"></div>
   </section>
 
+
+  <section class="public-reference-section" id="public-reference-index">
+    <div class="section-head public-reference-heading">
+      <div>
+        <span class="overline" data-en="04 · REFERENCE ARCHIVE" data-tr="04 · GÖRSEL REFERANS ARŞİVİ">04 · REFERENCE ARCHIVE</span>
+        <h2 data-en="Browse all visual references" data-tr="Tüm görsel referansları inceleyin">Browse all visual references</h2>
+        <p data-en="A public index of the research references behind the scanner. Each entry shows its source, page and any documented room link. A reference photograph is not automatically a verified tile identification." data-tr="Tarayıcının dayandığı araştırma referanslarının herkese açık dizini. Her kayıtta kaynak, sayfa ve varsa belgelenmiş mekân bağlantısı gösterilir. Bir kaynak fotoğrafı, kendiliğinden doğrulanmış çini teşhisi değildir.">A public index of the research references behind the scanner. Each entry shows its source, page and any documented room link. A reference photograph is not automatically a verified tile identification.</p>
+      </div>
+      <div class="public-reference-count" id="public-reference-count" aria-live="polite">Loading references…</div>
+    </div>
+    <div class="public-reference-tools">
+      <input id="public-reference-search" type="search" placeholder="Search reference, source, room or page…" aria-label="Search visual references" data-placeholder-en="Search reference, source, room or page…" data-placeholder-tr="Referans, kaynak, mekân veya sayfa ara…" data-aria-en="Search visual references" data-aria-tr="Görsel referanslarda ara">
+      <select id="public-reference-source" aria-label="Filter by source" data-aria-en="Filter by source" data-aria-tr="Kaynağa göre filtrele"><option value="">All sources</option></select>
+      <select id="public-reference-room" aria-label="Filter by room" data-aria-en="Filter by room" data-aria-tr="Mekâna göre filtrele"><option value="">All documented rooms</option></select>
+      <select id="public-reference-type" aria-label="Filter by record type" data-aria-en="Filter by record type" data-aria-tr="Kayıt türüne göre filtrele">
+        <option value="all" data-en="All reference types" data-tr="Tüm referans türleri">All reference types</option>
+        <option value="linked" data-en="Linked to a catalogue record" data-tr="Katalog kaydına bağlı">Linked to a catalogue record</option>
+        <option value="unlinked" data-en="Research reference, not individually catalogued" data-tr="Henüz tekil olarak kataloglanmamış">Research reference, not individually catalogued</option>
+      </select>
+    </div>
+    <div class="public-reference-summary" id="public-reference-summary" aria-live="polite">The reference index is loading.</div>
+    <div class="public-reference-grid" id="public-reference-grid"></div>
+    <div class="public-reference-pagination">
+      <button class="secondary" id="public-reference-prev" type="button" disabled data-en="Previous" data-tr="Önceki">Previous</button>
+      <span id="public-reference-page">—</span>
+      <button class="secondary" id="public-reference-next" type="button" disabled data-en="Next" data-tr="Sonraki">Next</button>
+    </div>
+    <p class="public-reference-rights" data-en="Source photographs remain in the private research archive while publication permissions are being reviewed. The small motifs shown on entries without publication clearance are original illustrative placeholders, not reproductions of the source photographs." data-tr="Kaynak fotoğraflarının yayın izinleri incelenirken asıl görseller özel araştırma arşivinde tutulur. Yayın izni bulunmayan kayıtlardaki küçük motifler özgün temsili çizimlerdir; kaynak fotoğrafların kopyası değildir.">Source photographs remain in the private research archive while publication permissions are being reviewed. The small motifs shown on entries without publication clearance are original illustrative placeholders, not reproductions of the source photographs.</p>
+  </section>
+
   <section class="method">
     <div><span class="overline" data-en="EVIDENCE FIRST" data-tr="ÖNCE KANIT">EVIDENCE FIRST</span><h2 data-en="No invented dates. No guessed workshops." data-tr="Uydurma tarih yok. Tahmini atölye kesin bilgi gibi sunulmayacak.">No invented dates. No guessed workshops.</h2></div>
     <p data-en="The catalogue separates the date of manufacture, the date of installation and later restoration. A workshop or production city is shown as confirmed only when the sources establish it. Uncertain attributions remain visibly uncertain." data-tr="Katalog üretim, yerleştirme ve sonraki onarım tarihlerini birbirinden ayırır. Atölye veya üretim şehri yalnızca kaynaklar kanıtladığında kesin bilgi olarak gösterilir. Belirsiz atıflar belirsiz olarak kalır.">The catalogue separates the date of manufacture, the date of installation and later restoration. A workshop or production city is shown as confirmed only when the sources establish it. Uncertain attributions remain visibly uncertain.</p>
   </section>
 </main>
 <footer><span data-en="TOPKAPI PALACE · TILE SCANNER" data-tr="TOPKAPI SARAYI · ÇİNİ TARAYICI">TOPKAPI PALACE · TILE SCANNER</span><span data-en="Research pilot · v0.3" data-tr="Araştırma pilotu · v0.3">Research pilot · v0.3</span> <a href="./curator.html" data-en="Curator tools" data-tr="Küratör araçları">Curator tools</a></footer>
+<script type="module" src="./reference-catalogue.js?v=20261204-1"></script>
 <script type="module" src="./app.js?v=20261204-bilingual-1"></script>
 </body>
 </html>
