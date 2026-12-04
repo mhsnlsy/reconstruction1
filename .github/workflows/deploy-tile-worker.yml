@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "topkapi/tiles/worker/**"
+      - "topkapi/tiles/app.js"
       - ".github/workflows/deploy-tile-worker.yml"
   workflow_dispatch:
 
