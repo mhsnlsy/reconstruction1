@@ -646,6 +646,229 @@ async function handleArchiveRecords(request, env) {
   }
 }
 
+
+const ORIGINAL_PDF_MAX_BYTES = 99_000_000;
+
+async function ensureSourceDocumentTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS source_documents (" +
+    "source_id TEXT PRIMARY KEY REFERENCES sources(id), " +
+    "r2_key TEXT NOT NULL UNIQUE, " +
+    "original_filename TEXT NOT NULL, " +
+    "stored_filename TEXT NOT NULL, " +
+    "size_bytes INTEGER NOT NULL, " +
+    "sha256 TEXT, " +
+    "rights_status TEXT NOT NULL DEFAULT 'review-required', " +
+    "visibility TEXT NOT NULL DEFAULT 'private', " +
+    "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+    "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+  ).run();
+}
+
+async function handleOriginalPdfUpload(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing", message: "D1 and private R2 bindings are required." }, 503, env);
+  }
+
+  try {
+    const url = new URL(request.url);
+    const sourceId = (url.searchParams.get("source_id") || "").trim();
+    const filename = (url.searchParams.get("filename") || "").trim();
+    const originalFilename = (url.searchParams.get("original_filename") || "").trim();
+    const author = (url.searchParams.get("author") || "").trim();
+    const title = (url.searchParams.get("title") || "").trim();
+    const year = Number(url.searchParams.get("year"));
+    const documentType = (url.searchParams.get("document_type") || "").trim();
+    const institution = (url.searchParams.get("institution") || "").trim() || null;
+    const sizeBytes = Number(request.headers.get("X-Upload-Size") || request.headers.get("Content-Length"));
+    const sha256 = (request.headers.get("X-Content-SHA256") || "").trim().toLowerCase();
+
+    if (!/^[A-Z]{3}-\\d{4}$/.test(sourceId) ||
+        !/^[A-Z]{3}-\\d{4}-original\\.pdf$/.test(filename) ||
+        !originalFilename.toLowerCase().endsWith(".pdf") ||
+        !author || author.length > 240 ||
+        !title || title.length > 500 ||
+        !Number.isInteger(year) || year < 1800 || year > 2100 ||
+        !["doctoral_thesis", "masters_thesis", "book"].includes(documentType)) {
+      return json(request, { ok: false, error: "invalid_source_metadata", message: "The source PDF metadata is incomplete or invalid." }, 400, env);
+    }
+    if (request.headers.get("Content-Type") !== "application/pdf") {
+      return json(request, { ok: false, error: "invalid_content_type", message: "Upload the original PDF as application/pdf." }, 415, env);
+    }
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > ORIGINAL_PDF_MAX_BYTES || !request.body) {
+      return json(request, { ok: false, error: "invalid_pdf_size", message: "Each PDF must be non-empty and smaller than 99 MB." }, 413, env);
+    }
+    if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) {
+      return json(request, { ok: false, error: "invalid_sha256", message: "The supplied SHA-256 metadata is invalid." }, 400, env);
+    }
+
+    await ensureSourceDocumentTable(env);
+    await env.DB.prepare(
+      "INSERT INTO sources (id, author, title, year, document_type, institution, access_level, rights_status) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 'private', 'review-required') " +
+      "ON CONFLICT(id) DO UPDATE SET author=excluded.author, title=excluded.title, year=excluded.year, " +
+      "document_type=excluded.document_type, institution=excluded.institution, access_level='private', rights_status='review-required'"
+    ).bind(sourceId, author, title, year, documentType, institution).run();
+
+    const r2Key = "original-pdfs/" + sourceId + "/" + filename;
+    const stored = await env.PRIVATE_LIBRARY.put(r2Key, request.body, {
+      httpMetadata: {
+        contentType: "application/pdf",
+        contentDisposition: "attachment; filename=\"" + filename + "\""
+      },
+      customMetadata: {
+        sourceId: sourceId,
+        originalFilename: originalFilename.slice(0, 500),
+        sha256: sha256,
+        visibility: "private",
+        rightsStatus: "review-required"
+      }
+    });
+
+    if (!stored || Number(stored.size) !== sizeBytes) {
+      throw new Error("R2 object size does not match the uploaded PDF size.");
+    }
+
+    await env.DB.prepare(
+      "INSERT INTO source_documents (source_id, r2_key, original_filename, stored_filename, size_bytes, sha256, rights_status, visibility) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 'review-required', 'private') " +
+      "ON CONFLICT(source_id) DO UPDATE SET r2_key=excluded.r2_key, original_filename=excluded.original_filename, " +
+      "stored_filename=excluded.stored_filename, size_bytes=excluded.size_bytes, sha256=excluded.sha256, " +
+      "rights_status='review-required', visibility='private', updated_at=CURRENT_TIMESTAMP"
+    ).bind(sourceId, r2Key, originalFilename, filename, sizeBytes, sha256 || null).run();
+
+    return json(request, {
+      ok: true,
+      stored: true,
+      sourceId: sourceId,
+      r2Key: r2Key,
+      bytes: sizeBytes,
+      visibility: "private",
+      rightsStatus: "review-required"
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "original_pdf_upload_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleSaveOriginalPdfManifest(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized", message: "A valid curator token is required." }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+
+  try {
+    const manifestText = await request.text();
+    if (!manifestText || new TextEncoder().encode(manifestText).byteLength > 2 * 1024 * 1024) {
+      return json(request, { ok: false, error: "invalid_manifest_size" }, 413, env);
+    }
+    const manifest = JSON.parse(manifestText);
+    if (manifest.visibility !== "private" ||
+        manifest.archive_id !== "TOPKAPI-ORIGINAL-PDFS-2026-12-04" ||
+        manifest.total_documents !== 7 ||
+        !Array.isArray(manifest.documents) || manifest.documents.length !== 7) {
+      return json(request, { ok: false, error: "invalid_manifest", message: "Expected the complete seven-document private source PDF archive." }, 400, env);
+    }
+    const ids = new Set(manifest.documents.map((doc) => doc.source_id));
+    if (ids.size !== 7 || manifest.documents.some((doc) => doc.visibility !== "private" || !doc.r2_key || !doc.sha256)) {
+      return json(request, { ok: false, error: "invalid_document_manifest" }, 400, env);
+    }
+
+    await ensureSourceDocumentTable(env);
+    for (const doc of manifest.documents) {
+      const row = await env.DB.prepare(
+        "SELECT r2_key, size_bytes, sha256, visibility FROM source_documents WHERE source_id = ?"
+      ).bind(doc.source_id).first();
+      if (!row || row.r2_key !== doc.r2_key || Number(row.size_bytes) !== Number(doc.size_bytes) ||
+          row.sha256 !== doc.sha256 || row.visibility !== "private") {
+        return json(request, { ok: false, error: "document_not_registered", sourceId: doc.source_id }, 409, env);
+      }
+      const object = await env.PRIVATE_LIBRARY.head(doc.r2_key);
+      if (!object || Number(object.size) !== Number(doc.size_bytes)) {
+        return json(request, { ok: false, error: "document_object_not_verified", sourceId: doc.source_id }, 409, env);
+      }
+    }
+
+    const key = "manifests/topkapi-original-source-pdf-archive-2026-12-04.json";
+    await env.PRIVATE_LIBRARY.put(key, manifestText, {
+      httpMetadata: { contentType: "application/json" }
+    });
+    return json(request, { ok: true, key: key, documents: 7, bytes: manifest.total_bytes }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "original_pdf_manifest_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handleOriginalPdfStatus(request, env) {
+  const token = request.headers.get("Authorization") || "";
+  if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
+    return json(request, { ok: false, error: "unauthorized" }, 401, env);
+  }
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+  try {
+    await ensureSourceDocumentTable(env);
+    const [rows, manifestObject] = await Promise.all([
+      env.DB.prepare(
+        "SELECT d.source_id, s.author, s.title, s.year, s.document_type, d.r2_key, d.original_filename, " +
+        "d.stored_filename, d.size_bytes, d.sha256, d.visibility, d.rights_status " +
+        "FROM source_documents d JOIN sources s ON s.id = d.source_id ORDER BY s.year, d.source_id"
+      ).all(),
+      env.PRIVATE_LIBRARY.get("manifests/topkapi-original-source-pdf-archive-2026-12-04.json")
+    ]);
+    const documents = [];
+    let totalBytes = 0;
+    for (const row of (rows.results || [])) {
+      const object = await env.PRIVATE_LIBRARY.head(row.r2_key);
+      const exists = Boolean(object);
+      const sizeMatches = Boolean(object && Number(object.size) === Number(row.size_bytes));
+      totalBytes += Number(row.size_bytes || 0);
+      documents.push({
+        sourceId: row.source_id,
+        author: row.author,
+        title: row.title,
+        year: row.year,
+        r2Key: row.r2_key,
+        originalFilename: row.original_filename,
+        bytes: Number(row.size_bytes || 0),
+        private: row.visibility === "private",
+        rightsStatus: row.rights_status,
+        r2Present: exists,
+        sizeMatches: sizeMatches
+      });
+    }
+    let manifest = null;
+    if (manifestObject) {
+      try { manifest = JSON.parse(await manifestObject.text()); } catch (error) { manifest = null; }
+    }
+    const manifestMatches = Boolean(manifest && manifest.total_documents === documents.length &&
+      manifest.documents.length === documents.length);
+    const allVerified = documents.length === 7 &&
+      documents.every((doc) => doc.r2Present && doc.sizeMatches && doc.private && doc.rightsStatus === "review-required") &&
+      manifestMatches;
+    return json(request, {
+      ok: true,
+      allVerified: allVerified,
+      totalDocuments: documents.length,
+      totalBytes: totalBytes,
+      manifestPresent: Boolean(manifest),
+      manifestMatches: manifestMatches,
+      documents: documents,
+      note: "Original PDFs are stored as private R2 objects. Rights status remains review-required."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "original_pdf_status_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 async function handleCreateVectorIndex(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
@@ -722,7 +945,7 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": allowed,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Cloudflare-Account-ID",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Cloudflare-Account-ID, X-Upload-Size, X-Content-SHA256",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin"
         }
@@ -780,6 +1003,18 @@ export default {
 
     if (url.pathname === "/api/admin/archive-records" && request.method === "GET") {
       return handleArchiveRecords(request, env);
+    }
+
+    if (url.pathname === "/api/admin/upload-original-pdf" && request.method === "POST") {
+      return handleOriginalPdfUpload(request, env);
+    }
+
+    if (url.pathname === "/api/admin/save-original-pdf-manifest" && request.method === "POST") {
+      return handleSaveOriginalPdfManifest(request, env);
+    }
+
+    if (url.pathname === "/api/admin/original-pdf-status" && request.method === "GET") {
+      return handleOriginalPdfStatus(request, env);
     }
 
     if (url.pathname === "/api/admin/create-index" && request.method === "POST") {
