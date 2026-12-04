@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#182329">
 <title>Tile Scanner · Topkapı Palace Digital Heritage Atlas</title>
-<link rel="stylesheet" href="./style.css?v=20261204-visual-motif-reading-3">
+<link rel="stylesheet" href="./style.css?v=20261204-pro-ui-1">
 </head>
 <body>
 <header class="site-head">
@@ -28,7 +28,12 @@
   <div class="status-line"><i></i><span id="service-status" data-en="Checking catalogue services…" data-tr="Katalog servisleri kontrol ediliyor…">Checking catalogue services…</span></div>
 </header>
 <main>
-  <section class="scanner-layout">
+  <section class="scanner-layout" id="scanner" data-phase="capture">
+    <ol class="stepper" aria-label="Scan progress" data-aria-en="Scan progress" data-aria-tr="Tarama ilerlemesi">
+      <li data-step="capture"><b>1</b><span data-en="Capture" data-tr="Görüntü">Capture</span></li>
+      <li data-step="analyse"><b>2</b><span data-en="Analyse" data-tr="Analiz">Analyse</span></li>
+      <li data-step="result"><b>3</b><span data-en="Reading" data-tr="Sonuç">Reading</span></li>
+    </ol>
     <div class="camera-card">
       <div class="section-head">
         <div><span class="overline" data-en="01 · CAPTURE" data-tr="01 · GÖRÜNTÜ AL">01 · CAPTURE</span><h2 data-en="Scan a tile" data-tr="Çiniyi tarayın">Scan a tile</h2></div>
@@ -37,6 +42,7 @@
       <div class="viewfinder" id="viewfinder">
         <video id="camera" autoplay playsinline muted hidden></video>
         <img id="preview" alt="Selected tile photograph" data-alt-en="Selected tile photograph" data-alt-tr="Seçilen çini fotoğrafı" hidden>
+        <div class="scan-sweep" aria-hidden="true"></div>
         <div class="aim" id="aim">
           <div class="aim-frame"><span></span><span></span><span></span><span></span></div>
           <div class="aim-copy" data-en="Frame the tile straight-on; include its full pattern" data-tr="Çiniyi mümkün olduğunca dik açıdan ve deseniyle birlikte çerçeveleyin">Frame the tile straight-on; include its full pattern</div>
@@ -97,6 +103,6 @@
   </section>
 </main>
 <footer><span data-en="TOPKAPI PALACE · TILE SCANNER" data-tr="TOPKAPI SARAYI · ÇİNİ TARAYICI">TOPKAPI PALACE · TILE SCANNER</span><span data-en="Research pilot · v0.3" data-tr="Araştırma pilotu · v0.3">Research pilot · v0.3</span> <a href="./curator.html" data-en="Curator tools" data-tr="Küratör araçları">Curator tools</a></footer>
-<script type="module" src="./app.js?v=20261204-visual-motif-reading-3"></script>
+<script type="module" src="./app.js?v=20261204-pro-ui-1"></script>
 </body>
 </html>

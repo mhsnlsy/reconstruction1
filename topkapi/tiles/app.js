@@ -790,6 +790,7 @@ function setPhotoPreview(src, label, dataUrl) {
   setText($("#camera-state"), label.en, label.tr);
   setText($("#upload-feedback"), "The photograph is sent securely for visual analysis and is not added to the reference archive.", "Fotoğraf güvenli görsel analiz için gönderilir ve referans arşivine eklenmez.");
   $("#match-results").hidden = true;
+  setScanPhase("capture");
   $("#identify-photo").disabled = !state.currentPhotoData || state.localAiState === "loading";
   renderApiStatus();
   stopCamera();
@@ -1044,6 +1045,72 @@ function renderRoomGuide(host, pick) {
   host.append(section);
 }
 
+// ---- Scan phases, progress and result chrome ----
+const SCAN_STEPS = [
+  { en: "Reading the photograph on your device", tr: "Fotoğraf cihazınızda okunuyor" },
+  { en: "Comparing with the reference archive", tr: "Referans arşiviyle karşılaştırılıyor" },
+  { en: "Preparing the tile reading", tr: "Çini okuması hazırlanıyor" }
+];
+
+function setScanPhase(phase) {
+  const layout = $("#scanner");
+  if (layout) layout.dataset.phase = phase;
+  const viewfinder = $("#viewfinder");
+  if (viewfinder) viewfinder.classList.toggle("is-scanning", phase === "analyse");
+}
+
+function startScanProgress() {
+  const host = $("#match-results");
+  clearBilingualText(host);
+  host.innerHTML = "";
+  host.hidden = false;
+  host.classList.add("is-working");
+  const title = document.createElement("div");
+  title.className = "progress-title";
+  setText(title, "Analysing your photograph", "Fotoğrafınız analiz ediliyor");
+  const list = document.createElement("ol");
+  list.className = "progress-list";
+  SCAN_STEPS.forEach((step, index) => {
+    const item = document.createElement("li");
+    item.dataset.index = String(index);
+    const dot = document.createElement("i");
+    const label = document.createElement("span");
+    setText(label, step.en, step.tr);
+    item.append(dot, label);
+    list.append(item);
+  });
+  const hint = document.createElement("p");
+  hint.className = "progress-hint";
+  setText(hint,
+    "The first scan downloads a small on-device model, which can take a moment. After that it is much faster. Your photograph is not stored.",
+    "İlk taramada cihaza küçük bir model indirilir; bu biraz sürebilir. Sonraki taramalar çok daha hızlıdır. Fotoğrafınız saklanmaz.");
+  host.append(title, list, hint);
+  advanceScanStage(0);
+}
+
+function advanceScanStage(active) {
+  document.querySelectorAll("#match-results .progress-list li").forEach((item) => {
+    const index = Number(item.dataset.index);
+    item.className = index < active ? "done" : index === active ? "active" : "";
+  });
+}
+
+function resetScan() {
+  state.currentPhotoData = null;
+  state.lastScan = null;
+  const preview = $("#preview");
+  preview.removeAttribute("src");
+  preview.hidden = true;
+  $("#aim").hidden = false;
+  $("#match-results").hidden = true;
+  $("#match-results").classList.remove("is-working");
+  $("#identify-photo").disabled = true;
+  setText($("#camera-state"), "Camera not started", "Kamera başlatılmadı");
+  setText($("#upload-feedback"), "Open the camera or choose a photo. Frame one tile panel or a clear detail.", "Kamerayı açın veya fotoğraf seçin. Tek bir çini panoyu ya da belirgin bir ayrıntıyı çerçeveleyin.");
+  setScanPhase("capture");
+  $("#scanner").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function renderMatchResults(localPayload, matchPayload, analysisPayload) {
   const host = $("#match-results");
   state.lastScan = { localPayload, matchPayload, analysisPayload };
@@ -1135,6 +1202,29 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
     { label: isTr ? "MATERYAL" : "MATERIAL", value: material }
   ];
 
+  host.classList.remove("is-working");
+  setScanPhase("result");
+  const head = document.createElement("div");
+  head.className = "result-head";
+  const badge = document.createElement("span");
+  badge.className = "result-badge";
+  const closestTitle = documentedPanel && candidate ? textValue(candidate.title) : "";
+  badge.textContent = analysisPayload?.ok
+    ? (isTr ? "GÖRSEL ANALİZ" : "VISUAL ANALYSIS")
+    : closestTitle
+      ? (isTr ? "EN YAKIN KATALOG KAYDI" : "CLOSEST CATALOGUE RECORD")
+      : (isTr ? "CİHAZ ÜZERİNDE GÖRSEL OKUMA" : "ON-DEVICE VISUAL READING");
+  const heading = document.createElement("h3");
+  heading.textContent = isTr ? "Çini okuması" : "Tile reading";
+  head.append(badge, heading);
+  if (closestTitle) {
+    const closest = document.createElement("p");
+    closest.className = "result-closest";
+    closest.textContent = (isTr ? "En yakın kayıt: " : "Closest record: ") + closestTitle;
+    head.append(closest);
+  }
+  host.append(head);
+
   const reading = document.createElement("div");
   reading.className = "tile-reading";
   fields.forEach((field) => {
@@ -1166,6 +1256,20 @@ function renderMatchResults(localPayload, matchPayload, analysisPayload) {
       : "Visual classification: " + localTileClass.join(" · ") + " · these labels are not a verified object identification.";
     host.append(note);
   }
+
+  const foot = document.createElement("div");
+  foot.className = "result-foot";
+  const disclaimer = document.createElement("p");
+  disclaimer.textContent = isTr
+    ? "Bu okuma bir tanımlama yardımıdır; doğrulanmış bir atıf değildir. Fotoğrafınız arşive eklenmedi."
+    : "This reading is an aid to identification, not a verified attribution. Your photograph was not added to the archive.";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "secondary";
+  again.textContent = isTr ? "Yeni çini tara" : "Scan another tile";
+  again.addEventListener("click", resetScan);
+  foot.append(disclaimer, again);
+  host.append(foot);
 }
 
 async function identifyPhoto() {
@@ -1174,12 +1278,9 @@ async function identifyPhoto() {
   button.disabled = true;
   setText(button, "Analysing tile…", "Çini analiz ediliyor…");
   state.lastScan = null;
-  $("#match-results").hidden = false;
-  setText(
-    $("#match-results"),
-    "The photograph is being analysed securely. It is not added to the reference archive.",
-    "Fotoğraf güvenli analiz servisinde inceleniyor. Referans arşivine eklenmiyor."
-  );
+  setScanPhase("analyse");
+  startScanProgress();
+  $("#scanner").scrollIntoView({ behavior: "smooth", block: "start" });
   state.localAiState = "loading";
   renderApiStatus();
 
@@ -1187,6 +1288,7 @@ async function identifyPhoto() {
     const localPayload = await analyzeTileLocally(state.currentPhotoData);
     state.localAiState = "ready";
     state.localDevice = localPayload.device;
+    advanceScanStage(1);
 
     let matchPayload = null;
     try {
@@ -1205,6 +1307,7 @@ async function identifyPhoto() {
       matchPayload = { ok: false, error: "match_request_failed", detail: error.message };
     }
 
+    advanceScanStage(2);
     let analysisPayload = null;
     try {
       const candidateRecordIds = (matchPayload?.candidates || [])
@@ -1248,6 +1351,8 @@ async function identifyPhoto() {
   } catch (error) {
     state.localAiState = "error";
     state.lastScan = null;
+    setScanPhase("capture");
+    $("#match-results").classList.remove("is-working");
     setText(
       $("#match-results"),
       "Tile analysis failed: " + error.message,
