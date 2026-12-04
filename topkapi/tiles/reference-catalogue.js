@@ -1,13 +1,9 @@
-const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const PAGE_SIZE = 24;
 const $ = (selector) => document.querySelector(selector);
-const state = { language: document.documentElement.lang === "tr" ? "tr" : "en", all: [], filtered: [], page: 0 };
-
 const ui = {
   count: $("#public-reference-count"),
   query: $("#public-reference-search"),
   source: $("#public-reference-source"),
-  room: $("#public-reference-room"),
   type: $("#public-reference-type"),
   summary: $("#public-reference-summary"),
   grid: $("#public-reference-grid"),
@@ -15,52 +11,59 @@ const ui = {
   prev: $("#public-reference-prev"),
   next: $("#public-reference-next")
 };
+const state = { language: document.documentElement.lang === "tr" ? "tr" : "en", all: [], filtered: [], page: 0, sources: {} };
 
 function t(en, tr) {
   return state.language === "tr" ? tr : en;
 }
-function valueFor(record, enKey, trKey) {
-  return state.language === "tr" ? (record[trKey] || record[enKey] || "") : (record[enKey] || record[trKey] || "");
+function sourceFor(code) {
+  return state.sources[code] || null;
 }
-function setStatus(text) {
-  ui.summary.textContent = text;
+function referenceType(row) {
+  return row[4] === "panel" ? "panel" : "source";
 }
-function assetTitle(asset) {
-  const title = valueFor(asset, "title_en", "title_tr");
-  if (title) return title;
-  return t("Reference photograph", "Kaynak fotoğrafı") + " · " + asset.asset_id;
+function labelFor(row) {
+  return referenceType(row) === "panel"
+    ? t("DOCUMENTED TILE PANEL", "BELGELENMİŞ ÇİNİ PANOSU")
+    : t("SOURCE PHOTOGRAPH · RESEARCH REFERENCE", "KAYNAK FOTOĞRAFI · ARAŞTIRMA REFERANSI");
 }
-function assetKind(asset) {
-  if (asset.record_id && asset.object_type === "tile-panel") {
-    return t("Linked tile-panel reference", "Çini pano kaydına bağlı referans");
-  }
-  return t("Research image · not individually catalogued", "Araştırma görseli · tekil eser olarak kataloglanmadı");
+function titleFor(row) {
+  return row[3] || t("Untitled reference", "Başlıksız referans");
 }
-function pageText(asset) {
-  const items = [];
-  if (asset.source_pdf_page) items.push(t("PDF p. ", "PDF s. ") + asset.source_pdf_page);
-  if (asset.source_printed_page) items.push(t("printed p. ", "basılı s. ") + asset.source_printed_page);
-  return items.join(" · ") || t("Page not recorded", "Sayfa bilgisi kaydedilmemiş");
+function shortCode(code) {
+  if (code === "P66") return "TPH-KAM-066";
+  if (code === "P67") return "TPH-KAM-067";
+  const source = code[0] === "D" ? "DUM-2015 · Fotoğraf " : "TOR-2019 · Görsel ";
+  return source + code.slice(1).padStart(3, "0");
 }
-function createIllustrativeThumb(asset) {
+function sourceDetails(row) {
+  const sourceKey = row[0][0];
+  const source = sourceFor(sourceKey);
+  return source || [];
+}
+function pageLabel(row) {
+  const pdfPage = row[1];
+  const printedPage = row[2];
+  return t("PDF p. ", "PDF s. ") + pdfPage + " · " + t("printed p. ", "basılı s. ") + printedPage;
+}
+function createIllustrativeThumb(seed, alt) {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 160 112");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", t("Original illustrative motif, not the source photograph", "Özgün temsili motif; kaynak fotoğrafı değildir"));
-  const h = Array.from(asset.asset_id || "tile").reduce((n, c) => ((n * 31) + c.charCodeAt(0)) >>> 0, 7);
+  svg.setAttribute("aria-label", alt);
+  const hash = Array.from(seed).reduce((n, c) => ((n * 31) + c.charCodeAt(0)) >>> 0, 7);
   const palettes = [
     ["#24466c", "#72b5b5", "#c59a59", "#f4eddf"],
     ["#345b76", "#8eb7a0", "#b96c55", "#f3ebdc"],
     ["#293f65", "#77a9a8", "#d3ad6b", "#f6f0e2"],
     ["#365a50", "#a3c6b6", "#bd745e", "#f5eddf"]
   ];
-  const p = palettes[h % palettes.length];
+  const p = palettes[hash % palettes.length];
   const add = (tag, attrs = {}) => {
-    const n = document.createElementNS(NS, tag);
-    for (const [key, val] of Object.entries(attrs)) n.setAttribute(key, String(val));
-    svg.append(n);
-    return n;
+    const node = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    svg.append(node);
   };
   add("rect", { x:0, y:0, width:160, height:112, rx:5, fill:p[3] });
   add("rect", { x:5, y:5, width:150, height:102, rx:3, fill:"none", stroke:p[0], "stroke-width":2 });
@@ -70,11 +73,11 @@ function createIllustrativeThumb(asset) {
     add("circle", { cx:x, cy:15, r:2, fill:p[2] });
     add("circle", { cx:x, cy:97, r:2, fill:p[2] });
   }
-  const cx=80, cy=56, rot=h%45;
-  add("circle", { cx, cy, r:25+(h%5), fill:"none", stroke:p[0], "stroke-width":2 });
+  const cx=80, cy=56, rotation=hash%45;
+  add("circle", { cx, cy, r:25+(hash%5), fill:"none", stroke:p[0], "stroke-width":2 });
   add("circle", { cx, cy, r:18, fill:p[1], stroke:p[0], "stroke-width":1.4 });
   for(let i=0;i<8;i++){
-    add("ellipse", { cx, cy:cy-16, rx:5, ry:12, fill:i%2?p[2]:p[1], stroke:p[0], "stroke-width":1, transform:"rotate("+(i*45+rot)+" "+cx+" "+cy+")" });
+    add("ellipse", { cx, cy:cy-16, rx:5, ry:12, fill:i%2?p[2]:p[1], stroke:p[0], "stroke-width":1, transform:"rotate("+(i*45+rotation)+" "+cx+" "+cy+")" });
   }
   add("circle", { cx, cy, r:6, fill:p[2], stroke:p[0], "stroke-width":1 });
   for (let i=0;i<4;i++) {
@@ -83,96 +86,83 @@ function createIllustrativeThumb(asset) {
   }
   return svg;
 }
-function createCard(asset) {
+function createCard(row) {
   const card = document.createElement("article");
   card.className = "public-reference-card";
+  const code = row[0];
+  const type = referenceType(row);
   const thumb = document.createElement("div");
   thumb.className = "public-reference-thumb";
-  if (asset.thumbnail_public) {
-    const image = document.createElement("img");
-    image.loading = "lazy";
-    image.alt = assetTitle(asset);
-    image.src = API_BASE + "/api/public/reference-thumbnail?asset_id=" + encodeURIComponent(asset.asset_id);
-    image.addEventListener("error", () => {
-      image.remove();
-      thumb.append(createIllustrativeThumb(asset));
-      const mark = document.createElement("span");
-      mark.className = "public-thumb-mark";
-      mark.textContent = t("Illustrative", "Temsili");
-      thumb.append(mark);
-    }, { once: true });
-    thumb.append(image);
-  } else {
-    thumb.append(createIllustrativeThumb(asset));
-    const mark = document.createElement("span");
-    mark.className = "public-thumb-mark";
-    mark.textContent = t("Illustrative", "Temsili");
-    thumb.append(mark);
-  }
+  thumb.append(createIllustrativeThumb(code, titleFor(row) + " · " + t("illustrative motif", "temsili motif")));
+  const marker = document.createElement("span");
+  marker.className = "public-thumb-mark";
+  marker.textContent = t("Illustrative", "Temsili");
+  thumb.append(marker);
+
   const body = document.createElement("div");
   body.className = "public-reference-card-body";
-
   const kind = document.createElement("span");
   kind.className = "public-reference-kind";
-  kind.textContent = assetKind(asset);
+  kind.textContent = labelFor(row);
 
   const title = document.createElement("h3");
-  title.textContent = assetTitle(asset);
+  title.textContent = titleFor(row);
 
-  const source = document.createElement("p");
-  source.className = "public-reference-source";
-  source.textContent = [asset.source_author, asset.source_title, asset.source_year].filter(Boolean).join(" · ") || (asset.source_id || t("Source not recorded", "Kaynak kaydedilmemiş"));
+  const source = sourceDetails(row);
+  const sourceLine = document.createElement("p");
+  sourceLine.className = "public-reference-source";
+  sourceLine.textContent = source.length
+    ? source[1] + " · " + source[2] + " · " + source[3]
+    : (code[0] === "P" ? "DUM-2015" : code[0]);
 
-  const room = document.createElement("p");
-  room.className = "public-reference-room";
-  room.textContent = asset.room_name_tr || asset.room_name_en
-    ? valueFor(asset, "room_name_en", "room_name_tr") + (asset.location_detail_tr || asset.location_detail_en ? " · " + valueFor(asset, "location_detail_en", "location_detail_tr") : "")
-    : t("No documented room link", "Belgelenmiş mekân bağlantısı yok");
+  const place = document.createElement("p");
+  place.className = "public-reference-room";
+  if (type === "panel") {
+    place.textContent = [row[5], row[6], row[7]].filter(Boolean).join(" · ") +
+      (row[8] ? " · " + row[8] : "");
+  } else {
+    place.textContent = t("Research caption from the source", "Kaynakta yer alan görsel açıklaması");
+  }
 
-  const page = document.createElement("p");
-  page.className = "public-reference-page";
-  page.textContent = pageText(asset);
+  const pages = document.createElement("p");
+  pages.className = "public-reference-page";
+  pages.textContent = pageLabel(row);
 
-  const id = document.createElement("small");
-  id.className = "public-reference-id";
-  id.textContent = [asset.source_id, asset.asset_id].filter(Boolean).join(" · ");
+  const codeLine = document.createElement("small");
+  codeLine.className = "public-reference-id";
+  codeLine.textContent = shortCode(code);
 
   const rights = document.createElement("small");
-  rights.className = asset.thumbnail_public ? "public-reference-rights cleared" : "public-reference-rights pending";
-  rights.textContent = asset.thumbnail_public
-    ? t("Source image cleared for public preview", "Kaynak görselin ziyaretçi önizlemesi onaylı")
-    : t("Source image remains private pending rights review", "Kaynak görsel, izin incelemesi sürerken özel arşivde");
+  rights.className = "public-reference-rights pending";
+  rights.textContent = t(
+    "Original photograph private · publication rights under review",
+    "Asıl fotoğraf özel arşivde · yayın izni incelemede"
+  );
 
-  body.append(kind, title, source, room, page, id, rights);
+  body.append(kind, title, sourceLine, place, pages, codeLine, rights);
   card.append(thumb, body);
   return card;
 }
-function populateFilters() {
-  const sources = [...new Set(state.all.map(a => a.source_id).filter(Boolean))].sort();
-  const rooms = [...new Map(state.all.filter(a => a.room_id).map(a => [a.room_id, valueFor(a, "room_name_en", "room_name_tr") || a.room_id])).entries()].sort((a,b) => a[1].localeCompare(b[1]));
+function populateSources() {
+  const oldValue = ui.source.value;
   ui.source.replaceChildren(new Option(t("All sources", "Tüm kaynaklar"), ""));
-  sources.forEach(id => ui.source.add(new Option(id, id)));
-  ui.room.replaceChildren(new Option(t("All documented rooms", "Tüm belgelenmiş mekânlar"), ""));
-  rooms.forEach(([id,name]) => ui.room.add(new Option(name, id)));
+  for (const key of ["D", "T"]) {
+    const src = sourceFor(key);
+    if (src) ui.source.add(new Option(src[0], key));
+  }
+  ui.source.value = oldValue;
 }
 function applyFilters() {
   const q = ui.query.value.trim().toLocaleLowerCase(state.language === "tr" ? "tr-TR" : "en-US");
   const source = ui.source.value;
-  const room = ui.room.value;
   const type = ui.type.value;
-  state.filtered = state.all.filter(asset => {
-    if (source && asset.source_id !== source) return false;
-    if (room && asset.room_id !== room) return false;
-    if (type === "linked" && !asset.record_id) return false;
-    if (type === "unlinked" && asset.record_id) return false;
-    const hay = [
-      asset.asset_id, asset.record_id, asset.source_id, asset.source_author,
-      asset.source_title, asset.source_year, asset.title_tr, asset.title_en,
-      asset.room_id, asset.room_name_tr, asset.room_name_en,
-      asset.location_detail_tr, asset.location_detail_en,
-      asset.source_pdf_page, asset.source_printed_page
-    ].filter(Boolean).join(" ").toLocaleLowerCase(state.language === "tr" ? "tr-TR" : "en-US");
-    return !q || hay.includes(q);
+  state.filtered = state.all.filter(row => {
+    if (source && row[0][0] !== source) return false;
+    if (type !== "all" && referenceType(row) !== type) return false;
+    const src = sourceFor(row[0][0]) || [];
+    const haystack = [row[0], row[1], row[2], ...row.slice(3), ...src].filter(Boolean)
+      .join(" ").toLocaleLowerCase(state.language === "tr" ? "tr-TR" : "en-US");
+    return !q || haystack.includes(q);
   });
   state.page = 0;
   renderPage();
@@ -180,47 +170,52 @@ function applyFilters() {
 function renderPage() {
   const totalPages = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE));
   const start = state.page * PAGE_SIZE;
-  const rows = state.filtered.slice(start, start + PAGE_SIZE);
-  ui.grid.replaceChildren(...rows.map(createCard));
+  const visible = state.filtered.slice(start, start + PAGE_SIZE);
+  ui.grid.replaceChildren(...visible.map(createCard));
   ui.page.textContent = state.filtered.length ? (state.page + 1) + " / " + totalPages : "0 / 0";
   ui.prev.disabled = state.page <= 0;
   ui.next.disabled = state.page >= totalPages - 1;
-  const approved = state.filtered.filter(x => x.thumbnail_public).length;
+  const panelCount = state.filtered.filter(row => referenceType(row) === "panel").length;
+  const sourceCount = state.filtered.length - panelCount;
   ui.count.textContent = t(state.all.length + " references", state.all.length + " referans");
-  setStatus(t(
-    state.filtered.length + " matching references · " + approved + " cleared previews in this filtered result",
-    state.filtered.length + " eşleşen referans · bu filtrede " + approved + " görsel yayın izni onaylı"
-  ));
+  ui.summary.textContent = t(
+    state.filtered.length + " results · " + panelCount + " documented tile panels · " + sourceCount + " source photographs · showing " + (state.filtered.length ? (start + 1) + "–" + (start + visible.length) : "0"),
+    state.filtered.length + " sonuç · " + panelCount + " belgelenmiş çini panosu · " + sourceCount + " kaynak fotoğrafı · gösterilen " + (state.filtered.length ? (start + 1) + "–" + (start + visible.length) : "0")
+  );
 }
 async function init() {
   if (!ui.grid) return;
   try {
-    const response = await fetch(API_BASE + "/api/public/reference-index", { cache: "no-store" });
+    const response = await fetch("./data/reference-index.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
-    if (!response.ok || !data.ok || !Array.isArray(data.assets)) {
-      throw new Error(data.detail || data.error || ("HTTP " + response.status));
+    if (!Array.isArray(data.records) || data.records.length !== Number(data.reference_count)) {
+      throw new Error("Reference list count mismatch");
     }
-    state.all = data.assets;
-    if (Number(data.count) !== state.all.length) throw new Error("Reference count does not match the returned records.");
-    populateFilters();
+    state.sources = data.sources || {};
+    state.all = data.records;
+    if (state.all.length !== 326) throw new Error("Expected 326 indexed references; loaded " + state.all.length);
+    populateSources();
     applyFilters();
   } catch (error) {
-    ui.count.textContent = t("Index unavailable", "Dizin kullanılamıyor");
-    setStatus(t(
-      "The public reference index is not connected yet (" + error.message + "). The Worker endpoint must be deployed before this section can load.",
-      "Herkese açık referans dizini henüz bağlanmadı (" + error.message + "). Bu bölümün yüklenmesi için Worker uç noktasının dağıtılması gerekiyor."
-    ));
+    ui.count.textContent = t("Index unavailable", "Dizin yüklenemedi");
+    ui.summary.textContent = t(
+      "The reference index could not be loaded: " + error.message,
+      "Referans dizini yüklenemedi: " + error.message
+    );
   }
   ui.query.addEventListener("input", applyFilters);
   ui.source.addEventListener("change", applyFilters);
-  ui.room.addEventListener("change", applyFilters);
   ui.type.addEventListener("change", applyFilters);
   ui.prev.addEventListener("click", () => { if(state.page>0){state.page--;renderPage();} });
   ui.next.addEventListener("click", () => { if((state.page+1)*PAGE_SIZE<state.filtered.length){state.page++;renderPage();} });
   document.querySelectorAll(".lang").forEach(button => button.addEventListener("click", () => {
     state.language = button.dataset.lang;
-    populateFilters();
+    populateSources();
     applyFilters();
+    document.querySelectorAll("#public-reference-type option[data-en]").forEach(option => {
+      option.textContent = option.dataset[state.language];
+    });
   }));
 }
 init();
