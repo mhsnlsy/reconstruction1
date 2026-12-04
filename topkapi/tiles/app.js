@@ -368,13 +368,15 @@ function renderMatchResults(localPayload, matchPayload) {
     title.textContent = textValue(candidate.title) ||
       (state.language === "tr" ? "Başlıksız kaynak fotoğrafı" : "Untitled source photograph");
 
+    const candidateTitle = textValue(candidate.title);
     const placeParts = [
       textValue(candidate.location?.room),
       textValue(candidate.location?.detail)
     ].filter(Boolean);
     const place = document.createElement("p");
     place.className = "match-location";
-    place.textContent = placeParts.join(" · ");
+    const placeText = placeParts.join(" · ");
+    place.textContent = placeText === candidateTitle ? "" : placeText;
 
     const facts = document.createElement("div");
     facts.className = "match-facts";
@@ -411,11 +413,24 @@ function renderMatchResults(localPayload, matchPayload) {
     addLine(state.language === "tr" ? "Motifler" : "Motifs", motifs.slice(0, 5));
     addLine(state.language === "tr" ? "Renkler" : "Colours", palette.slice(0, 6));
 
+    if (candidate.objectType === "tile-panel" && candidate.condition) {
+      const condition = document.createElement("p");
+      condition.className = "match-description match-condition";
+      const label = document.createElement("b");
+      label.textContent = (state.language === "tr" ? "Durum: " : "Condition: ");
+      condition.append(label, document.createTextNode(candidate.condition));
+      card.append(condition);
+    }
+
     const note = document.createElement("small");
     note.className = "match-evidence-note";
-    note.textContent = state.language === "tr"
-      ? "Bu kayıt, fotoğrafla görsel olarak karşılaştırıldı; tarih ve atıflar katalog verilerinden gelir."
-      : "This record was compared visually; its dating and attributions come from catalogue metadata.";
+    note.textContent = candidate.objectType === "tile-panel"
+      ? (state.language === "tr"
+        ? "Belgelenmiş pano kaydı. Tarih, teknik ve diğer bilgiler kaynak kaydıyla ilişkilidir."
+        : "Documented tile-panel record. Dating, technique and other details are linked to the source record.")
+      : (state.language === "tr"
+        ? "Bu eşleşme kaynak fotoğrafına aittir. Tekil çini panosunun kimliğini veya tarihini tek başına doğrulamaz."
+        : "This is a source-photograph match. It does not by itself verify the identity or date of an individual tile panel.");
 
     card.append(order, recordType, title);
     if (place.textContent) card.append(place);
