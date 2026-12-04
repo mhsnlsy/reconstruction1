@@ -115,6 +115,15 @@
     </div>
     <div id="source-text-results" class="archive-records" aria-live="polite"></div>
   </section>
+  <section class="curator-wrap visual-index-wrap">
+    <span class="overline">ÇİNİ TANIMA MOTORU · PRIVATE</span>
+    <h2>Özel görsel eşleştirme dizinini oluştur</h2>
+    <p>Bu işlem kaynak fotoğraflarını ziyaretçiye açmaz. Tarayıcı MobileCLIP modelini cihazda çalıştırarak özel R2 arşivindeki tekil fotoğrafların görsel vektörlerini üretir; yalnızca bu vektörler private R2 indeksine kaydedilir. Tam sayfa levhaları kullanılmaz.</p>
+    <p><b>Bir kez yapılır:</b> İlk kullanımda model dosyaları indirilir. 300'den fazla referans fotoğraf cihazda sırayla işlenir. Fotoğrafın kendisi dışarı gönderilmez; Workers AI ve ücretli embedding çağrısı kullanılmaz.</p>
+    <button class="primary" id="build-visual-index" type="button">Yerel modelle çini eşleştirme dizinini oluştur</button>
+    <div class="curator-result" id="visual-index-result" aria-live="polite" hidden></div>
+    <p class="privacy">Dizin tamamlandığında ziyaretçinin taraması da cihazda vektöre dönüştürülür. Worker yalnızca vektörü alır ve private indekste en benzer kayıtları bulur. Görsel eşleşme sonucu tek başına kesin tarih veya eser teşhisi sayılmaz.</p>
+  </section>
   <section class="method">
     <div><span class="overline">ARCHIVE POLICY</span><h2>Private sources · evidence before publication</h2></div>
     <p>The entire import is kept private in R2. D1 stores source captions, figure numbers and PDF/printed page references. Rights status remains review-required. The curator token is used only for the transfer request and is never written to the archive.</p>
@@ -122,5 +131,6 @@
 </main>
 <footer><span>TOPKAPI PALACE · TILE SCANNER</span><span>Curator tools · internal workflow</span></footer>
 <script src="./curator.js"></script>
+<script type="module" src="./curator-index.js"></script>
 </body>
 </html>
