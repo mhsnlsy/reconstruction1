@@ -1,5 +1,6 @@
 import { analyzeTileLocally } from "./local-ai.js";
 
+const API_BASE = "https://topkapi-tile-api.muhsin-ulusoy.workers.dev";
 const $ = (selector) => document.querySelector(selector);
 const state = { language: "en", records: [], rooms: [], stream: null, currentPhoto: null, currentPhotoData: null, activeRecord: null, localAiState: "idle", localDevice: null };
 
@@ -268,14 +269,14 @@ function renderApiStatus() {
     label = isTr ? "Yerel görsel modeli hazırlanıyor · ilk kullanımda yaklaşık 55–60 MB indirilir" : "Preparing the local vision model · first use downloads about 55–60 MB";
   } else if (state.localAiState === "ready") {
     label = isTr
-      ? "Yerel MobileCLIP hazır · fotoğraflar cihazda işlenir · ücretli API çağrısı yok"
-      : "Local MobileCLIP ready · images are processed on-device · no paid API calls";
+      ? "MobileCLIP hazır · fotoğraf cihazda kalır · özel arşivle vektör karşılaştırması"
+      : "MobileCLIP ready · photo stays on-device · local private-index comparison";
   } else if (state.localAiState === "error") {
     label = isTr ? "Yerel model yüklenemedi · bağlantı ve tarayıcı desteğini kontrol edin" : "Local model could not be loaded · check connectivity and browser support";
   } else {
     label = isTr
-      ? "Ücretsiz yerel analiz hazır · model ilk taramada indirilecek"
-      : "Free on-device analysis ready · the model downloads on first scan";
+      ? "Çiniyi tanıma hazır · MobileCLIP ilk kullanımda indirilecek"
+      : "Tile recognition ready · MobileCLIP downloads on first use";
   }
   const service = $("#service-status");
   const api = $("#api-status");
@@ -285,64 +286,192 @@ function renderApiStatus() {
   if (scanButton) scanButton.disabled = !state.currentPhotoData || state.localAiState === "loading";
 }
 
-function renderMatchResults(payload) {
+function textValue(value) {
+  if (typeof value === "string") return value;
+  return value?.tr || value?.en || "";
+}
+
+function appendMatchFact(host, label, value) {
+  if (!value) return;
+  const item = document.createElement("div");
+  item.className = "match-fact";
+  const name = document.createElement("small");
+  name.textContent = label;
+  const detail = document.createElement("strong");
+  detail.textContent = value;
+  item.append(name, detail);
+  host.append(item);
+}
+
+function renderMatchResults(localPayload, matchPayload) {
   const host = $("#match-results");
   host.innerHTML = "";
   host.hidden = false;
-  if (!payload?.results?.length) {
-    const empty = document.createElement("p");
-    empty.textContent = state.language === "tr" ? "Görsel sınıflandırma sonucu üretilemedi." : "No visual classification results were returned.";
+
+  const localResults = localPayload?.results || [];
+  if (localResults.length) {
+    const localSection = document.createElement("section");
+    localSection.className = "local-observation";
+    const title = document.createElement("strong");
+    title.textContent = state.language === "tr" ? "FOTOĞRAFTAN İLK GÖRSEL OKUMA" : "FIRST VISUAL READING";
+    const category = document.createElement("h3");
+    category.textContent = localResults[0].title;
+    const description = document.createElement("p");
+    description.textContent = localResults[0].detail || "";
+    localSection.append(title, category, description);
+    host.append(localSection);
+  }
+
+  if (!matchPayload?.candidates?.length) {
+    const empty = document.createElement("div");
+    empty.className = "match-no-reference";
+    const message = document.createElement("p");
+    message.textContent = matchPayload?.error === "visual_index_not_ready"
+      ? (state.language === "tr"
+        ? "Özel çini referans dizini henüz oluşturulmadı. İlk eşleştirme dizini hazır olduğunda bu bölüm otomatik çalışacak."
+        : "The private tile reference index has not been built yet. Matching will work once the initial index is ready.")
+      : (state.language === "tr"
+        ? "Arşivde karşılaştırılabilecek bir görsel bulunamadı. Daha yakından, mümkün olduğunca dik açıdan yeni fotoğraf deneyin."
+        : "No comparable archive image was found. Try a closer photograph, taken as straight-on as possible.");
+    empty.append(message);
     host.append(empty);
     return;
   }
 
   const heading = document.createElement("strong");
-  heading.textContent = state.language === "tr" ? "CİHAZDA ÇALIŞAN GÖRSEL MODEL · ADAY KATEGORİLER" : "ON-DEVICE VISION MODEL · CANDIDATE CATEGORIES";
+  heading.className = "match-results-heading";
+  heading.textContent = state.language === "tr"
+    ? "TOPKAPI ÖZEL ARŞİVİNDE EN YAKIN GÖRSEL KAYITLAR"
+    : "CLOSEST VISUAL RECORDS IN THE PRIVATE TOPKAPI ARCHIVE";
   host.append(heading);
 
-  for (const candidate of payload.results) {
+  matchPayload.candidates.slice(0, 4).forEach((candidate, index) => {
     const card = document.createElement("article");
-    card.className = "match-candidate";
-    const title = document.createElement("h3");
-    title.textContent = candidate.title;
-    const detail = document.createElement("p");
-    detail.textContent = candidate.detail || "";
-    const score = document.createElement("small");
-    score.textContent = (state.language === "tr" ? "Göreli model skoru: " : "Relative model score: ") + candidate.score.toFixed(4);
-    card.append(title, detail, score);
-    host.append(card);
-  }
+    card.className = "match-candidate" + (index === 0 ? " match-primary" : "");
+    const order = document.createElement("small");
+    order.className = "match-order";
+    order.textContent = index === 0
+      ? (state.language === "tr" ? "EN YAKIN GÖRSEL KAYIT" : "CLOSEST VISUAL RECORD")
+      : (state.language === "tr" ? "ALTERNATİF " + (index + 1) : "ALTERNATIVE " + (index + 1));
 
-  const note = document.createElement("p");
-  note.className = "match-note";
-  note.textContent = state.language === "tr"
-    ? "Bu sonuçlar MobileCLIP-S0 modelinin, seçilen görsel açıklamaları arasındaki göreli sıralamasıdır; güven yüzdesi veya tarihî eser teşhisi değildir. Fotoğraf cihazınızda işlendi; sunucuya gönderilmedi. Dönem, atölye ve eser kimliği için akademik kaynak doğrulaması gerekir."
-    : "These results are MobileCLIP-S0's relative ranking among the supplied visual descriptions; they are not confidence percentages or verified historical identifications. The image was processed on your device and was not uploaded. Dating, workshop and object identity require academic source verification.";
-  host.append(note);
+    const title = document.createElement("h3");
+    title.textContent = textValue(candidate.title) ||
+      (state.language === "tr" ? "Başlıksız kaynak fotoğrafı" : "Untitled source photograph");
+
+    const placeParts = [
+      textValue(candidate.location?.room),
+      textValue(candidate.location?.detail)
+    ].filter(Boolean);
+    const place = document.createElement("p");
+    place.className = "match-location";
+    place.textContent = placeParts.join(" · ");
+
+    const facts = document.createElement("div");
+    facts.className = "match-facts";
+    appendMatchFact(facts,
+      state.language === "tr" ? "DÖNEM" : "PERIOD",
+      candidate.period?.label || candidate.period?.manufactureDate);
+    appendMatchFact(facts,
+      state.language === "tr" ? "TEKNİK" : "TECHNIQUE",
+      textValue(candidate.technique));
+    appendMatchFact(facts,
+      state.language === "tr" ? "ÜRETİM YERİ" : "PRODUCTION PLACE",
+      candidate.productionPlace?.status === "confirmed"
+        ? textValue(candidate.productionPlace)
+        : (candidate.productionPlace?.status === "uncertain"
+          ? (state.language === "tr" ? "Olası atıf · kesinleşmemiş" : "Possible attribution · unconfirmed")
+          : ""));
+    appendMatchFact(facts,
+      state.language === "tr" ? "ÖLÇÜ" : "DIMENSIONS",
+      candidate.dimensionsCm
+        ? candidate.dimensionsCm.width + " × " + candidate.dimensionsCm.height + " cm"
+        : "");
+
+    const motifs = (candidate.motifs || []).map(textValue).filter(Boolean);
+    const subjects = (candidate.subjects || []).map(textValue).filter(Boolean);
+    const palette = (candidate.palette || []).map(textValue).filter(Boolean);
+    const addLine = (label, values) => {
+      if (!values.length) return;
+      const p = document.createElement("p");
+      p.className = "match-description";
+      const strong = document.createElement("b");
+      strong.textContent = label + ": ";
+      p.append(strong, document.createTextNode(values.join(", ")));
+      card.append(p);
+    };
+    addLine(state.language === "tr" ? "Tasvir" : "Depiction", subjects.slice(0, 4));
+    addLine(state.language === "tr" ? "Motifler" : "Motifs", motifs.slice(0, 5));
+    addLine(state.language === "tr" ? "Renkler" : "Colours", palette.slice(0, 6));
+
+    const note = document.createElement("small");
+    note.className = "match-evidence-note";
+    note.textContent = state.language === "tr"
+      ? "Bu kayıt, fotoğrafla görsel olarak karşılaştırıldı; tarih ve atıflar katalog verilerinden gelir."
+      : "This record was compared visually; its dating and attributions come from catalogue metadata.";
+
+    card.append(order, title);
+    if (place.textContent) card.append(place);
+    if (facts.childElementCount) card.append(facts);
+    card.append(note);
+    host.append(card);
+  });
+
+  const caution = document.createElement("p");
+  caution.className = "match-note";
+  caution.textContent = state.language === "tr"
+    ? "Bunlar görsel benzerliğe göre sıralanmış aday kayıtlardır; kesin eser teşhisi veya güven yüzdesi değildir. Yakın plan ayrıntı fotoğrafı daha doğru eşleşme sağlayabilir."
+    : "These are candidate records ranked by visual similarity, not verified identifications or confidence percentages. A close-up detail photograph may improve matching.";
+  host.append(caution);
 }
 
 async function identifyPhoto() {
   if (!state.currentPhotoData || state.localAiState === "loading") return;
   const button = $("#identify-photo");
   button.disabled = true;
-  button.textContent = state.language === "tr" ? "Yerel model çalışıyor…" : "Running local model…";
+  button.textContent = state.language === "tr" ? "Çini inceleniyor…" : "Examining tile…";
   $("#match-results").hidden = false;
   $("#match-results").textContent = state.language === "tr"
-    ? "İlk kullanımda yaklaşık 55–60 MB model dosyası indirilebilir. Fotoğraf cihazınızdan ayrılmayacak."
-    : "The first run may download about 55–60 MB of model files. Your photo stays on this device.";
+    ? "MobileCLIP fotoğrafı cihazda inceliyor. Fotoğrafın kendisi hiçbir yere gönderilmiyor."
+    : "MobileCLIP is analysing the photograph on this device. The photograph itself is not uploaded.";
   state.localAiState = "loading";
   renderApiStatus();
+
   try {
-    const payload = await analyzeTileLocally(state.currentPhotoData);
+    const localPayload = await analyzeTileLocally(state.currentPhotoData);
     state.localAiState = "ready";
-    state.localDevice = payload.device;
-    renderMatchResults(payload);
+    state.localDevice = localPayload.device;
+
+    let matchPayload = null;
+    try {
+      const response = await fetch(API_BASE + "/api/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ embedding: localPayload.embedding })
+      });
+      matchPayload = await response.json();
+      if (!response.ok || !matchPayload.ok) {
+        if (matchPayload.error !== "visual_index_not_ready") {
+          throw new Error(matchPayload.detail || matchPayload.message || matchPayload.error || ("HTTP " + response.status));
+        }
+      }
+    } catch (error) {
+      matchPayload = {
+        ok: false,
+        error: "visual_index_not_ready",
+        detail: error.message
+      };
+    }
+
+    renderMatchResults(localPayload, matchPayload);
+    $("#upload-feedback").textContent = state.language === "tr"
+      ? "Tarama tamamlandı. Fotoğraf cihazda kaldı; yalnızca sayısal görsel özellikleri özel arşivle karşılaştırıldı."
+      : "Scan complete. The photograph stayed on-device; only numeric visual features were compared with the private archive.";
   } catch (error) {
     state.localAiState = "error";
-    $("#match-results").textContent = (state.language === "tr" ? "Yerel analiz hatası: " : "Local analysis error: ") + error.message;
+    $("#match-results").textContent = (state.language === "tr" ? "Çini analizi başarısız: " : "Tile analysis failed: ") + error.message;
     $("#match-results").hidden = false;
   } finally {
-    button.textContent = state.language === "tr" ? "Ücretsiz yerel analiz" : "Free on-device analysis";
+    button.textContent = state.language === "tr" ? "Çiniyi tanı" : "Identify this tile";
     renderApiStatus();
   }
 }
