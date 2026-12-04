@@ -21,7 +21,7 @@
     <div>
       <p class="overline" data-en="OBJECT RECOGNITION · RESEARCH PILOT" data-tr="ESER TANIMA · ARAŞTIRMA PİLOTU">OBJECT RECOGNITION · RESEARCH PILOT</p>
       <h1 data-en="Tile Scanner" data-tr="Çini Tarayıcı">Tile Scanner</h1>
-      <p class="subtitle" data-en="Point your camera at a tile panel and explore its documented history." data-tr="Kameranızı bir çini panoya doğrultun; belgelenmiş tarihini ve hikâyesini keşfedin.">Point your camera at a tile panel and explore its documented history.</p>
+      <p class="subtitle" data-en="Photograph a tile and see its closest documented match and story." data-tr="Çiniyi fotoğraflayın; en yakın belgelenmiş eşleşmesini ve hikâyesini görün.">Point your camera at a tile panel and explore its documented history.</p>
     </div>
     <div class="seal">T<br><span>✦</span><br>P</div>
   </div>
@@ -39,38 +39,38 @@
         <img id="preview" alt="Selected tile photograph" hidden>
         <div class="aim" id="aim">
           <div class="aim-frame"><span></span><span></span><span></span><span></span></div>
-          <div class="aim-copy" data-en="Place the whole tile panel inside the frame" data-tr="Çini panonun tamamını çerçevenin içine alın">Place the whole tile panel inside the frame</div>
+          <div class="aim-copy" data-en="Frame the tile straight-on; include its full pattern" data-tr="Çiniyi mümkün olduğunca dik açıdan ve deseniyle birlikte çerçeveleyin">Place the whole tile panel inside the frame</div>
         </div>
         <div class="viewfinder-foot"><span>LIVE VIEW</span><span id="camera-state" data-en="Camera not started" data-tr="Kamera başlatılmadı">Camera not started</span></div>
       </div>
       <div class="capture-actions">
         <button class="primary" id="start-camera" type="button" data-en="Open camera" data-tr="Kamerayı aç">Open camera</button>
         <button class="secondary" id="take-photo" type="button" disabled data-en="Capture" data-tr="Fotoğraf çek">Capture</button>
-        <button class="primary" id="identify-photo" type="button" disabled data-en="Free on-device analysis" data-tr="Ücretsiz yerel analiz">Free on-device analysis</button>
+        <button class="primary" id="identify-photo" type="button" disabled data-en="Identify this tile" data-tr="Çiniyi tanı">Çiniyi tanı</button>
         <label class="upload secondary" for="file-input" data-en="Choose photo" data-tr="Fotoğraf seç">Choose photo</label>
         <input id="file-input" type="file" accept="image/*" capture="environment">
       </div>
-      <p class="privacy" data-en="Your photograph is analyzed locally on this device. No image is uploaded and no paid AI API call is made. The MobileCLIP model downloads once (about 55–60 MB) and is cached by the browser." data-tr="Fotoğrafınız bu cihazda yerel olarak analiz edilir. Görsel sunucuya yüklenmez ve ücretli AI API çağrısı yapılmaz. MobileCLIP modeli bir kez indirilir (yaklaşık 55–60 MB) ve tarayıcıda önbelleğe alınır.">Fotoğrafınız bu cihazda yerel olarak analiz edilir. Görsel sunucuya yüklenmez ve ücretli AI API çağrısı yapılmaz. MobileCLIP modeli bir kez indirilir (yaklaşık 55–60 MB) ve tarayıcıda önbelleğe alınır.</p>
+      <p class="privacy" data-en="Your photograph stays on this device. Only a compact numeric image feature is sent to compare with the private reference index. No paid AI inference is used." data-tr="Fotoğrafınız cihazınızda kalır. Özel referans arşiviyle karşılaştırma için yalnızca sayısal görsel özellik gönderilir. Ücretli AI çıkarımı kullanılmaz.">Fotoğrafınız bu cihazda yerel olarak analiz edilir. Görsel sunucuya yüklenmez ve ücretli AI API çağrısı yapılmaz. MobileCLIP modeli bir kez indirilir (yaklaşık 55–60 MB) ve tarayıcıda önbelleğe alınır.</p>
     </div>
 
     <aside class="recognition-card">
       <span class="overline" data-en="02 · IDENTIFICATION" data-tr="02 · TANIMLAMA">02 · IDENTIFICATION</span>
       <div class="recognition-icon">✧</div>
-      <h2 data-en="Free on-device visual analysis" data-tr="Ücretsiz cihaz içi görsel analiz">Free on-device visual analysis</h2>
-      <p data-en="A compact MobileCLIP model ranks visual descriptions locally on your phone or computer. It can suggest broad subject and motif categories, but it does not verify an object, date or workshop. Historical claims must be checked against the research sources." data-tr="Hafif MobileCLIP modeli görsel açıklamaları telefonunuzda veya bilgisayarınızda sıralar. Konu ve motif kategorileri önerebilir; ancak eseri, tarihi veya atölyeyi doğrulamaz. Tarihî iddialar araştırma kaynaklarıyla kontrol edilmelidir.">Hafif MobileCLIP modeli görsel açıklamaları telefonunuzda veya bilgisayarınızda sıralar. Konu ve motif kategorileri önerebilir; ancak eseri, tarihi veya atölyeyi doğrulamaz. Tarihî iddialar araştırma kaynaklarıyla kontrol edilmelidir.</p>
+      <h2 data-en="Learn about the scanned tile" data-tr="Taranan çini hakkında bilgi alın">Taranan çini hakkında bilgi alın</h2>
+      <p data-en="The image is analysed on your device and compared with the private Topkapı reference archive. You receive the closest documented examples, their locations and recorded details. Uncertain dates or attributions are clearly qualified." data-tr="Görsel cihazınızda analiz edilir ve Topkapı özel referans arşiviyle karşılaştırılır. En yakın belgelenmiş örnekler, mekânları ve kayıtlı özellikleri gösterilir. Belirsiz tarihler ve atıflar kesin bilgi gibi sunulmaz.">Hafif MobileCLIP modeli görsel açıklamaları telefonunuzda veya bilgisayarınızda sıralar. Konu ve motif kategorileri önerebilir; ancak eseri, tarihi veya atölyeyi doğrulamaz. Tarihî iddialar araştırma kaynaklarıyla kontrol edilmelidir.</p>
       <div class="recognition-status"><i></i><span id="api-status" data-en="Free on-device model ready; downloads on first use." data-tr="Ücretsiz yerel model hazır; ilk kullanımda indirilecek.">Free on-device model ready; downloads on first use.</span></div>
-      <div class="upload-feedback" id="upload-feedback" aria-live="polite" data-en="Open the camera or choose a photo. The scan button becomes available when the reference index is ready." data-tr="Kamerayı açın veya fotoğraf seçin. Referans indeksi hazır olduğunda tarama düğmesi etkinleşir.">Open the camera or choose a photo. The scan button becomes available when the reference index is ready.</div>
+      <div class="upload-feedback" id="upload-feedback" aria-live="polite" data-en="Open the camera or choose a photo. Frame one tile panel or a clear detail." data-tr="Kamerayı açın veya fotoğraf seçin. Tek bir çini panoyu ya da belirgin bir ayrıntıyı çerçeveleyin.">Open the camera or choose a photo. The scan button becomes available when the reference index is ready.</div>
       <div class="match-results" id="match-results" aria-live="polite" hidden></div>
     </aside>
   </section>
 
   <section class="catalog-section">
     <div class="section-head catalog-heading">
-      <div><span class="overline" data-en="03 · REFERENCE LIBRARY" data-tr="03 · REFERANS KÜTÜPHANESİ">03 · REFERENCE LIBRARY</span><h2 data-en="Documented tile panels" data-tr="Belgelenmiş çini panoları">Documented tile panels</h2><p data-en="Browse records extracted from the research sources. Each attribution keeps its source and certainty visible." data-tr="Araştırma kaynaklarından çıkarılan kayıtları inceleyin. Her atıf, kaynağı ve kesinlik durumuyla birlikte gösterilir.">Browse records extracted from the research sources. Each attribution keeps its source and certainty visible.</p></div>
+      <div><span class="overline" data-en="03 · EXAMPLE RECORDS" data-tr="03 · ÖRNEK KAYITLAR">03 · ÖRNEK KAYITLAR</span><h2 data-en="Explore documented examples" data-tr="Belgelenmiş örnekleri keşfedin">Belgelenmiş örnekleri keşfedin</h2><p data-en="These examples show the kind of detail the scanner can return when a close visual match exists." data-tr="Bu örnekler, tarayıcı güçlü bir görsel eşleşme bulduğunda hangi bilgileri sunacağını gösterir.">Bu örnekler, tarayıcı güçlü bir görsel eşleşme bulduğunda hangi bilgileri sunacağını gösterir.</p></div>
       <div class="count" id="catalog-count">1 <small>record indexed</small></div>
     </div>
     <div class="catalog-toolbar">
-      <input id="catalog-search" type="search" placeholder="Search room, motif, subject…" aria-label="Search catalogue">
+      <input id="catalog-search" type="search" placeholder="Mekân, motif veya konu ara…" aria-label="Katalogda ara">
       <select id="room-filter" aria-label="Filter by room"><option value="">All Harem locations</option></select>
     </div>
     <div class="catalog-grid" id="catalog-grid">
