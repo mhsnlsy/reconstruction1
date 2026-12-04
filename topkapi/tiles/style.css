@@ -114,3 +114,45 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .room-guide-alt{font-size:11px;color:#d1c3a8;margin:10px 0 0}
 .room-guide-note{display:block;font-size:10px;line-height:1.5;color:#a9ae9f;margin-top:11px;padding-top:9px;border-top:1px solid #46544f}
 @media(max-width:580px){.room-guide{padding:12px}.room-guide h3{font-size:20px}}
+
+/* Recognition catalogue redesign · no empty image placeholders */
+.catalog-heading{align-items:flex-end;gap:16px}
+.catalog-heading h2{margin:7px 0 0}
+.catalog-heading p{max-width:760px;line-height:1.55}
+.catalog-subhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:24px 0 10px;padding-bottom:10px;border-bottom:1px solid #43514e}
+.catalog-subhead h3{font:500 21px/1.2 Georgia,serif;margin:5px 0 0}
+.catalog-subhead p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.catalog-subcount{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border:1px solid #59635a;border-radius:7px;color:var(--gold);font-size:12px}
+.catalogue-list{display:grid;grid-template-columns:1fr;gap:8px}
+.catalogue-row{background:#1c292e;border:1px solid #43514e;border-radius:9px;transition:border-color .15s,background .15s}
+.catalogue-row:hover,.catalogue-row.active{transform:none;background:#223136;border-color:var(--gold)}
+.catalogue-row .record-body{padding:13px 15px}
+.catalogue-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.catalogue-tag{display:inline-flex;align-items:center;padding:4px 7px;border:1px solid #5e665b;border-radius:4px;color:#d5bd91;font-size:8px;letter-spacing:.09em;font-weight:700}
+.room-tag{color:#aebbb3;border-color:#4b5b56}
+.catalogue-row h3{font:500 19px/1.2 Georgia,serif;margin:8px 0 5px;color:#eee8dc}
+.catalogue-row .record-body>p{font-size:11px;line-height:1.5}
+.catalogue-row .catalogue-summary{font-size:12px;line-height:1.55;color:#c1c9c1;margin-top:8px;max-width:900px}
+.catalogue-row .catalogue-motifs{font-size:10px;color:#aeb9b0;margin-top:5px}
+.catalogue-open{display:inline-block;margin-top:10px;color:var(--gold);font-size:10px;font-weight:700}
+.room-guides-subhead{margin-top:30px}
+.record-detail-grid{grid-template-columns:1fr}
+.record-info-full{max-width:100%;padding:17px;border:1px solid #4a5955;border-radius:10px;background:#1c292e}
+.record-info-full h2{font:500 27px/1.15 Georgia,serif}
+.record-info-full .record-description{max-width:100%;line-height:1.65}
+.record-info-full .facts{margin:14px 0}
+.record-info-full .room-guide-note{display:block;margin-top:14px;padding-top:12px;border-top:1px solid #4a5955;color:#aeb8b0;font-size:11px;line-height:1.55}
+@media(max-width:580px){
+ .catalog-heading{display:block}
+ .catalog-heading h2{font-size:24px}
+ .catalog-heading .count{display:inline-block;margin-top:12px}
+ .catalog-toolbar{flex-direction:column}
+ .catalog-toolbar select{width:100%}
+ .catalog-subhead{margin-top:20px}
+ .catalog-subhead h3{font-size:19px}
+ .catalogue-row .record-body{padding:12px}
+ .catalogue-row h3{font-size:18px}
+ .catalogue-row .catalogue-summary{font-size:11px}
+ .record-info-full{padding:13px}
+ .record-info-full h2{font-size:24px}
+}
