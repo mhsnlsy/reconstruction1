@@ -16,8 +16,6 @@ function applyLanguage(language) {
     button.setAttribute("aria-pressed", String(active));
   });
   renderCatalog();
-  if (state.activeRecord) renderDetail(state.activeRecord);
-  else if (state.activeRoomGuide) renderRoomDetail(state.activeRoomGuide);
   renderApiStatus();
 }
 
@@ -75,9 +73,17 @@ function renderCatalog() {
     top.append(id, tag);
     const title = document.createElement("h3"); title.textContent = textFor(record.title);
     const meta = document.createElement("p"); meta.textContent = textFor(record.location?.room?.name) + " · " + textFor(record.location?.detail) + " · " + textFor(record.period?.label || record.period?.display);
-    const summary = document.createElement("p"); summary.className = "catalogue-summary"; summary.textContent = textFor(record.description);
-    const action = document.createElement("span"); action.className = "catalogue-open"; action.textContent = state.language === "tr" ? "Ayrıntıları gör →" : "View details →";
+    const summary = document.createElement("p"); summary.className = "catalogue-summary";
+    const teaser = textFor(record.description);
+    summary.textContent = teaser.length > 175 ? teaser.slice(0, 172).trimEnd() + "…" : teaser;
+    const action = document.createElement("span"); action.className = "catalogue-open";
+    const expanded = state.activeRecord?.id === record.id;
+    action.textContent = expanded
+      ? (state.language === "tr" ? "Ayrıntıları giz ↑" : "Hide details ↑")
+      : (state.language === "tr" ? "Ayrıntıları gör ↓" : "View details ↓");
     body.append(top, title, meta, summary, action); card.append(body);
+    card.setAttribute("aria-expanded", String(expanded));
+    if (expanded) appendPanelDetails(card, record);
     const activate = () => renderDetail(record);
     card.addEventListener("click", activate);
     card.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); } });
@@ -97,8 +103,14 @@ function renderCatalog() {
     const summary = document.createElement("p"); summary.className = "catalogue-summary"; summary.textContent = textFor(guide.summary);
     const motifs = document.createElement("p"); motifs.className = "catalogue-motifs";
     motifs.textContent = (state.language === "tr" ? "Motifler: " : "Motifs: ") + (guide.motifs?.[state.language] || guide.motifs?.en || []).join(" · ");
-    const action = document.createElement("span"); action.className = "catalogue-open"; action.textContent = state.language === "tr" ? "Mekân bilgilerini gör →" : "View room guide →";
+    const action = document.createElement("span"); action.className = "catalogue-open";
+    const expanded = state.activeRoomGuide?.id === guide.id;
+    action.textContent = expanded
+      ? (state.language === "tr" ? "Ayrıntıları giz ↑" : "Hide details ↑")
+      : (state.language === "tr" ? "Mekân ayrıntılarını gör ↓" : "View room details ↓");
     body.append(top, title, meta, summary, motifs, action); card.append(body);
+    card.setAttribute("aria-expanded", String(expanded));
+    if (expanded) appendRoomDetails(card, guide);
     const activate = () => renderRoomDetail(guide);
     card.addEventListener("click", activate);
     card.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); } });
@@ -113,59 +125,91 @@ function valueOrPending(value) {
   return textFor(value.label || value.value || value);
 }
 
+
+function appendDetailFact(host, label, value, wide = false) {
+  if (!value) return;
+  const node = document.createElement("div");
+  node.className = "fact" + (wide ? " wide" : "");
+  const small = document.createElement("small");
+  small.textContent = label;
+  const strong = document.createElement("strong");
+  strong.textContent = value;
+  node.append(small, strong);
+  host.append(node);
+}
+
+function appendPanelDetails(card, record) {
+  const details = document.createElement("div");
+  details.className = "catalogue-expanded";
+  details.id = "details-" + record.id;
+
+  const intro = document.createElement("p");
+  intro.className = "expanded-description";
+  intro.textContent = textFor(record.description);
+  details.append(intro);
+
+  const facts = document.createElement("div");
+  facts.className = "facts expanded-facts";
+  appendDetailFact(facts, state.language === "tr" ? "Tarihlendirme" : "Dating",
+    textFor(record.period?.label || { en: record.period?.display_en || record.period?.display, tr: record.period?.display_tr || record.period?.display }));
+  appendDetailFact(facts, state.language === "tr" ? "Teknik" : "Technique", textFor(record.technique?.label));
+  appendDetailFact(facts, state.language === "tr" ? "Üretim yeri" : "Production place", valueOrPending(record.production_place));
+  appendDetailFact(facts, state.language === "tr" ? "Pano ölçüsü" : "Panel dimensions",
+    record.dimensions_cm ? record.dimensions_cm.width + " × " + record.dimensions_cm.height + " cm" : "");
+  appendDetailFact(facts, state.language === "tr" ? "İnceleme tarihi" : "Inspection date",
+    textFor(record.inspection_date?.label || record.inspection_date?.value));
+  appendDetailFact(facts, state.language === "tr" ? "Tasvir / içerik" : "Depiction / subject",
+    (record.subjects || []).map(textFor).join("; "), true);
+  appendDetailFact(facts, state.language === "tr" ? "Motifler" : "Motifs",
+    (record.motifs || []).map(textFor).join(", "), true);
+  appendDetailFact(facts, state.language === "tr" ? "Renkler" : "Colours",
+    (record.colour_palette || []).map(textFor).join(", "), true);
+  appendDetailFact(facts, state.language === "tr" ? "Mevcut durum" : "Condition",
+    textFor(record.condition?.summary), true);
+  details.append(facts);
+  card.append(details);
+}
+
+function appendRoomDetails(card, guide) {
+  const details = document.createElement("div");
+  details.className = "catalogue-expanded";
+  details.id = "details-" + guide.id;
+  const facts = document.createElement("div");
+  facts.className = "facts expanded-facts";
+  appendDetailFact(facts, state.language === "tr" ? "Dönem" : "Period", textFor(guide.period));
+  appendDetailFact(facts, state.language === "tr" ? "Teknik" : "Technique", textFor(guide.technique));
+  appendDetailFact(facts, state.language === "tr" ? "Renkler" : "Colours",
+    (guide.palette?.[state.language] || guide.palette?.en || []).join(", "), true);
+  appendDetailFact(facts, state.language === "tr" ? "Motifler" : "Motifs",
+    (guide.motifs?.[state.language] || guide.motifs?.en || []).join(", "), true);
+  details.append(facts);
+
+  const significance = document.createElement("p");
+  significance.className = "expanded-description";
+  significance.textContent = textFor(guide.significance);
+  details.append(significance);
+
+  const note = document.createElement("p");
+  note.className = "room-guide-note";
+  note.textContent = state.language === "tr"
+    ? "Bu bilgiler mekândaki çini bezemesini genel olarak anlatır; tek bir çini panosunun teşhisi değildir."
+    : "This describes the room's tile decoration as a whole; it is not an identification of an individual tile panel.";
+  details.append(note);
+  card.append(details);
+}
+
 function renderDetail(record) {
-  state.activeRecord = record; state.activeRoomGuide = null; renderCatalog();
-  const host = $("#record-detail"); host.innerHTML = "";
-  const info = document.createElement("div"); info.className = "record-info record-info-full";
-  const kicker = document.createElement("span"); kicker.className = "overline"; kicker.textContent = state.language === "tr" ? "TEKİL PANO KAYDI" : "INDIVIDUAL PANEL RECORD";
-  const title = document.createElement("h2"); title.textContent = textFor(record.title);
-  const subtitle = document.createElement("p"); subtitle.className = "record-subtitle"; subtitle.textContent = textFor(record.location?.room?.name) + " · " + textFor(record.location?.detail);
-  const description = document.createElement("p"); description.className = "record-description"; description.textContent = textFor(record.description);
-  const facts = document.createElement("div"); facts.className = "facts";
-  const addFact = (label, value, wide = false) => {
-    if (!value) return;
-    const node = document.createElement("div"); node.className = "fact" + (wide ? " wide" : "");
-    const small = document.createElement("small"); small.textContent = label;
-    const strong = document.createElement("strong"); strong.textContent = value;
-    node.append(small, strong); facts.append(node);
-  };
-  addFact(state.language === "tr" ? "Tarihlendirme" : "Dating", textFor(record.period?.label || { en: record.period?.display_en || record.period?.display, tr: record.period?.display_tr || record.period?.display }));
-  addFact(state.language === "tr" ? "Teknik" : "Technique", textFor(record.technique?.label));
-  addFact(state.language === "tr" ? "Üretim yeri" : "Production place", valueOrPending(record.production_place));
-  addFact(state.language === "tr" ? "Pano ölçüsü" : "Panel dimensions", record.dimensions_cm ? record.dimensions_cm.width + " × " + record.dimensions_cm.height + " cm" : "");
-  addFact(state.language === "tr" ? "İnceleme tarihi" : "Inspection date", textFor(record.inspection_date?.label || record.inspection_date?.value));
-  addFact(state.language === "tr" ? "Tasvir / içerik" : "Depiction / subject", (record.subjects || []).map(textFor).join("; "), true);
-  addFact(state.language === "tr" ? "Motifler" : "Motifs", (record.motifs || []).map(textFor).join(", "), true);
-  addFact(state.language === "tr" ? "Renkler" : "Colours", (record.colour_palette || []).map(textFor).join(", "), true);
-  addFact(state.language === "tr" ? "Durum" : "Condition", textFor(record.condition?.summary), true);
-  info.append(kicker, title, subtitle, description, facts); host.append(info);
-  host.scrollIntoView({ behavior: "smooth", block: "start" });
+  const alreadyOpen = state.activeRecord?.id === record.id;
+  state.activeRecord = alreadyOpen ? null : record;
+  state.activeRoomGuide = null;
+  renderCatalog();
 }
 
 function renderRoomDetail(guide) {
-  state.activeRecord = null; state.activeRoomGuide = guide; renderCatalog();
-  const host = $("#record-detail"); host.innerHTML = "";
-  const info = document.createElement("div"); info.className = "record-info record-info-full";
-  const kicker = document.createElement("span"); kicker.className = "overline"; kicker.textContent = state.language === "tr" ? "MEKÂN ÇİNİ REHBERİ · GENEL BİLGİ" : "ROOM TILE GUIDE · GENERAL INFORMATION";
-  const title = document.createElement("h2"); title.textContent = textFor(guide.name);
-  const summary = document.createElement("p"); summary.className = "record-description"; summary.textContent = textFor(guide.summary);
-  const facts = document.createElement("div"); facts.className = "facts";
-  const addFact = (label, value, wide = false) => {
-    if (!value) return;
-    const node = document.createElement("div"); node.className = "fact" + (wide ? " wide" : "");
-    const small = document.createElement("small"); small.textContent = label;
-    const strong = document.createElement("strong"); strong.textContent = value;
-    node.append(small, strong); facts.append(node);
-  };
-  addFact(state.language === "tr" ? "Dönem" : "Period", textFor(guide.period));
-  addFact(state.language === "tr" ? "Teknik" : "Technique", textFor(guide.technique));
-  addFact(state.language === "tr" ? "Renkler" : "Colours", (guide.palette?.[state.language] || guide.palette?.en || []).join(", "), true);
-  addFact(state.language === "tr" ? "Motifler" : "Motifs", (guide.motifs?.[state.language] || guide.motifs?.en || []).join(", "), true);
-  const significance = document.createElement("p"); significance.className = "record-description"; significance.textContent = textFor(guide.significance);
-  const note = document.createElement("p"); note.className = "room-guide-note";
-  note.textContent = state.language === "tr" ? "Bu kayıt mekândaki çini bezemesini genel olarak anlatır. Tek bir çini panonun kimliği olarak değerlendirilmemelidir." : "This entry describes the room's tile decoration as a whole. It is not an identification of an individual tile panel.";
-  info.append(kicker, title, summary, facts, significance, note); host.append(info);
-  host.scrollIntoView({ behavior: "smooth", block: "start" });
+  const alreadyOpen = state.activeRoomGuide?.id === guide.id;
+  state.activeRoomGuide = alreadyOpen ? null : guide;
+  state.activeRecord = null;
+  renderCatalog();
 }
 
 function setPhotoPreview(src, label, dataUrl) {
