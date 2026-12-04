@@ -687,8 +687,8 @@ async function handleOriginalPdfUpload(request, env) {
     const sizeBytes = Number(request.headers.get("X-Upload-Size") || request.headers.get("Content-Length"));
     const sha256 = (request.headers.get("X-Content-SHA256") || "").trim().toLowerCase();
 
-    if (!/^[A-Z]{3}-\\d{4}$/.test(sourceId) ||
-        !/^[A-Z]{3}-\\d{4}-original\\.pdf$/.test(filename) ||
+    if (!/^[A-Z]{3}-\d{4}$/.test(sourceId) ||
+        !/^[A-Z]{3}-\d{4}-original\.pdf$/.test(filename) ||
         !originalFilename.toLowerCase().endsWith(".pdf") ||
         !author || author.length > 240 ||
         !title || title.length > 500 ||
