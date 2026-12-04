@@ -1526,9 +1526,7 @@ async function handleMobileClipMatch(request, env) {
         motifs: parseJson(record.motifs_json),
         palette: parseJson(record.palette_json),
         condition: record.condition_tr,
-        similarity: match.score,
-        assetId: match.assetId,
-        sourceId: match.sourceId
+        similarity: match.score
       };
     }).filter(Boolean);
 
