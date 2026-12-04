@@ -75,6 +75,28 @@ const LABELS = [
   }
 ];
 
+
+const MOTIF_LABELS = [
+  { id:"vase-flowering-tree", prompt:"an Ottoman Iznik tile panel showing a symmetrical flowering tree or bouquet growing from a vase, with branching stems", title:{en:"Flowering branches rising from a vase",tr:"Vazodan yükselen çiçekli dallar"} },
+  { id:"stylised-floral", prompt:"Ottoman Iznik ceramic tiles with stylised flowers, buds, leaves and curling stems in a balanced floral composition", title:{en:"Stylised flowers and leaves",tr:"Üsluplaştırılmış çiçek ve yapraklar"} },
+  { id:"tulip", prompt:"Ottoman Iznik tile decoration with clearly recognisable tulip flowers", title:{en:"Tulip",tr:"Lale"} },
+  { id:"carnation", prompt:"Ottoman Iznik tile decoration with clearly recognisable carnation flowers", title:{en:"Carnation",tr:"Karanfil"} },
+  { id:"hyacinth", prompt:"Ottoman Iznik tile decoration with hyacinth flower clusters", title:{en:"Hyacinth",tr:"Sümbül"} },
+  { id:"rose", prompt:"Ottoman Iznik tile decoration with rose blossoms", title:{en:"Rose",tr:"Gül"} },
+  { id:"peony", prompt:"Ottoman Iznik tile decoration with peony blossoms", title:{en:"Peony",tr:"Şakayık"} },
+  { id:"saz-leaf", prompt:"Ottoman Iznik tile decoration with long curved saz leaves and split-leaf motifs", title:{en:"Saz leaves",tr:"Saz yaprakları"} },
+  { id:"rumi", prompt:"Ottoman tile ornament with rumi motifs, stylised split palmettes and scrolling vegetal forms", title:{en:"Rumi motifs",tr:"Rumî motifleri"} },
+  { id:"hatayi", prompt:"Ottoman tile ornament with hatayi motifs, stylised floral rosettes and blossoms", title:{en:"Hatayi motifs",tr:"Hataî motifleri"} },
+  { id:"cloud-band", prompt:"Ottoman Iznik tile decoration with Chinese-inspired cloud bands and cloud motifs", title:{en:"Cloud motifs",tr:"Bulut motifleri"} },
+  { id:"calligraphy", prompt:"Ottoman ceramic tile with Arabic or Ottoman calligraphy in an inscription band or roundel", title:{en:"Calligraphic inscriptions",tr:"Hat yazısı ve kitabeler"} },
+  { id:"geometric", prompt:"Ottoman tile decoration with repeating geometric stars, polygons and interlaced bands", title:{en:"Geometric patterns",tr:"Geometrik desenler"} },
+  { id:"cypress", prompt:"Ottoman Iznik tile decoration depicting a cypress tree", title:{en:"Cypress tree",tr:"Selvi ağacı"} },
+  { id:"date-palm", prompt:"Ottoman tile panel depicting a date palm tree", title:{en:"Date palm",tr:"Hurma ağacı"} },
+  { id:"architectural", prompt:"Ottoman tile panel depicting architecture, buildings, domes, minarets or a sacred place", title:{en:"Architectural depiction",tr:"Mimari tasvir"} },
+  { id:"fruit", prompt:"Ottoman Iznik tile decoration with fruit, pomegranates or fruit-bearing branches", title:{en:"Fruit and fruit-bearing branches",tr:"Meyve ve meyveli dallar"} },
+  { id:"arabesque", prompt:"Ottoman tile panel with dense interlacing arabesque vines and scrolling floral ornament", title:{en:"Interlacing floral arabesques",tr:"Geçmeli bitkisel arabeskler"} }
+];
+
 async function loadModel(device) {
   const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
   const textModel = await CLIPTextModelWithProjection.from_pretrained(MODEL_ID);
@@ -84,19 +106,24 @@ async function loadModel(device) {
     device: device
   });
 
+  const allLabels = [...LABELS, ...MOTIF_LABELS];
   const textInputs = tokenizer(
-    LABELS.map((label) => label.prompt),
+    allLabels.map((label) => label.prompt),
     { padding: "max_length", truncation: true }
   );
   const textOutput = await textModel(textInputs);
-  const textEmbeddings = textOutput.text_embeds.normalize().tolist();
+  const allTextEmbeddings = textOutput.text_embeds.normalize().tolist();
 
-  if (!Array.isArray(textEmbeddings) || textEmbeddings.length !== LABELS.length ||
-      textEmbeddings.some((vector) => !Array.isArray(vector) || vector.length !== DIMENSIONS)) {
+  if (!Array.isArray(allTextEmbeddings) || allTextEmbeddings.length !== allLabels.length ||
+      allTextEmbeddings.some((vector) => !Array.isArray(vector) || vector.length !== DIMENSIONS)) {
     throw new Error("MobileCLIP metin özellikleri beklenen 512 boyutlu biçimde dönmedi.");
   }
 
-  return { tokenizer, textModel, processor, visionModel, textEmbeddings };
+  return {
+    tokenizer, textModel, processor, visionModel,
+    textEmbeddings: allTextEmbeddings.slice(0, LABELS.length),
+    motifEmbeddings: allTextEmbeddings.slice(LABELS.length)
+  };
 }
 
 async function getModel(onProgress = () => {}) {
@@ -161,6 +188,12 @@ export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
     similarity: Number(dot(imageVector, model.textEmbeddings[index]))
   })).sort((a, b) => b.similarity - a.similarity).slice(0, 5);
 
+  const motifResults = MOTIF_LABELS.map((label, index) => ({
+    id: label.id,
+    title: label.title,
+    similarity: Number(dot(imageVector, model.motifEmbeddings[index]))
+  })).sort((a, b) => b.similarity - a.similarity).slice(0, 8);
+
   return {
     model: MODEL_ID,
     dimensions: DIMENSIONS,
@@ -170,7 +203,8 @@ export async function analyzeTileLocally(imageDataUrl, onProgress = () => {}) {
     embeddingUploaded: false,
     apiInferenceCalls: 0,
     embedding: imageVector,
-    results: results
+    results: results,
+    motifResults: motifResults
   };
 }
 
