@@ -66,19 +66,27 @@
 
   <section class="catalog-section">
     <div class="section-head catalog-heading">
-      <div><span class="overline" data-en="03 · EXAMPLE RECORDS" data-tr="03 · ÖRNEK KAYITLAR">03 · ÖRNEK KAYITLAR</span><h2 data-en="Explore documented examples" data-tr="Belgelenmiş örnekleri keşfedin">Belgelenmiş örnekleri keşfedin</h2><p data-en="These examples show the kind of detail the scanner can return when a close visual match exists." data-tr="Bu örnekler, tarayıcı güçlü bir görsel eşleşme bulduğunda hangi bilgileri sunacağını gösterir.">Bu örnekler, tarayıcı güçlü bir görsel eşleşme bulduğunda hangi bilgileri sunacağını gösterir.</p></div>
-      <div class="count" id="catalog-count">1 <small>record indexed</small></div>
+      <div>
+        <span class="overline" data-en="03 · RECOGNITION CATALOGUE" data-tr="03 · TANIMA KATALOĞU">03 · TANIMA KATALOĞU</span>
+        <h2 data-en="Tiles and decorated spaces" data-tr="Tanımlı çiniler ve çinili mekânlar">Tanımlı çiniler ve çinili mekânlar</h2>
+        <p data-en="Browse individually documented panels separately from room-level guides. A room match is not an identification of a single tile." data-tr="Tek tek belgelenmiş panoları, mekân düzeyindeki çini rehberlerinden ayrı inceleyin. Mekân eşleşmesi tek bir çininin teşhisi anlamına gelmez.">Tek tek belgelenmiş panoları, mekân düzeyindeki çini rehberlerinden ayrı inceleyin. Mekân eşleşmesi tek bir çininin teşhisi anlamına gelmez.</p>
+      </div>
+      <div class="count" id="catalog-count"><strong>2</strong> <small>tekil pano · <strong>9</strong> mekân rehberi</small></div>
     </div>
     <div class="catalog-toolbar">
-      <input id="catalog-search" type="search" placeholder="Mekân, motif veya konu ara…" aria-label="Katalogda ara">
-      <select id="room-filter" aria-label="Filter by room"><option value="">All Harem locations</option></select>
+      <input id="catalog-search" type="search" placeholder="Çini, mekân, motif veya dönem ara…" aria-label="Katalogda ara">
+      <select id="room-filter" aria-label="Mekâna göre filtrele"><option value="">Tüm tanımlı mekânlar</option></select>
     </div>
-    <div class="catalog-grid" id="catalog-grid">
-      <article class="tile-record">
-        <div class="record-image-placeholder"><span>TOPKAPI · HAREM</span><b>✧</b><small>REFERENCE PHOTOGRAPH PENDING</small></div>
-        <div class="record-body"><span class="record-number">TPH-KAM-066</span><h3>Masjid al-Nabawi depiction panel</h3><p>Karaağalar Mosque · north-east façade</p></div>
-      </article>
+    <div class="catalog-subhead">
+      <div><span class="overline" data-en="INDIVIDUAL OBJECTS" data-tr="TEKİL ESERLER">TEKİL ESERLER</span><h3 data-en="Documented tile panels" data-tr="Belgelenmiş çini panoları">Belgelenmiş çini panoları</h3></div>
+      <span class="catalog-subcount" id="panel-count">2</span>
     </div>
+    <div class="catalog-grid catalogue-list" id="panel-grid"></div>
+    <div class="catalog-subhead room-guides-subhead">
+      <div><span class="overline" data-en="ROOM-LEVEL KNOWLEDGE" data-tr="MEKÂN DÜZEYİNDE BİLGİ">MEKÂN DÜZEYİNDE BİLGİ</span><h3 data-en="Tile decoration by room" data-tr="Mekânlara göre çini bezemeleri">Mekânlara göre çini bezemeleri</h3><p data-en="Useful when the scan points to a room, but not to a specific panel." data-tr="Tarama bir mekâna işaret ettiğinde, belirli bir panoyu henüz ayırt edemediğinde kullanılır.">Tarama bir mekâna işaret ettiğinde, belirli bir panoyu henüz ayırt edemediğinde kullanılır.</p></div>
+      <span class="catalog-subcount" id="guide-count">9</span>
+    </div>
+    <div class="catalog-grid catalogue-list" id="room-guide-grid"></div>
   </section>
 
   <section class="detail-section" id="record-detail" aria-live="polite">
