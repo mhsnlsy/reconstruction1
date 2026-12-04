@@ -285,3 +285,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .reference-gallery-toolbar{grid-template-columns:1fr}
  .reference-gallery-toolbar input{grid-column:auto}
 }
+
+
+/* Visitor scan result: exactly three concise facts */
+.tile-reading{display:grid;gap:0;margin-top:12px;border:1px solid #59665e;border-radius:10px;overflow:hidden;background:#1d2b30}
+.tile-reading-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start;padding:13px 14px;border-top:1px solid #46544f}
+.tile-reading-row:first-child{border-top:0}
+.tile-reading-label{color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.12em;padding-top:2px}
+.tile-reading-value{color:#eee9df;font-size:12px;font-weight:600;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:580px){.tile-reading-row{grid-template-columns:82px minmax(0,1fr);gap:9px;padding:12px}.tile-reading-value{font-size:11px}}
