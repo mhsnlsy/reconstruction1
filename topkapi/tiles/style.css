@@ -81,3 +81,24 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #source-text-import-result[data-integrity="ok"],#source-text-status-result[data-integrity="ok"]{border-color:#64846c}
 #source-text-import-result[data-integrity="warning"],#source-text-import-result[data-integrity="error"],#source-text-status-result[data-integrity="warning"],#source-text-status-result[data-integrity="error"]{border-color:#9b6b5a}
 @media(max-width:580px){.source-text-wrap{padding:14px}.source-text-wrap .archive-toolbar{flex-direction:column}.source-text-wrap .archive-toolbar>*{width:100%}}
+
+.local-observation{padding:13px;border:1px solid #8e7959;border-radius:10px;background:linear-gradient(135deg,#2b393b,#1e2b30);margin-bottom:12px}
+.local-observation>strong,.match-results-heading{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em;margin-bottom:6px}
+.local-observation h3{font:500 19px/1.2 Georgia,serif;margin:0 0 4px;color:var(--ink)}
+.local-observation p{font-size:11px;color:#bec8bf;margin:0}
+.match-candidate{padding:13px 0;border-top:1px solid #46544f}
+.match-candidate:first-of-type{border-top:0}
+.match-candidate.match-primary{padding:14px;border:1px solid #8d7958;border-radius:9px;background:#283538;margin-top:9px}
+.match-order{display:block;color:var(--gold);font-size:9px;letter-spacing:.12em;margin-bottom:6px}
+.match-candidate h3{font:500 19px/1.2 Georgia,serif;margin:0 0 7px;color:var(--ink)}
+.match-location{color:#d1c3a8;font-size:11px;margin:0 0 9px}
+.match-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.match-fact{padding:8px;border:1px solid #465650;border-radius:7px;background:#1e2c31;min-width:0}
+.match-fact small{display:block;color:#9eaaa2;font-size:8px;letter-spacing:.09em;margin-bottom:3px}
+.match-fact strong{display:block;color:#e5e1d7;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.match-description{font-size:10px;color:#c1c9c0;margin:5px 0;line-height:1.55}
+.match-description b{color:#dec89f}
+.match-evidence-note{display:block;margin-top:9px;color:#aab5ad;font-size:9px}
+.match-no-reference{padding:12px;border:1px dashed #68736a;border-radius:8px;color:#d1c9b8;font-size:11px}
+.match-note{font-size:10px;color:#b9b8a9;margin:12px 0 0;padding-top:9px;border-top:1px solid #46544f;line-height:1.6}
+@media(max-width:580px){.match-facts{grid-template-columns:1fr 1fr}.local-observation,.match-candidate.match-primary{padding:11px}}
