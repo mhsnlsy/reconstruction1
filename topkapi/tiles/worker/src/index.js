@@ -1337,7 +1337,6 @@ async function handlePrivateReferenceImage(request, env) {
     if (!object) return json(request, { ok: false, error: "reference_image_missing" }, 404, env);
 
     const headers = corsHeaders(request, env, object.httpMetadata && object.httpMetadata.contentType || mimeFromKey(asset.r2_key));
-    headers["Content-Length"] = String(object.size);
     headers["Content-Disposition"] = "inline";
     return new Response(object.body, { status: 200, headers: headers });
   } catch (error) {
