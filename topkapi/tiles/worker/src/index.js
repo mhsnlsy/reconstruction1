@@ -1290,6 +1290,118 @@ function corsHeaders(request, env, contentType) {
   return headers;
 }
 
+
+const PUBLIC_REFERENCE_IMAGE_RIGHTS = new Set([
+  "public-domain",
+  "permission-granted",
+  "rights-cleared",
+  "licensed",
+  "open-license",
+  "cc-by",
+  "cc-by-sa"
+]);
+
+async function handlePublicReferenceIndex(request, env) {
+  if (!env.DB) {
+    return json(request, { ok: false, error: "database_not_configured" }, 503, env);
+  }
+  try {
+    const rows = await env.DB.prepare(
+      "SELECT a.id AS asset_id, a.record_id, a.source_id, a.asset_role, " +
+      "a.source_pdf_page, a.source_printed_page, a.rights_status AS asset_rights_status, " +
+      "a.visibility AS asset_visibility, " +
+      "r.title_tr, r.title_en, r.object_type, r.room_id, r.location_detail_tr, r.location_detail_en, " +
+      "rm.name_tr AS room_name_tr, rm.name_en AS room_name_en, " +
+      "s.author AS source_author, s.title AS source_title, s.year AS source_year, " +
+      "s.access_level AS source_access_level, s.rights_status AS source_rights_status " +
+      "FROM tile_assets a " +
+      "LEFT JOIN tile_records r ON r.id = a.record_id " +
+      "LEFT JOIN rooms rm ON rm.id = r.room_id " +
+      "LEFT JOIN sources s ON s.id = a.source_id " +
+      "WHERE a.asset_role <> 'source-page-plate' " +
+      "ORDER BY a.source_id, a.source_pdf_page, a.id"
+    ).all();
+
+    const assets = (rows.results || []).map((row) => ({
+      asset_id: row.asset_id,
+      record_id: row.record_id,
+      source_id: row.source_id,
+      asset_role: row.asset_role,
+      source_pdf_page: row.source_pdf_page,
+      source_printed_page: row.source_printed_page,
+      title_tr: row.title_tr,
+      title_en: row.title_en,
+      object_type: row.object_type,
+      room_id: row.room_id,
+      room_name_tr: row.room_name_tr,
+      room_name_en: row.room_name_en,
+      location_detail_tr: row.location_detail_tr,
+      location_detail_en: row.location_detail_en,
+      source_author: row.source_author,
+      source_title: row.source_title,
+      source_year: row.source_year,
+      thumbnail_public: Boolean(
+        row.asset_visibility === "public" &&
+        row.source_access_level === "public" &&
+        PUBLIC_REFERENCE_IMAGE_RIGHTS.has(String(row.asset_rights_status || "").toLowerCase()) &&
+        PUBLIC_REFERENCE_IMAGE_RIGHTS.has(String(row.source_rights_status || "").toLowerCase())
+      )
+    }));
+
+    return json(request, {
+      ok: true,
+      count: assets.length,
+      assets,
+      note: "This public index exposes reference metadata only. Source images are returned separately only when both asset and source publication rights are explicitly cleared."
+    }, 200, env);
+  } catch (error) {
+    return json(request, { ok: false, error: "public_reference_index_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
+async function handlePublicReferenceThumbnail(request, env) {
+  if (!env.DB || !env.PRIVATE_LIBRARY) {
+    return json(request, { ok: false, error: "bindings_missing" }, 503, env);
+  }
+  try {
+    const url = new URL(request.url);
+    const assetId = (url.searchParams.get("asset_id") || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,100}$/.test(assetId)) {
+      return json(request, { ok: false, error: "invalid_asset_id" }, 400, env);
+    }
+    const asset = await env.DB.prepare(
+      "SELECT a.r2_key, a.asset_role, a.visibility, a.rights_status AS asset_rights_status, " +
+      "s.access_level AS source_access_level, s.rights_status AS source_rights_status " +
+      "FROM tile_assets a JOIN sources s ON s.id = a.source_id " +
+      "WHERE a.id = ?"
+    ).bind(assetId).first();
+
+    const allowed = asset &&
+      asset.asset_role !== "source-page-plate" &&
+      asset.visibility === "public" &&
+      asset.source_access_level === "public" &&
+      PUBLIC_REFERENCE_IMAGE_RIGHTS.has(String(asset.asset_rights_status || "").toLowerCase()) &&
+      PUBLIC_REFERENCE_IMAGE_RIGHTS.has(String(asset.source_rights_status || "").toLowerCase());
+
+    if (!allowed) {
+      return json(request, { ok: false, error: "thumbnail_not_public", message: "Publication permission has not been cleared for this reference image." }, 404, env);
+    }
+
+    const object = await env.PRIVATE_LIBRARY.get(asset.r2_key);
+    if (!object) return json(request, { ok: false, error: "reference_image_missing" }, 404, env);
+    const headers = corsHeaders(
+      request,
+      env,
+      object.httpMetadata && object.httpMetadata.contentType || mimeFromKey(asset.r2_key)
+    );
+    headers["Cache-Control"] = "public, max-age=86400";
+    headers["Content-Disposition"] = "inline";
+    return new Response(object.body, { status: 200, headers });
+  } catch (error) {
+    return json(request, { ok: false, error: "public_reference_thumbnail_failed", detail: errorMessage(error) }, 500, env);
+  }
+}
+
 async function handleListPrivateReferenceAssets(request, env) {
   const token = request.headers.get("Authorization") || "";
   if (!env.ADMIN_TOKEN || token !== "Bearer " + env.ADMIN_TOKEN) {
@@ -1860,6 +1972,14 @@ export default {
 
     if (origin && origin !== allowed) {
       return json(request, { ok: false, error: "origin_not_allowed" }, 403, env);
+    }
+
+    if (url.pathname === "/api/public/reference-index" && request.method === "GET") {
+      return handlePublicReferenceIndex(request, env);
+    }
+
+    if (url.pathname === "/api/public/reference-thumbnail" && request.method === "GET") {
+      return handlePublicReferenceThumbnail(request, env);
     }
 
     if (url.pathname === "/api/health" && request.method === "GET") {
