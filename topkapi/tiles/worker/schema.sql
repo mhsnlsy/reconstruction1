@@ -91,3 +91,18 @@ CREATE INDEX IF NOT EXISTS idx_tile_records_room ON tile_records(room_id);
 CREATE INDEX IF NOT EXISTS idx_tile_records_publication ON tile_records(publication_status);
 CREATE INDEX IF NOT EXISTS idx_tile_assets_record ON tile_assets(record_id);
 CREATE INDEX IF NOT EXISTS idx_tile_citations_record ON tile_citations(record_id);
+
+CREATE TABLE IF NOT EXISTS source_documents (
+  source_id TEXT PRIMARY KEY REFERENCES sources(id),
+  r2_key TEXT NOT NULL UNIQUE,
+  original_filename TEXT NOT NULL,
+  stored_filename TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  sha256 TEXT,
+  rights_status TEXT NOT NULL DEFAULT 'review-required',
+  visibility TEXT NOT NULL DEFAULT 'private',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_source_documents_visibility ON source_documents(visibility, rights_status);
