@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#182329">
 <title>Tile Scanner · Topkapı Palace Digital Heritage Atlas</title>
 <link rel="stylesheet" href="./style.css?v=20261204-bilingual-1">
-<link rel="stylesheet" href="./reference-catalogue.css?v=20261204-1">
 </head>
 <body>
 <header class="site-head">
@@ -70,17 +69,17 @@
       <div>
         <span class="overline" data-en="03 · RECOGNITION CATALOGUE" data-tr="03 · TANIMA KATALOĞU">03 · RECOGNITION CATALOGUE</span>
         <h2 data-en="Tiles and decorated spaces" data-tr="Tanımlı çiniler ve çinili mekânlar">Tiles and decorated spaces</h2>
-        <p data-en="Browse individually documented panels separately from room-level guides. A room match is not an identification of a single tile." data-tr="Tek tek belgelenmiş panoları, mekân düzeyindeki çini rehberlerinden ayrı inceleyin. Mekân eşleşmesi tek bir çininin teşhisi anlamına gelmez.">Browse individually documented panels separately from room-level guides. A room match is not an identification of a single tile.</p>
+        <p data-en="326 visual references from two research sources: 324 source images and 2 individually documented tile panels. Tap any card to open its source and page details." data-tr="İki araştırma kaynağından 326 görsel referans: 324 kaynak görseli ve tek tek belgelenmiş 2 çini panosu. Kaynak ve sayfa bilgilerini açmak için kartlara dokunun.">326 visual references from two research sources: 324 source images and 2 individually documented tile panels. Tap any card to open its source and page details.</p>
       </div>
-      <div class="count" id="catalog-count"><strong>2</strong> <small>tekil pano · <strong>9</strong> mekân rehberi</small></div>
+      <div class="count" id="catalog-count"><strong>326</strong> <small>görsel referans</small></div>
     </div>
     <div class="catalog-toolbar">
       <input id="catalog-search" type="search" placeholder="Search tiles, rooms, motifs or periods…" aria-label="Search the catalogue" data-placeholder-en="Search tiles, rooms, motifs or periods…" data-placeholder-tr="Çini, mekân, motif veya dönem ara…" data-aria-en="Search the catalogue" data-aria-tr="Katalogda ara">
-      <select id="room-filter" aria-label="Filter by room" data-aria-en="Filter by room" data-aria-tr="Mekâna göre filtrele"><option value="">Tüm tanımlı mekânlar</option></select>
+      <select id="room-filter" aria-label="Filter by source" data-aria-en="Filter by source" data-aria-tr="Kaynağa göre filtrele"><option value="">Tüm kaynaklar</option></select>
     </div>
     <div class="catalog-subhead">
-      <div><span class="overline" data-en="INDIVIDUAL OBJECTS" data-tr="TEKİL ESERLER">INDIVIDUAL OBJECTS</span><h3 data-en="Documented tile panels" data-tr="Belgelenmiş çini panoları">Documented tile panels</h3></div>
-      <span class="catalog-subcount" id="panel-count">2</span>
+      <div><span class="overline" data-en="326 SOURCE REFERENCES" data-tr="326 KAYNAK REFERANSI">326 SOURCE REFERENCES</span><h3 data-en="All visual references" data-tr="Tüm görsel referanslar">All visual references</h3></div>
+      <span class="catalog-subcount" id="panel-count">326</span>
     </div>
     <div class="catalog-grid catalogue-list" id="panel-grid"></div>
     <div class="catalog-subhead room-guides-subhead">
@@ -91,33 +90,6 @@
   </section>
 
 
-  <section class="public-reference-section" id="public-reference-index">
-    <div class="section-head public-reference-heading">
-      <div>
-        <span class="overline" data-en="04 · REFERENCE ARCHIVE" data-tr="04 · GÖRSEL REFERANS ARŞİVİ">04 · REFERENCE ARCHIVE</span>
-        <h2 data-en="Browse all visual references" data-tr="Tüm görsel referansları inceleyin">Browse all visual references</h2>
-        <p data-en="326 research references behind the scanner: 324 source photographs and 2 individually documented tile panels. Search by caption, source or page. The original reference photographs remain private while publication rights are reviewed." data-tr="Tarayıcının dayandığı 326 araştırma referansı: 324 kaynak fotoğrafı ve tek tek belgelenmiş 2 çini panosu. Açıklama, kaynak veya sayfa numarasıyla arayın. Asıl referans fotoğrafları yayın hakları incelenirken özel arşivde kalır.">326 research references behind the scanner: 324 source photographs and 2 individually documented tile panels. Search by caption, source or page. The original reference photographs remain private while publication rights are reviewed.</p>
-      </div>
-      <div class="public-reference-count" id="public-reference-count" aria-live="polite">Loading references…</div>
-    </div>
-    <div class="public-reference-tools">
-      <input id="public-reference-search" type="search" placeholder="Search reference, source, room or page…" aria-label="Search visual references" data-placeholder-en="Search reference, source, room or page…" data-placeholder-tr="Referans, kaynak, mekân veya sayfa ara…" data-aria-en="Search visual references" data-aria-tr="Görsel referanslarda ara">
-      <select id="public-reference-source" aria-label="Filter by source" data-aria-en="Filter by source" data-aria-tr="Kaynağa göre filtrele"><option value="">All sources</option></select>
-      <select id="public-reference-type" aria-label="Filter by reference type" data-aria-en="Filter by reference type" data-aria-tr="Referans türüne göre filtrele">
-        <option value="all" data-en="All reference types" data-tr="Tüm referans türleri">All reference types</option>
-        <option value="panel" data-en="Individually documented tile panels (2)" data-tr="Tekil olarak belgelenmiş çini panoları (2)">Individually documented tile panels (2)</option>
-        <option value="source" data-en="Source photographs (324)" data-tr="Kaynak fotoğrafları (324)">Source photographs (324)</option>
-      </select>
-    </div>
-    <div class="public-reference-summary" id="public-reference-summary" aria-live="polite">The reference index is loading.</div>
-    <div class="public-reference-grid" id="public-reference-grid"></div>
-    <div class="public-reference-pagination">
-      <button class="secondary" id="public-reference-prev" type="button" disabled data-en="Previous" data-tr="Önceki">Previous</button>
-      <span id="public-reference-page">—</span>
-      <button class="secondary" id="public-reference-next" type="button" disabled data-en="Next" data-tr="Sonraki">Next</button>
-    </div>
-    <p class="public-reference-rights" data-en="The original source photographs are not displayed while their publication rights remain under review. The thumbnail on each card is an original illustrative motif, not a reproduction of the archival photograph. Each card preserves the source and page reference." data-tr="Kaynak fotoğraflarının yayın hakları incelenirken asıl görseller gösterilmez. Her karttaki küçük görsel, arşiv fotoğrafının kopyası değil özgün bir temsili motiftir. Kartlarda kaynak ve sayfa bilgisi korunur.">The original source photographs are not displayed while their publication rights remain under review. The thumbnail on each card is an original illustrative motif, not a reproduction of the archival photograph. Each card preserves the source and page reference.</p>
-  </section>
 
   <section class="method">
     <div><span class="overline" data-en="EVIDENCE FIRST" data-tr="ÖNCE KANIT">EVIDENCE FIRST</span><h2 data-en="No invented dates. No guessed workshops." data-tr="Uydurma tarih yok. Tahmini atölye kesin bilgi gibi sunulmayacak.">No invented dates. No guessed workshops.</h2></div>
@@ -126,6 +98,5 @@
 </main>
 <footer><span data-en="TOPKAPI PALACE · TILE SCANNER" data-tr="TOPKAPI SARAYI · ÇİNİ TARAYICI">TOPKAPI PALACE · TILE SCANNER</span><span data-en="Research pilot · v0.3" data-tr="Araştırma pilotu · v0.3">Research pilot · v0.3</span> <a href="./curator.html" data-en="Curator tools" data-tr="Küratör araçları">Curator tools</a></footer>
 <script type="module" src="./app.js?v=20261204-bilingual-1"></script>
-<script type="module" src="./reference-catalogue.js?v=20261204-1"></script>
 </body>
 </html>
