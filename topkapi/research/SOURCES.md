@@ -127,7 +127,9 @@ The first room-level view is derived from the labelled ground-floor plan in Uluk
 
 Torlaklı’s thesis has a separate section titled “Kadın Efendiler Taşlığı ve Daireler” (PDF pp. 48–59; printed pp. 32–43). The text associates it with Murad III at the end of the 16th century and describes 17th-century tilework: floral compositions on a white ground with blue, dark blue and green; rosettes, flowers, leaves, rumî and hatayî motifs; and rumî decoration around the hearth. The author states that fallen tiles around the hearth were replaced with painted decoration using the same motifs (PDF p. 48; printed p. 32).
 
-### Door-group records as printed in the catalogue
+### Catalogue plates, grouped by the door number printed in the source
+
+The catalogue contains nine door-labelled plates: two separate records for doors 1–2, then one plate each for doors 3–9.
 - Doors 1–2, record A (PDF p. 49; printed p. 33): 80 damaged square tiles.
 - Doors 1–2, record B (PDF p. 50; printed p. 34): 152 square tiles, 28 border tiles and 171 hexagonal tiles; damaged areas are marked.
 - Door 3 (PDF p. 51; printed p. 35): 22 hexagonal tiles and 16 border tiles.
@@ -140,6 +142,6 @@ Torlaklı’s thesis has a separate section titled “Kadın Efendiler Taşlığ
 
 ### Mapping caution
 The Torlaklı heading is preserved exactly as “Kadın Efendiler Taşlığı ve Daireler”. Tokmak uses “Cariyeler Taşlığı” and also notes “Kadınefendiler Taşlığı” as an alternative name; Uluköylü’s Cariye plan separately labels three numbered Kadınefendi apartments. The pages examined do not explicitly equate Torlaklı’s door-numbered diagram with those three individual apartments. Therefore:
-- the door-numbered tile records are stored under a separate catalogue entry;
+- the nine door-labelled catalogue plates are stored under a separate catalogue entry;
 - the room-level Cariye model does not attach any numbered door panel to an individual Kadınefendi apartment;
 - counts are retained per catalogue plate and must not be summed into a courtyard total.

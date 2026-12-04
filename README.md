@@ -28,7 +28,7 @@ Son güncelleme: 4 Aralık 2026.
 - Harem ana planı ve beş taşlık için kaynak temelli çalışma alanları.
 - Karaağalar Taşlığı zemin katı için seçilebilir oda incelemesi.
 - Cariyeler Taşlığı zemin ve üst katı için ayrı oda planı görünümleri.
-- Torlaklı (2019) “Kadın Efendiler Taşlığı ve Daireler” çini kataloğunun dokuz numaralı kapı grubu ayrı katalog kaydı olarak eklendi.
+- Torlaklı (2019) “Kadın Efendiler Taşlığı ve Daireler” çini kataloğunun Kapı 1–2 için iki ayrı kayıt ve Kapı 3–9 için birer kayıt olmak üzere dokuz katalog levhası ayrı kayıt olarak eklendi.
 - Torlaklı kapı numaraları ile Uluköylü’nün üç Kadınefendi dairesi arasında doğrudan eşleştirme kaynaklarda açıkça gösterilmediği için yapılmadı.
 - Çini karo / bordür / altıgen sayıları katalog plakası bazında tutulur; taşlığın toplam adedi olarak birleştirilmez.
 
