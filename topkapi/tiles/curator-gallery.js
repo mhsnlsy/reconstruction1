@@ -20,6 +20,7 @@ let currentPage = 0;
 let galleryReady = false;
 let activeObjectUrls = new Set();
 let loadingRun = 0;
+let pageAbortController = null;
 
 const show = (node, message) => {
   node.textContent = message;
@@ -83,13 +84,14 @@ async function createSmallThumbnail(blob) {
   }
 }
 
-async function loadThumbnail(asset, imageNode) {
+async function loadThumbnail(asset, imageNode, run, signal) {
   const token = tokenField?.value.trim();
   const response = await fetch(
     API_BASE + "/api/admin/reference-image?asset_id=" + encodeURIComponent(asset.asset_id),
     {
       headers: { Authorization: "Bearer " + token },
-      cache: "no-store"
+      cache: "no-store",
+      signal
     }
   );
   if (!response.ok) {
@@ -100,6 +102,10 @@ async function loadThumbnail(asset, imageNode) {
     throw new Error("Geçersiz görsel");
   }
   const url = await createSmallThumbnail(blob);
+  if (run !== loadingRun || signal.aborted) {
+    URL.revokeObjectURL(url);
+    return;
+  }
   activeObjectUrls.add(url);
   imageNode.src = url;
   imageNode.classList.add("loaded");
@@ -159,6 +165,9 @@ function makeCard(asset) {
 
 async function renderPage() {
   const run = ++loadingRun;
+  if (pageAbortController) pageAbortController.abort();
+  pageAbortController = new AbortController();
+  const signal = pageAbortController.signal;
   revokePageThumbnails();
   grid.innerHTML = "";
   const start = currentPage * PAGE_SIZE;
@@ -191,7 +200,7 @@ async function renderPage() {
       if (index >= jobs.length) return;
       const job = jobs[index];
       try {
-        await loadThumbnail(job.asset, job.image);
+        await loadThumbnail(job.asset, job.image, run, signal);
         job.status.textContent = "Private R2 · küçük önizleme hazır";
         job.card.classList.add("reference-thumb-loaded");
       } catch (error) {
